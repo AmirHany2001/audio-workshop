@@ -1,0 +1,310 @@
+# Interview Questions
+
+Personal revision file. Not part of the project code. Only things I ask to add are added here.
+
+Each question is in English, with an English answer I can say in an interview. The Arabic part is a short note for understanding, kept separate so the two languages do not mix.
+
+---
+
+## Rule to remember
+
+Use `@ConfigurationProperties`. Do not use `@Value`.
+
+- It groups related settings in one class.
+- Each value is type-checked.
+- With `@Validated`, the app fails at startup with a clear message if a setting is missing or wrong.
+- `@Value` scatters settings across the code, with no grouped validation.
+
+**ملاحظة:** بنستخدم الأولى عشان الإعدادات تبقى في مكان واحد، والتطبيق يرفض يشتغل لو إعداد ناقص.
+
+---
+
+## Q1. What does spring-boot-starter-parent do?
+
+**Answer:**
+It is the parent of the Maven `pom.xml`. It does three things:
+
+1. **Dependency management.** It sets compatible versions for hundreds of libraries, so I do not write version numbers in my dependencies.
+2. **Sensible build defaults.** It sets the Java version, the file encoding, and the plugin configuration, mainly the Spring Boot Maven plugin that builds the runnable jar.
+3. **Resource filtering.** It handles the `application*.yml` files.
+
+**ملاحظة:** الـ parent بيدّي نسخ متوافقة للمكتبات كلها، فمش بتكتب أرقام النسخ بنفسك.
+
+---
+
+## Q2. What is the difference between @WebMvcTest and @SpringBootTest?
+
+**Answer:**
+
+- `@SpringBootTest` starts the whole application: all beans and the database. It is slow. Use it for integration tests.
+- `@WebMvcTest` starts only the web layer: controllers, filters, and JSON conversion. I use `MockMvc` to send requests. Services and repositories are not loaded, so I replace them with `@MockitoBean`. It is fast. Use it to test one controller alone.
+
+**ملاحظة:** الأول بيشغّل كل حاجة وبطيء. التاني بيشغّل طبقة الويب بس وسريع.
+
+---
+
+## Q3. Why return a record instead of a Map or a String?
+
+**Answer:**
+
+- **The response shape is clear in the code.** Fields and types are known, and the compiler catches mistakes. With a `Map`, mistakes appear only at runtime.
+- **A record is immutable** and needs no extra code (no getters, constructor, or equals to write).
+- **It becomes JSON in the same shape**, and it is easy to document and test.
+- A `String` returns plain text, not JSON. A `Map` has no defined type.
+
+**ملاحظة:** الـ record بيحدد شكل الرد بوضوح، والغلط يظهر وقت الكتابة مش وقت التشغيل.
+
+---
+
+## Q4. What happens if a required property is missing with @ConfigurationProperties and @Validated?
+
+**Answer:**
+The application fails at startup with a binding exception. The message names the property and the broken rule. So the problem is found before any user reaches it (fail fast).
+
+Pitfall: `@Min` ignores `null`. If the field is `Integer`, a missing value is `null` and passes `@Min`. Add `@NotNull`, or use the primitive `int` (missing becomes 0 and fails `@Min(1)`).
+
+**ملاحظة:** التطبيق مش بيشتغل أصلاً لو الإعداد ناقص، والرسالة بتقول أنهي إعداد. وانتبه لـ `null` مع `Integer`.
+
+---
+
+## Q5. Why do we need a properties class like AppProperties?
+
+**Answer:**
+It turns text settings from `application.yml` or environment variables into a typed object. Spring binds `app.max-clips: 10` into `AppProperties(maxClips=10)` and converts the text to `int`. Services get it by constructor injection.
+
+Benefits:
+- One place for all `app.*` settings.
+- Typed values, no manual parsing.
+- Validation once, at startup.
+- Easy to test: `new AppProperties(5)` works without starting Spring.
+
+**ملاحظة:** الكلاس ده بيمثّل إعدادات التطبيق ككائن له نوع، بدل ما كل جزء يقرأ الملف بنفسه.
+
+---
+
+## Q6. Why is @Validated needed together with @ConfigurationProperties?
+
+**Answer:**
+They do different jobs:
+
+| Annotation | Job |
+|---|---|
+| `@ConfigurationProperties` | Loads values from config into the class |
+| `@Validated` | Turns on checking of the constraint annotations |
+| `@Min`, `@NotNull`, ... | The rules themselves |
+
+Without `@Validated`, the rules are ignored and the app starts with an invalid value. `@Value` injects one value into one field, so rules are not grouped in one place.
+
+**ملاحظة:** الأول بيحمّل، التاني بيفعّل الفحص، والتالت هو القواعد.
+
+---
+
+# Docker and Docker Compose
+
+## What problem does Docker solve?
+
+Without Docker, each developer installs PostgreSQL, a mail server, and storage by hand on their own machine. Versions differ, setup breaks, and the classic problem appears: "it works on my machine".
+
+Docker packages a program with everything it needs into an **image**. A **container** is a running copy of that image, isolated from the host. It starts in seconds and can be deleted and recreated easily. Containers share the host OS kernel, so they are lighter than virtual machines.
+
+Docker Compose describes many containers in one `docker-compose.yml` file. One command (`docker compose up`) starts them all.
+
+Key terms:
+
+| Term | Meaning |
+|---|---|
+| Image | Read-only template of a program with its dependencies (for example `postgres:17`) |
+| Container | A running instance of an image, isolated from the host |
+| Volume | A persistent folder for a container's data, so data survives restarts |
+| Port mapping | `5432:5432` forwards a host port to a container port |
+| Healthcheck | A command the container runs regularly to prove it is healthy |
+
+**ملاحظة:** Docker بيحل مشكلة "بيشتغل عندي بس". الـ image قالب، والـ container نسخة شغّالة منه، والـ Compose بيشغّل كذا container بأمر واحد.
+
+In this project, Compose runs: postgres (database), minio (local replacement for Cloudflare R2, S3 protocol), mailpit (fake mail server that shows emails in a web page).
+
+---
+
+## Q7. What is the difference between an image and a container?
+
+**Answer:**
+An image is a read-only template that contains a program and its dependencies. A container is a running instance of an image. Many containers can run from one image. Deleting a container does not delete the image.
+
+**ملاحظة:** الـ image قالب ثابت، والـ container نسخة شغّالة منه.
+
+---
+
+## Q8. Why use a connection pool?
+
+**Answer:**
+Opening a database connection is slow (network, authentication). A pool opens a limited number of connections once and reuses them for requests. This is faster and protects the database from too many connections. Spring Boot uses HikariCP by default (default size 10). The pool size must stay within the database limits, which matters on a free host like Neon.
+
+**ملاحظة:** فتح اتصال جديد مع كل طلب بطيء، فبنفتح عدد محدود ونعيد استخدامه.
+
+---
+
+## Q9. What is the difference between liveness and readiness?
+
+**Answer:**
+- **Liveness:** is the application process alive? If not, the platform restarts it.
+- **Readiness:** is the application ready to receive traffic (for example the database is reachable)? If not, the platform stops sending requests to it but does not restart it.
+
+**ملاحظة:** الأولى بتسأل "التطبيق حي؟" والتانية "جاهز يستقبل طلبات؟".
+
+---
+
+## Q10. Why is a volume important for a database container?
+
+**Answer:**
+A container's own filesystem is deleted when the container is removed. A volume stores data outside the container, so the database keeps its data after restart or recreation. Without a volume, `docker compose down` deletes all data. With a named volume, data stays unless I delete the volume on purpose (`docker compose down -v`).
+
+**ملاحظة:** من غير volume بياناتك بتضيع مع الـ container.
+
+---
+
+## Q11. Why should we not expose all Actuator endpoints in production?
+
+**Answer:**
+Many Actuator endpoints reveal secrets or control the application, and they are open to anyone unless protected:
+
+- `/env` shows configuration and environment variables (may include passwords or keys).
+- `/heapdump` downloads the application memory, which can contain secrets and user data.
+- `/beans` and `/mappings` show the internal structure, which helps an attacker.
+- `/loggers` can change log levels at runtime.
+- `/shutdown`, if enabled, stops the application.
+
+Rule: expose the minimum needed (least privilege). Here only `health`, with `show-details: never` so the response does not reveal internal service names and status.
+
+**ملاحظة:** معظم endpoints الـ Actuator بتكشف أسرار أو بتتحكم في التطبيق، فنفتح `health` بس.
+
+---
+
+## Q12. Does `docker compose down` delete the data of a database container?
+
+**Answer:**
+No, not if the data is in a named volume. `docker compose down` removes the containers and the network, but not the named volumes. The data survives. It is deleted only with `docker compose down -v`. Without any volume, the data lives in the container filesystem and is lost when the container is removed.
+
+**ملاحظة:** `down` بيمسح الـ containers بس، والـ volume بيفضل. `down -v` هو اللي بيمسحه.
+
+---
+
+# JPA, Flyway and Testcontainers
+
+## Q13. What is the difference between JPA and Hibernate? What is ORM?
+
+**Answer:**
+ORM (Object-Relational Mapping) is the idea: map Java objects to database tables. JPA is the standard specification in Java for doing it. Hibernate is an implementation of that specification. It does the real work, such as writing the SQL. Spring Data JPA sits on top and generates repository code.
+
+```
+ORM  (the idea: map objects to tables)
+ +-- JPA  (the standard specification in Java)
+      +-- Hibernate  (a library that implements JPA)
+           +-- Spring Data JPA  (generates repositories on top)
+```
+
+JPA is not only annotations. The specification defines four parts:
+
+| Part | Example |
+|---|---|
+| Annotations | `@Entity`, `@Id`, `@Column`, `@Table` |
+| Interfaces to work with data | `EntityManager` (save, find, delete objects) |
+| A query language | JPQL: like SQL, but on class names, not table names |
+| Rules | How transactions, lazy loading, and relations behave |
+
+Hibernate reads the annotations, provides the `EntityManager`, understands JPQL, and sends the real SQL to the database. Another implementation (for example EclipseLink) could replace it without changing code written against the standard.
+
+**ملاحظة:** ORM فكرة، وJPA مواصفة قياسية ليها (annotations وinterfaces ولغة استعلام وقواعد)، وHibernate مكتبة بتنفّذها.
+
+---
+
+## Q14. Why use Flyway instead of `ddl-auto=update`?
+
+**Answer:**
+`ddl-auto=update` lets Hibernate change the schema by itself. It keeps no history, cannot do complex changes safely, can change things unnoticed, and does not create my CHECK constraints and indexes the way I designed them. Flyway runs versioned SQL files (`V1__...sql`) in order, records which ones ran, and applies the same schema on every machine. The schema change is reviewed in git like code.
+
+**ملاحظة:** Flyway بيطبّق ملفات SQL مرقّمة ويسجّل اللي اتنفّذ، فالجداول واحدة في كل مكان.
+
+---
+
+## Q15. What does `ddl-auto=validate` do?
+
+**Answer:**
+At startup Hibernate compares the entities with the real database schema. It does not change anything. If a column is missing or has the wrong type, the application fails to start with a clear error. It catches a mismatch between code and schema before any request arrives (fail fast).
+
+**ملاحظة:** بيقارن الـ entity بالجدول، ولو مش متطابقين التطبيق يرفض يبدأ.
+
+---
+
+## Q16. Why must we never edit a migration that already ran?
+
+**Answer:**
+Flyway stores a checksum of every applied migration. If the file changes, the checksum differs and Flyway refuses to start (validation error). Other environments (a teammate, production) already ran the old version, so editing it would make the schemas differ. Any new change goes in a new migration file (V2, V3, ...).
+
+**ملاحظة:** أي تغيير جديد بيتعمل في ملف migration جديد، مش بتعديل القديم.
+
+---
+
+## Q17. Why can a JPA entity not be a Java record?
+
+**Answer:**
+Hibernate needs a no-argument constructor, mutable fields (it sets values after loading and tracks changes), and the ability to create proxy subclasses for lazy loading. A record is final, immutable, and has no no-arg constructor, so it does not fit. Records are good for DTOs and responses.
+
+**ملاحظة:** الـ entity لازم يتغير ويكون له constructor فاضي، والـ record ثابت.
+
+---
+
+## Q18. Why use Testcontainers instead of an in-memory database like H2?
+
+**Answer:**
+H2 behaves differently from PostgreSQL (SQL dialect, types, constraints, functions like `lower()` indexes, `FOR UPDATE SKIP LOCKED`). Tests can pass on H2 and fail in production. Testcontainers starts a real PostgreSQL container for the test run, applies the real migrations, and removes it afterwards, so tests run against the same database as production. The cost is that tests need Docker and start a bit slower.
+
+**ملاحظة:** بنختبر على postgres حقيقي عشان نتجنب فروق H2 عن الإنتاج.
+
+---
+
+# Cookies, CORS and Reverse Proxy
+
+## Q19. Why store the refresh token in an HttpOnly cookie and not in localStorage?
+
+**Answer:**
+`localStorage` can be read by any JavaScript on the page. If an attacker injects a script (XSS), the script can read and steal the token. A cookie with the `HttpOnly` flag cannot be read by JavaScript at all. The browser stores it and sends it automatically with requests to the same site. `HttpOnly` stops JavaScript from reading the cookie; it does not stop the browser from sending it. Add `Secure` (HTTPS only) and a narrow `Path` to limit where it is sent. The trade-off: automatic sending creates CSRF risk, which `SameSite` and a required custom header reduce.
+
+**ملاحظة:** الـ HttpOnly بيمنع كود JavaScript من قراءة الـ cookie، فسرقتها بـ XSS أصعب.
+
+---
+
+## Q20. What is the difference between SameSite Lax, None and Strict?
+
+**Answer:**
+- **Strict:** the cookie is sent only for requests that start from the same site. Not even when the user clicks a link from another site.
+- **Lax:** like Strict, but also sent on top-level navigation with a safe method (clicking a link, GET). Not sent on cross-site POST, images, or fetch calls. This is the browser default.
+- **None:** sent on all cross-site requests. It requires `Secure`, and browsers increasingly block third-party cookies.
+
+**ملاحظة:** Strict أشد حاجة، Lax وسط ومناسب لتسجيل الدخول، None بيسمح بكل حاجة.
+
+---
+
+## Q21. What is an origin? What is the difference between CORS and CSRF?
+
+**Answer:**
+An origin is protocol + domain + port (`https://app.vercel.app:443`). If any part differs, it is a different origin.
+
+- **CORS** (Cross-Origin Resource Sharing) is a browser rule. By default, a page from one origin cannot read responses from another origin. The server uses CORS headers to say which origins may. It protects the user's data from being read by other sites. It is enforced by the browser, not the server.
+- **CSRF** (Cross-Site Request Forgery) is an attack. A malicious site makes the user's browser send a request to my site, and the browser attaches the user's cookies. It tries to make the server perform an action. Defenses: `SameSite` cookies, a required custom header, CSRF tokens.
+
+Origin is not the same as site. An origin is protocol + full domain + port. A site is the protocol + the registrable domain only. `app.example.com` and `api.example.com` are different origins (so CORS applies) but the same site (so `SameSite` cookies are not blocked). `SameSite` and third-party cookie rules look at the site, not the origin.
+
+CORS does not stop a request from being sent. It controls who can read the response. So CORS alone is not a CSRF defense.
+
+**ملاحظة:** CORS قاعدة في المتصفح لقراءة الرد، وCSRF هجوم بيستغل الـ cookie. مش نفس الحاجة.
+
+---
+
+## Q22. Why use a rewrite or reverse proxy between the frontend and the API?
+
+**Answer:**
+If the frontend and the API are on different sites (for example `audio.vercel.app` and `api.example.com`), the API's cookie is third-party for the page in the address bar, and browsers block or restrict it (especially Safari and Firefox). A rewrite (for example on Vercel) forwards `/api/**` to the real API. The browser sees only one site, so the cookie is first-party and works with `SameSite=Lax`. It also removes most CORS needs.
+
+Costs: an extra hop, request size and time limits on the proxy (Vercel limits body size, so large uploads go directly to the API), and the API sees the proxy as the client. Fix: `X-Forwarded-For` and `X-Forwarded-Proto` headers with `server.forward-headers-strategy=framework`, and only trust them from the known proxy.
+
+**ملاحظة:** الـ rewrite بيخلي المتصفح يشوف موقع واحد، فالـ cookie تبقى first-party وتشتغل.

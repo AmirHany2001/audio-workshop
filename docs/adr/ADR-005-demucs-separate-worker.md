@@ -1,0 +1,51 @@
+# ADR-005: Demucs runs as a separate worker, outside committed scope
+
+**Status:** Proposed
+**Date:** 2026-11-21
+**Deciders:** mouri2001
+
+## Context
+Vocal separation with Demucs needs roughly 3 to 8 GB of RAM and runs several times slower than real time on CPU (VERIFY on the chosen host). Free web tiers offer about 512 MB and a throttled CPU. Running it inside the Spring process would crash the API. The author wants the feature for the group.
+
+## Decision
+Demucs is a separate, pull-based worker with concurrency 1, a song length cap (about 5 minutes), and a hard timeout that kills the process tree. It claims `SEPARATE` jobs from the same `edit_jobs` table through an authenticated endpoint and reads and writes objects in the same storage. It is built after Stages 0 to 3 and only once a worker host is verified.
+
+## Options Considered
+
+### Option A: Separate worker on a verified host (chosen)
+Candidates: Hugging Face Spaces free CPU (sleeps, needs its own HTTP interface and auth), Oracle Always Free ARM (capacity risk), the author's own machine as a pull worker. All marked VERIFY.
+**Pros:** protects the API, reuses the job model. **Cons:** second deployment, host uncertainty.
+
+### Option B: Inside the Spring process
+**Rejected:** memory and CPU contention.
+
+### Option C: Hosted separation API (paid)
+**Rejected for now:** cost and sending user audio to a third party.
+
+## Trade-off Analysis
+The feature stays possible and isolated, but its schedule depends on a host decision. Cutting it from the committed scope protects the main release.
+
+## Consequences
+- Easier: the API stays small and stable.
+- Harder: worker authentication, health checks, status when the worker is offline.
+- Revisit: after Stage 3, compare the candidate hosts with a real test file.
+
+## Action Items
+1. [ ] Verify host RAM, sleep and time limits
+2. [ ] Define the worker pull protocol and auth
+3. [ ] Show clear status when the worker is offline
+
+## Update 2026-11-22 (features F3 and F4)
+- Input is the standard MP3 (ADR-010). The worker produces two stems (vocals and instrumental), converts both to the standard MP3 immediately and never stores WAV.
+- Results are temporary `job_outputs` rows kept 24 hours until the user saves them (ADR-012). Saved results become normal clips.
+- The 5-minute length cap stays, to verify on the chosen host. A longer clip (for example a 20-minute merge) is rejected with a clear message.
+- The remix sliders (vocals and music levels) use the `MIX` operation from ADR-011. `MIX` itself does not need Demucs, so only the separation screen waits for this worker.
+
+## Update 2026-11-28 (F6 cleanup, F9 instrument separation)
+- Two separation modes (ADR-012): Mode A vocals plus music; Mode B vocals, drums, bass, guitar, piano and other. Leading plan: one 6-stem model run for both, Mode A derived by summing the five non-vocal stems on decoded audio (never on stored MP3s); a listening test in the spike decides, with `htdemucs_ft` for Mode A as the fallback. Strings and winds stay together in "other". Drums are one stem.
+- The worker also runs the heavy part of audio cleanup (ADR-014). `edit_jobs.runner` says who may claim a job (`APP` or `WORKER`); `params` holds the mode and the pinned model id.
+- Worker contract, written before coding: the worker never holds database or R2 admin credentials; it claims a job through an authenticated endpoint and receives presigned GET and PUT URLs for that job only; heartbeat about every 30 seconds so a live job is not requeued; at most 2 attempts for SEPARATE, only on crash or timeout; it kills the whole process tree on timeout, measures each stem with ffprobe, deletes its temporary files at start and in `finally`; stable error codes (worker offline, too long, timeout, model failed); a setting turns the feature off without a release.
+- Limits: "5 minutes" is two limits, the longest song accepted (`max_separate_seconds`) and a job run-time limit set from a measured run (about 2 to 3 times the measured time, per mode). Concurrency is 1 with a shared queue, a queue-wait limit, a worker "last seen" status, and one active separation per user.
+- A pull worker needs a process that keeps running. A host that sleeps and only wakes on HTTP may not suit pulling. The host and the pull method are decided when testing starts, using the spike below.
+- Spike S0 before any code: run `htdemucs`, `htdemucs_ft` and `htdemucs_6s` on 2 or 3 of the author's songs on the candidate host and record wall time, peak RAM and first-load time here.
+- Licence and supply chain: ADR-015.

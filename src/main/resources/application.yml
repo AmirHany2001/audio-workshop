@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: audio-workshop
+  profiles:
+    default: dev
+
+  jpa:
+    hibernate:
+      ddl-auto: validate      # compare entities with the real schema, never change it
+    open-in-view: false       # no lazy loading inside the web layer
+
+server:
+  # Trust X-Forwarded-* headers from the proxy so request.getScheme() and the client IP are the original ones.
+  forward-headers-strategy: framework
+
+app:
+  max-clips: 10
+
+# Expose only /actuator/health. Other endpoints leak secrets or control the app.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true

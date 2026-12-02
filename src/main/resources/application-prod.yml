@@ -1,0 +1,12 @@
+# Server. Secrets come from environment variables, never from this file.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+
+logging:
+  level:
+    com.split: INFO
