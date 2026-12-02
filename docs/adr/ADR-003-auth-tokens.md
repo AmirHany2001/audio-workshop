@@ -54,3 +54,25 @@ Option B is simpler and avoids most cookie issues; Option A is what the author w
 - Invite-only still applies: a first-time Google user without an account must give a valid invite code before the account is created. Returning users do not.
 - The Google client id and secret live in environment variables, never in git. Consent screen setup and publishing status are VERIFY. The author creates the Google Cloud project; the app only reads the two values.
 - Effort: the auth stage grows by about 15 to 25 hours. The JWT and refresh decision above stays Proposed until the Stage 0 cookie test.
+
+## Update 2026-12-02: Stage 0 cookie and rewrite test (task S0-4)
+
+Setup: frontend on Vercel (`audio-workshop-frontend.vercel.app`, root directory `frontend`, a static page), API on Render free web service in Frankfurt (`audio-workshop-u9pu.onrender.com`), one `rewrites` rule in `frontend/vercel.json` that forwards `/api/:path*` to the API. A throwaway endpoint (`/api/v1/spike/cookie`) sets and reads a cookie with `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/spike`.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Set-Cookie passes through the rewrite | PASS. The header arrives unchanged (curl and Chromium). |
+| 2 | The cookie is stored and sent back | PASS. It is stored for the Vercel domain (first-party) and the API receives it on the next call. |
+| 3 | Refresh works after a page reload | PASS in Chromium (reload, then the API still receives the cookie). |
+| 4 | Chrome and Safari or Firefox | PARTIAL. Chromium (the in-app browser) passed. Firefox and Safari are not tested yet, to be tested by the author. |
+| 5 | Google redirect URI through the rewrite | NOT TESTED. Needs a Google Cloud OAuth client. Deferred to the Google sign-in task. |
+| 6 | Client IP seen by the API | PASS with a caveat. With `server.forward-headers-strategy=framework` the API sees the caller's real public IP, the same IP as a direct call. Vercel and Render both add `X-Forwarded-For`. Spring consumed the header (it shows as null) and put the address in `remoteAddr`. Keep rate limiting on `remoteAddr` only, never on a raw header. |
+
+Also confirmed: JavaScript cannot see the cookie (`document.cookie` is empty), so `HttpOnly` works.
+
+Decision: option A (cookie through the Vercel rewrite) is accepted for Chromium. Option B stays the fallback if Firefox or Safari fails. Remaining before closing S0-4: the Firefox and Safari check, and deleting the spike endpoint.
+
+Findings about the hosts (for ADR-002 and ADR-007):
+- Render free: asks for a card even on the free plan (a $1 authorization). A free service spins down after 15 minutes idle and needs about a minute to wake. Build and bandwidth have monthly limits; without a card, exceeding them suspends the service instead of charging.
+- The first build failed because `mvnw` lost its execute bit on Windows. Fixed in git and in the Dockerfile.
+- Idle memory of the image was 314 MiB locally, close to the 512 MB limit. The FFmpeg memory test (S0-5) is still open.
