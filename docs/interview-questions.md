@@ -333,3 +333,41 @@ By-feature keeps the code that changes together in one place, makes feature boun
 In practice many projects mix them: by-feature at the top, layers inside each feature (`web`, `application`, `domain`, `infra`), and a small shared package (`config/`) for cross-cutting code. This project does that.
 
 **ملاحظة:** by-layer = مجلد لكل نوع كلاس. by-feature = مجلد لكل ميزة وجواه كل أنواعها. إحنا بنستخدم by-feature، وبنقسم جوه كل ميزة لطبقات لما تكبر.
+
+---
+
+# Docker image and memory
+
+## Q24. Why use a multi-stage Docker build?
+
+**Answer:**
+The first stage has the full JDK and Maven and builds the `.jar`. The second stage starts from a small JRE image and copies only the `.jar` (plus runtime tools such as FFmpeg). The final image does not contain Maven, the source code or the build cache, so it is smaller, starts to pull faster, and has a smaller attack surface (fewer packages that can have vulnerabilities).
+
+**ملاحظة:** مرحلة بناء (JDK + Maven) ومرحلة تشغيل (JRE بس). الـ image النهائي أصغر وأأمن.
+
+## Q25. Why set `MaxRAMPercentage` instead of leaving the JVM defaults?
+
+**Answer:**
+The JVM heap holds only Java objects. A container also needs memory for things outside the heap: metaspace, thread stacks, the JIT compiler, native buffers, and any child process (here FFmpeg). With the default (heap up to 25% of the container memory) the heap may be too small for the application. If we set it too high, the total (heap + non-heap + child processes) goes over the container limit and the kernel kills the process (OOM kill) without a Java error. `MaxRAMPercentage=60` leaves about 40% for everything else. `ExitOnOutOfMemoryError` makes the JVM stop on a real `OutOfMemoryError`, so the platform restarts it instead of leaving a half-broken process.
+
+**ملاحظة:** الـ heap مش كل الذاكرة. لازم نسيب مكان للـ JVM نفسه وللعمليات الفرعية زي FFmpeg، وإلا الـ container يتقتل من غير رسالة واضحة.
+
+## Q26. FFmpeg runs as a separate process. Why does that matter for memory?
+
+**Answer:**
+A child process is not part of the JVM heap, so `-Xmx` or `MaxRAMPercentage` do not limit it. But it runs in the same container, so its memory counts against the same limit as the JVM. If FFmpeg and the JVM together pass the container limit, the kernel's OOM killer may kill either one (usually the biggest, which is often the JVM). So we must measure the whole container (cgroup memory), not only the heap, and also protect the app: one job at a time, a timeout, and kill the whole process tree.
+
+**ملاحظة:** FFmpeg بياخد من نفس الـ 512 MB بتاعة الـ container. حد الـ heap مبيحميهوش، فلازم نقيس الـ container كله.
+
+## Q27. What is the difference between JVM, JRE and JDK? What is a `.jar`?
+
+**Answer:**
+- **JVM** (Java Virtual Machine): the program that runs Java bytecode. It loads classes, manages memory (heap, garbage collection) and compiles hot code to machine code (JIT). It is why the same bytecode runs on Windows, Linux and macOS.
+- **JRE** (Java Runtime Environment): what you need to *run* Java programs: the JVM plus the standard class library (`java.util`, `java.io`, ...).
+- **JDK** (Java Development Kit): what you need to *build* Java programs: the JRE plus development tools (`javac` compiler, `jar`, `jlink`, debugger tools).
+
+Relation: JDK contains JRE, JRE contains JVM. This is why our Docker build stage uses a JDK image (it compiles) and the run stage uses a JRE image (it only runs). Note: since Java 9 many distributions ship only a JDK or a custom runtime, but the JDK/JRE image split still exists in Docker.
+
+A **`.jar`** (Java ARCHive) is a ZIP file with compiled classes (`.class` bytecode), resources (`application.yml`, migrations) and a `META-INF/MANIFEST.MF`. Maven creates it in `target/` during `package`. Spring Boot builds an **executable "fat" jar**: it also contains all dependency jars (in `BOOT-INF/lib`) and a launcher, so `java -jar app.jar` starts the whole application, with embedded Tomcat, without installing anything else. The Dockerfile copies this single file into the final image.
+
+**ملاحظة:** JDK = أدوات البناء + JRE. الـ JRE = JVM + المكتبات القياسية. الـ JVM هو اللي بيشغّل الـ bytecode. الـ `.jar` ملف zip فيه الكود المترجم، وفي Spring Boot بيبقى فيه كل المكتبات كمان فتشغّله بأمر واحد `java -jar`.
