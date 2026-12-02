@@ -4,6 +4,9 @@ spring:
   profiles:
     default: dev
 
+  messages:
+    fallback-to-system-locale: false   # an unknown language gets English, not the server's language
+
   jpa:
     hibernate:
       ddl-auto: validate      # compare entities with the real schema, never change it

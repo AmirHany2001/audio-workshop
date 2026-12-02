@@ -371,3 +371,51 @@ Relation: JDK contains JRE, JRE contains JVM. This is why our Docker build stage
 A **`.jar`** (Java ARCHive) is a ZIP file with compiled classes (`.class` bytecode), resources (`application.yml`, migrations) and a `META-INF/MANIFEST.MF`. Maven creates it in `target/` during `package`. Spring Boot builds an **executable "fat" jar**: it also contains all dependency jars (in `BOOT-INF/lib`) and a launcher, so `java -jar app.jar` starts the whole application, with embedded Tomcat, without installing anything else. The Dockerfile copies this single file into the final image.
 
 **ملاحظة:** JDK = أدوات البناء + JRE. الـ JRE = JVM + المكتبات القياسية. الـ JVM هو اللي بيشغّل الـ bytecode. الـ `.jar` ملف zip فيه الكود المترجم، وفي Spring Boot بيبقى فيه كل المكتبات كمان فتشغّله بأمر واحد `java -jar`.
+
+---
+
+# Error handling and i18n
+
+## Q28. Why should the frontend depend on the error `code` and not on the `message`?
+
+**Answer:**
+The `message` is text for humans. It is translated, can be reworded, and changes with the language. The `code` (for example `CLIP_NOT_FOUND`) is a stable contract: the frontend can switch on it (show a special screen, retry, redirect to login) and it never changes when someone fixes a typo or adds a language. Changing a code is a breaking API change; changing a message is not.
+
+**ملاحظة:** الـ code ثابت للبرنامج، والـ message نص للإنسان وممكن يتغير أو يتترجم.
+
+## Q29. Why keep messages in `messages.properties` files and not in the code?
+
+**Answer:**
+Messages in code mix text with logic, so every wording change or new language needs a code change and a rebuild. With message keys, the code only knows a key (`clip.notFound`); `MessageSource` picks the text from `messages.properties` (English, default) or `messages_ar.properties` by the request's locale. Translators edit files only, placeholders like `{0}` carry values, and a test can check that both files have the same keys.
+
+**ملاحظة:** الكود بيعرف مفتاح بس، والنص في ملف لكل لغة. إضافة لغة جديدة = ملف جديد من غير تغيير كود.
+
+## Q30. Why can `@RestControllerAdvice` not catch exceptions thrown by Spring Security filters?
+
+**Answer:**
+Filters run in the servlet container before the request reaches Spring MVC's `DispatcherServlet`. `@ControllerAdvice` is part of MVC and only handles exceptions thrown while MVC is processing a controller call. An exception from a security filter (no token, wrong token) never enters MVC. Spring Security handles it itself through `AuthenticationEntryPoint` (401) and `AccessDeniedHandler` (403), so we implement those two to write the same JSON envelope by hand.
+
+**ملاحظة:** الـ filter بيشتغل قبل الـ DispatcherServlet، فالـ advice مبيشوفش أخطاءه.
+
+## Q31. Why return a generic 500 and not the real exception message?
+
+**Answer:**
+Exception messages and stack traces expose internals: class names, SQL, file paths, library versions, sometimes data. That helps an attacker and confuses users. We log the full exception on the server with a `requestId`, and return only `INTERNAL_ERROR` plus that `requestId`. The user can quote the id and we find the log line.
+
+**ملاحظة:** التفاصيل في الـ log بس، والمستخدم يشوف رسالة عامة ورقم تتبّع.
+
+## Q32. How do you handle DTO validation errors, and how are they different from business-rule errors?
+
+**Answer:**
+Annotations such as `@NotBlank`, `@Email` and `@Size` on the request DTO are checked by Spring when the controller parameter has `@Valid`. If a check fails, Spring throws `MethodArgumentNotValidException` before the controller method runs, so there is no place for a `try/catch` and the error is handled in one `@RestControllerAdvice`. Differences from other errors: one request can have many errors, so the response has a `fieldErrors` list (field, code, translated message); the rejected value is never returned (it may be a password); and it is a client error with status 400. Parameters (`@RequestParam`, `@PathVariable`) throw a different exception (`HandlerMethodValidationException`), so the handler must cover both.
+
+Business rules (invite code already used, email already registered) cannot be written as annotations because they need the database or the current state. The service checks them and throws `ApiException` with its own code and a status such as 409 or 422. Rule of thumb: shape of the data is validated on the DTO; meaning of the data is validated in the service.
+
+**ملاحظة:** الـ DTO بيتفحص قبل ما الـ controller يشتغل فمفيش try/catch، ومن غير ما نرجّع القيمة المدخلة. قواعد العمل (كود مستخدم، إيميل مسجّل) في الـ service.
+
+## Q33. Why extend `ResponseEntityExceptionHandler` instead of writing only our own `@ExceptionHandler` methods?
+
+**Answer:**
+Spring itself throws many exceptions (unreadable JSON, wrong HTTP method, unsupported media type, no route, request too large). `ResponseEntityExceptionHandler` already maps each one to the right status. By extending it and overriding one method (`handleExceptionInternal`) we keep those mappings but write our own body, so every error has the same JSON shape without listing each exception ourselves. A final `@ExceptionHandler(Exception.class)` catches anything unexpected and returns a generic 500.
+
+**ملاحظة:** الكلاس ده بيغطي أخطاء Spring نفسها، وإحنا بنغيّر شكل الرد بس.

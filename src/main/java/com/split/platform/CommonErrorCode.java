@@ -1,0 +1,39 @@
+package com.split.platform;
+
+import org.springframework.http.HttpStatus;
+
+/** Errors that do not belong to one feature: bad requests, missing routes, unexpected failures. */
+public enum CommonErrorCode implements ErrorCode {
+
+    VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "error.validation"),
+    MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "error.malformed"),
+    NOT_FOUND(HttpStatus.NOT_FOUND, "error.notFound"),
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "error.methodNotAllowed"),
+    NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "error.notAcceptable"),
+    PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "error.payloadTooLarge"),
+    UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "error.unsupportedMediaType"),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "error.internal");
+
+    private final HttpStatus status;
+    private final String messageKey;
+
+    CommonErrorCode(HttpStatus status, String messageKey) {
+        this.status = status;
+        this.messageKey = messageKey;
+    }
+
+    @Override
+    public String code() {
+        return name();
+    }
+
+    @Override
+    public HttpStatus status() {
+        return status;
+    }
+
+    @Override
+    public String messageKey() {
+        return messageKey;
+    }
+}
