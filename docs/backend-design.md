@@ -684,7 +684,10 @@ Concept ladder (the teaching order in one list): Boot and DI, profiles and prope
 
 ### Risks
 
-- R1: The host is not verified (RAM about 512 MB, FFmpeg beside the JVM, sleep behavior, SMTP blocked, outbound ports). S0-5 exists for this.
+- R1: The host is not fully verified (sleep and wake time, SMTP blocked, outbound ports). S0-5 exists for this.
+  - **Measured on Render Free on 2026-12-02 (S0-5, temporary bench endpoint, since removed):** 10 minutes of stereo pink noise, MP3 128k, libmp3lame. Generate: 47.8 s. Trim 2:00 to 5:00 with re-encode: 16.7 s. FFmpeg peak RSS about 50 to 53 MB. Container peak memory 287 MB of 512 MB (JVM max heap 297 MB, used heap 36 MB). Locally with a 512 MB, 0.5 CPU limit: 27.8 s and 8.5 s, same FFmpeg memory.
+  - **Reading:** memory is not the problem for convert and trim (about 225 MB free at the peak). Time scales with audio length: about 1.7 s per minute of source for a trim on 0.1 CPU, so a 10-minute upload converts in under a minute. Demucs (hundreds of MB to GBs) cannot run on this host, so it stays on a separate worker (ADR-005).
+  - **Still not measured:** cold start after the 15-minute sleep, SMTP and outbound ports. Measure the cold start on the next idle period.
 - R2: The cookie and rewrite plan may fail (ADR-003 Proposed). Fallback is a server session behind the same rewrite. This changes E3 and E4 only, not the clip or job design.
 - R3: The OAuth session in the OAuth chain depends on one instance. Two instances need a cookie-based authorization-request store.
 - R4: Neon cold starts (seconds) can make the first request after idle slow or time out, and always-on polling uses free compute hours.
