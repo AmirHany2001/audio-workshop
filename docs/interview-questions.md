@@ -290,13 +290,23 @@ H2 behaves differently from PostgreSQL (SQL dialect, types, constraints, functio
 An origin is protocol + domain + port (`https://app.vercel.app:443`). If any part differs, it is a different origin.
 
 - **CORS** (Cross-Origin Resource Sharing) is a browser rule. By default, a page from one origin cannot read responses from another origin. The server uses CORS headers to say which origins may. It protects the user's data from being read by other sites. It is enforced by the browser, not the server.
-- **CSRF** (Cross-Site Request Forgery) is an attack. A malicious site makes the user's browser send a request to my site, and the browser attaches the user's cookies. It tries to make the server perform an action. Defenses: `SameSite` cookies, a required custom header, CSRF tokens.
+- **CSRF** (Cross-Site Request Forgery) is an attack. A malicious site makes the user's browser send a request to my site, and the browser attaches the user's cookies. The attacker does not read the cookie. The goal is to make the server perform an action as the user. Defenses: `SameSite` cookies, a required custom header, CSRF tokens. Reading cookies or page data is a different attack, XSS (injected script).
 
 Origin is not the same as site. An origin is protocol + full domain + port. A site is the protocol + the registrable domain only. `app.example.com` and `api.example.com` are different origins (so CORS applies) but the same site (so `SameSite` cookies are not blocked). `SameSite` and third-party cookie rules look at the site, not the origin.
 
+What is a registrable domain? It is the part of a domain name that you can register (buy) from a domain registrar. It is the public suffix plus one more label. In `app.example.com` the public suffix is `.com`, the registrable domain is `example.com`, and `app` is a subdomain you create freely. So `app.example.com` and `api.example.com` share the registrable domain `example.com`: same site, different origins.
+
+Careful with hosting suffixes. The browser's Public Suffix List treats suffixes such as `vercel.app` and `github.io` like `.com`. So `a.vercel.app` and `b.vercel.app` are different sites, even though both are on Vercel. This stops one tenant from setting cookies for another.
+
+| | Example A | Example B |
+|---|---|---|
+| Domains | `app.example.com`, `api.example.com` | `audio.vercel.app`, `api.example.com` |
+| Origin | different | different |
+| Site | same (`example.com`) | different |
+
 CORS does not stop a request from being sent. It controls who can read the response. So CORS alone is not a CSRF defense.
 
-**ملاحظة:** CORS قاعدة في المتصفح لقراءة الرد، وCSRF هجوم بيستغل الـ cookie. مش نفس الحاجة.
+**ملاحظة:** CORS قاعدة في المتصفح بتحدد مين يقرا الرد. CSRF هجوم بيخلي متصفحك ينفّذ عملية باسمك والـ cookie بتتبعت تلقائياً (المهاجم مش بيقراها). الـ site هو الدومين المسجّل (زي example.com) والـ origin هو الدومين كله مع البروتوكول والبورت.
 
 ---
 
@@ -308,3 +318,18 @@ If the frontend and the API are on different sites (for example `audio.vercel.ap
 Costs: an extra hop, request size and time limits on the proxy (Vercel limits body size, so large uploads go directly to the API), and the API sees the proxy as the client. Fix: `X-Forwarded-For` and `X-Forwarded-Proto` headers with `server.forward-headers-strategy=framework`, and only trust them from the known proxy.
 
 **ملاحظة:** الـ rewrite بيخلي المتصفح يشوف موقع واحد، فالـ cookie تبقى first-party وتشتغل.
+
+---
+
+# Project structure
+
+## Q23. What is the difference between package-by-layer and package-by-feature?
+
+**Answer:**
+Package-by-layer groups classes by technical type: `controller/`, `service/`, `repository/`, `entity/`. Package-by-feature groups them by business feature: `user/`, `clip/`, `auth/`, each containing its own controller, service, repository and entity.
+
+By-feature keeps the code that changes together in one place, makes feature boundaries visible, and allows package-private classes (a controller or service that nothing outside the feature can use). By-layer is the most common in tutorials and is simple for small projects, but in a big project each layer folder gets many unrelated files, and every class must be `public` so other layers can see it.
+
+In practice many projects mix them: by-feature at the top, layers inside each feature (`web`, `application`, `domain`, `infra`), and a small shared package (`config/`) for cross-cutting code. This project does that.
+
+**ملاحظة:** by-layer = مجلد لكل نوع كلاس. by-feature = مجلد لكل ميزة وجواه كل أنواعها. إحنا بنستخدم by-feature، وبنقسم جوه كل ميزة لطبقات لما تكبر.
