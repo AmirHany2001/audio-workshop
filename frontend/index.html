@@ -3,39 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cookie spike (S0-4)</title>
+  <title>Audio Workshop</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
-    button { padding: .5rem 1rem; margin: .25rem .25rem .25rem 0; }
-    pre { background: #f4f4f4; padding: 1rem; overflow-x: auto; }
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 3rem auto; padding: 0 1rem; }
+    .ok { color: #1a7f37; } .bad { color: #cf222e; }
   </style>
 </head>
 <body>
-  <h1>Cookie and rewrite spike</h1>
-  <p>Throwaway page for task S0-4. Every call goes to a relative path, so the browser sees one site.</p>
-
-  <button id="set">1. Set cookie (POST)</button>
-  <button id="read">2. Read back (GET)</button>
-  <p>Test 3: press "1", reload this page (F5), then press "2". The cookie should still arrive.</p>
-  <p>Cookies visible to JavaScript: <code id="docCookie"></code> (the spike cookie must NOT be here, it is HttpOnly)</p>
-  <pre id="out">Press a button.</pre>
-
+  <h1>Audio Workshop</h1>
+  <p>Private audio editing tool. The web app is under construction.</p>
+  <p>API status: <strong id="status">checking...</strong></p>
   <script>
-    const out = document.getElementById('out');
-    document.getElementById('docCookie').textContent = document.cookie || '(empty)';
-
-    async function call(method) {
-      try {
-        const res = await fetch('/api/v1/spike/cookie', { method, credentials: 'same-origin' });
-        out.textContent = method + ' -> HTTP ' + res.status + '\n' + JSON.stringify(await res.json(), null, 2);
-      } catch (e) {
-        out.textContent = 'Failed: ' + e;
-      }
-      document.getElementById('docCookie').textContent = document.cookie || '(empty)';
-    }
-
-    document.getElementById('set').onclick = () => call('POST');
-    document.getElementById('read').onclick = () => call('GET');
+    // The call is relative, so the browser sees one site. Vercel forwards /api/* to the API (see vercel.json).
+    fetch('/api/v1/ping')
+      .then(r => r.json())
+      .then(d => { const el = document.getElementById('status'); el.textContent = d.status; el.className = 'ok'; })
+      .catch(() => { const el = document.getElementById('status'); el.textContent = 'unreachable (it may be waking up, try again)'; el.className = 'bad'; });
   </script>
 </body>
 </html>

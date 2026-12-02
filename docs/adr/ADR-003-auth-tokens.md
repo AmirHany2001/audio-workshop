@@ -70,7 +70,7 @@ Setup: frontend on Vercel (`audio-workshop-frontend.vercel.app`, root directory 
 
 Also confirmed: JavaScript cannot see the cookie (`document.cookie` is empty), so `HttpOnly` works.
 
-Decision: option A (cookie through the Vercel rewrite) is accepted for Chromium. Option B stays the fallback if Firefox or Safari fails. Remaining before closing S0-4: the Firefox and Safari check, and deleting the spike endpoint.
+Decision: option A (cookie through the Vercel rewrite) is accepted. Check 4 stays PARTIAL: the author has no Firefox or Safari, so only Chromium was tested. The cookie is first-party and set over HTTP by the server, so other browsers are expected to behave the same, but this is an estimate, not a test. Re-test on Safari (iPhone) and Firefox when the real login exists. Option B stays the fallback if it fails. The throwaway spike endpoint was deleted on 2026-12-02.
 
 Findings about the hosts (for ADR-002 and ADR-007):
 - Render free: asks for a card even on the free plan (a $1 authorization). A free service spins down after 15 minutes idle and needs about a minute to wake. Build and bandwidth have monthly limits; without a card, exceeding them suspends the service instead of charging.
