@@ -540,3 +540,42 @@ Spring Boot automatically registers every bean that is a servlet `Filter` in the
 Anyone who knows the signing secret can create valid tokens for any user, including an admin. A development secret lives on laptops and in `.env` files, so reusing it in production would let any developer's copy forge production tokens. Each environment gets its own random secret, stored only in that environment (a `.env` file ignored by git, or the host's environment variables), never in the repository. The app validates it at startup (at least 32 bytes for HS256) and refuses to start if it is missing or short: failing fast is better than running with a weak or empty key. Changing the secret invalidates all issued tokens, so rotation logs everyone out.
 
 **ملاحظة:** السر بيسمح بتزوير أي تذكرة، فكل بيئة ليها سر خاص بيها ومبيتحطش في الـ git. والتطبيق بيرفض يشتغل لو السر ناقص أو قصير.
+
+---
+
+# Refresh tokens and cookies
+
+## Q48. How do rotating refresh tokens work, and what happens if one is stolen?
+
+**Answer:**
+The access token is short-lived (for example 15 minutes) so a stolen one is useful only briefly. A long-lived refresh token (for example 14 days) is used to get a new access token. With rotation, every use of a refresh token returns a new refresh token and invalidates the old one. All tokens issued from one login share a `family_id`. If a token that was already used is presented again, the server concludes that two parties hold copies (the owner and a thief), revokes the whole family so both are logged out, and answers 401. The owner logs in again, and the thief is locked out. A short grace window (about 10 seconds) after a rotation avoids false alarms when two browser tabs refresh at the same time. The weak spot: if the thief uses the token first, the owner is the one who triggers the revoke, so the detection works but only after the first misuse.
+
+**ملاحظة:** كل استخدام بيدّي تذكرة جديدة ويبطّل القديمة. لو تذكرة قديمة اتستخدمت تاني، العيلة كلها بتتلغي والاتنين بيتطردوا.
+
+## Q49. Why store only the hash of a refresh token, and why is SHA-256 enough here but not for passwords?
+
+**Answer:**
+If the database leaks, stored hashes cannot be used as tokens, so an attacker gets nothing usable. For passwords we use slow hashes (BCrypt) because passwords are short and predictable, so an attacker can test billions of guesses, and slowness makes each guess expensive. A refresh token is 32 random bytes (256 bits): there is nothing to guess, so a fast hash like SHA-256 is enough, and it is deterministic, so we can look the token up by its hash with a unique index (BCrypt gives a different hash each time because of the salt, so it cannot be looked up this way).
+
+**ملاحظة:** التذكرة عشوائية وطويلة فمفيش حاجة تتخمّن، فـ SHA-256 كفاية. وهو كمان بيدّي نفس الناتج دايماً فنقدر نبحث بيه، عكس BCrypt.
+
+## Q50. Why can a revoke be lost when you throw an exception, and how do you avoid it?
+
+**Answer:**
+`@Transactional` rolls back when a `RuntimeException` leaves the method. In the reuse-detection flow we revoke the token family and then want to answer 401. If the 401 is produced by throwing an exception from the same transactional method, the transaction rolls back and the revoke is undone, so the thief keeps working. Fixes: (1) return a result object (`Rotated` or `Rejected`) from the transactional method so it commits normally, and let the caller (outside the transaction) turn `Rejected` into a 401; (2) run the revoke in a separate transaction with `REQUIRES_NEW`; (3) use `noRollbackFor` for that exception. We use the result object because it is the most explicit.
+
+**ملاحظة:** رمي exception بيعمل rollback لكل حاجة، ومنها الإلغاء. فبنرجّع نتيجة بدل ما نرمي، والـ controller هو اللي يرد 401 بعد ما الـ transaction تتحفظ.
+
+## Q51. What is the difference between pessimistic and optimistic locking?
+
+**Answer:**
+Pessimistic locking assumes conflicts are likely: it locks the row when reading (`SELECT ... FOR UPDATE`), and other transactions that want the same row wait until the first one ends. It is simple and safe for short operations on hot rows, such as rotating one refresh token, but it holds a lock and a connection while waiting. Optimistic locking assumes conflicts are rare: nothing is locked, each row has a `@Version` number, and an update succeeds only if the version is unchanged; otherwise it fails (`OptimisticLockingFailureException`) and the caller retries or reports a conflict. It scales better and cannot deadlock, but conflicting work is lost and repeated.
+
+**ملاحظة:** المتشائم بيقفل الصف ويخلّي التاني يستنى. المتفائل مبيقفلش، وبيفحص رقم النسخة وقت الحفظ، ولو اتغيّر بيفشل.
+
+## Q52. What does a custom header such as `X-Requested-With` add against CSRF? What is a CORS preflight?
+
+**Answer:**
+A cookie is sent automatically by the browser, so another website could make the browser call our refresh endpoint. `SameSite` blocks most of that. A required custom header adds a second layer: an HTML form or an `<img>` cannot add custom headers, and when JavaScript from another origin adds one with `fetch`, the browser first sends a preflight request (an `OPTIONS` request that asks the server "may this origin send this header and method?"). Our CORS allowlist answers no for unknown origins, so the real request is never sent. Requests from our own frontend are same-origin (through the rewrite) and need no preflight. The header value itself is not secret; what protects us is that the browser enforces the preflight.
+
+**ملاحظة:** الـ form مش بيقدر يضيف header مخصص، والـ fetch من موقع تاني بيعمل preflight والـ CORS عندنا بيرفضه. القيمة نفسها مش سر.
