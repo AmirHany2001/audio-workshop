@@ -9,6 +9,10 @@ spring:
     hikari:
       maximum-pool-size: 5
 
+app:
+  refresh:
+    cookie-secure: false   # browsers refuse Secure cookies on plain http://localhost
+
 management:
   endpoint:
     health:

@@ -5,6 +5,7 @@ import com.split.platform.ApiAuthenticationEntryPoint;
 import com.split.user.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -23,8 +24,11 @@ class SecurityConfig {
                 // Stateless: no session. Each request proves itself with its token.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // CSRF protects cookie-based sessions. The access token is sent in a header by our own code,
-                // so the browser never attaches it by itself. The refresh cookie gets its own protection in S1-4.
+                // so the browser never attaches it by itself. The refresh cookie is protected by SameSite plus a required
+                // header (see RefreshController).
                 .csrf(AbstractHttpConfigurer::disable)
+                // Uses the corsConfigurationSource bean (CorsConfig).
+                .cors(Customizer.withDefaults())
                 // Turn off the defaults we do not use (HTML login page, Basic auth popup).
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -37,6 +41,8 @@ class SecurityConfig {
                         .requestMatchers("/api/v1/ping",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout",
                                 "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/v1/me").authenticated()
                         .anyRequest().denyAll())

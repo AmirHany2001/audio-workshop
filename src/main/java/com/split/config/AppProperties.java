@@ -4,14 +4,29 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
 /** Settings under the "app" prefix. The app refuses to start if a value is missing or invalid. */
 @Validated
 @ConfigurationProperties(prefix = "app")
-public record AppProperties(@Min(1) int maxClips, @Valid Legal legal, @Valid Security security, @Valid Jwt jwt) {
+public record AppProperties(@Min(1) int maxClips, @Valid Legal legal, @Valid Security security, @Valid Jwt jwt,
+        @Valid Refresh refresh, @Valid Cors cors) {
+
+    /**
+     * Refresh token settings. graceSeconds is how long a just-used token may be presented again without
+     * counting as theft (two browser tabs refreshing at the same moment). cookieSecure must be true in
+     * production (HTTPS only); only local development over http://localhost sets it to false.
+     */
+    public record Refresh(@Min(1) @Max(90) int ttlDays, @Min(0) @Max(120) int graceSeconds, boolean cookieSecure) {
+    }
+
+    /** Browser origins allowed to call the API from another site (CORS), e.g. the Vercel frontend. */
+    public record Cors(@NotEmpty List<String> allowedOrigins) {
+    }
 
     /** Versions of the documents a user accepts at registration. Change a value when a document changes. */
     public record Legal(@NotBlank String termsVersion, @NotBlank String privacyVersion) {

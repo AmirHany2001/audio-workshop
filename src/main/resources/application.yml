@@ -28,6 +28,15 @@ app:
     issuer: audio-workshop
     audience: audio-workshop-api
     access-ttl-minutes: 15
+  refresh:
+    ttl-days: 14             # sliding: every refresh gives a new 14 days
+    grace-seconds: 10        # a just-used token may be replayed this long (two tabs at once)
+    cookie-secure: true      # HTTPS only; application-dev.yml turns it off for http://localhost
+  cors:
+    allowed-origins:
+      - https://audio-workshop-frontend.vercel.app
+      - http://localhost:5173
+      - http://localhost:3000
 
 # Expose only /actuator/health. Other endpoints leak secrets or control the app.
 management:

@@ -89,7 +89,7 @@ Settings: `spring.jpa.hibernate.ddl-auto=validate`. Flyway runs first at startup
 | Migration | Contents | Task |
 |---|---|---|
 | V1__identity_core.sql | `invite_codes`, `users` (all columns, including `preferred_language` and overrides), `user_consents`, `app_settings` plus the seed rows from the DDL comment (only the Stage 1 keys, plus `registration_mode`) | S0-3 |
-| V2__auth_tokens.sql | `refresh_tokens`, `email_tokens` | S1-4 |
+| V2__refresh_tokens.sql | `refresh_tokens` (with `rotated_at`). `email_tokens` moved to the migration of S1-6, the first task that needs it. | S1-4 (done) |
 | V3__clips.sql | `clips` plus its three indexes and CHECK | S1-12 |
 | V4__edit_jobs.sql | `edit_jobs`, its CHECKs, queue, stuck and unique indexes | S1-16 |
 | V5__job_runs.sql | `job_runs` | S1-21 |
@@ -143,8 +143,8 @@ Neon and Hikari:
 | Email not sent | Exception in the mail adapter (timeout, 4xx, 5xx) | The register response is still 201. A WARN log line and a failure counter. | The user calls resend. 5xx and timeouts retry 2 times with back-off. A 4xx is not retried (bad API key or address). No outbox in Stage 1 (see part 5). |
 | Storage error on put or get | `StorageException` (wraps the SDK error) | Upload: 502 `STORAGE_UNAVAILABLE`. Job: transient, retried. | Retry. If the job fails, the source is kept. Orphan objects are removed by the sweep. |
 | Storage delete fails | Exception | None for the user | Delete object first, tolerate not-found. If it fails, the row stays and the sweep retries. |
-| Refresh token reuse | The token's `revoked_at` is set | 401 `AUTH_REFRESH_REUSED` | Revoke the whole family. Log WARN `refresh_reuse_detected` with user id and family id (no token). The user logs in again. |
-| Refresh token expired or unknown | Not found or expired | 401 `AUTH_REFRESH_INVALID` | Log in again. |
+| Refresh token reuse | The token's `rotated_at` is older than the grace window | 401 `REFRESH_REUSED` | Revoke the whole family. Log WARN `refresh_reuse_detected` with user id and family id (no token). The user logs in again. |
+| Refresh token expired or unknown | Not found or expired | 401 `REFRESH_INVALID` | Log in again. |
 | Invite code invalid or used up | The atomic UPDATE changes 0 rows | 422 `INVITE_INVALID` (one answer for every cause) | Ask the admin for a new code. |
 | Login brute force | The failure counter or the IP limiter | 429 `AUTH_TOO_MANY_ATTEMPTS` with `Retry-After` | The lock expires, or a password reset clears it. |
 | Work disk full | `IOException` on a write | Upload 507 or job transient failure | Work directories are removed in `finally`. A startup sweep clears the work directory. |
@@ -337,15 +337,17 @@ Alternative to a session in the OAuth chain: an `AuthorizationRequestRepository`
 
 ### E3. Refresh tokens with rotation and reuse detection
 - Token: 32 random bytes from `SecureRandom`, URL-safe Base64. The database stores only SHA-256 hex (`token_hash`). A new login creates a new `family_id`.
-- Refresh in one transaction:
-  1. Load the row by hash with `FOR UPDATE`.
-  2. Not found: 401.
-  3. `revoked_at` set: reuse. Revoke every row in the family, log, answer 401. This revoke must commit even though we answer with an error. Throwing a runtime exception would roll it back. So the service returns a result object, or the revoke runs in `REQUIRES_NEW`. This is a classic interview trap.
-  4. Expired: 401.
-  5. Otherwise set `revoked_at=now`, insert a new row in the same family, return a new access token and set the new cookie.
-- Logout revokes the family. A password change or reset revokes all of the user's tokens.
-- Two browser tabs refreshing together would trigger reuse detection. Chosen: strict (no grace period) and the SPA serializes refresh calls into one in-flight request (D8).
-- Lifetime: 14 days sliding (config).
+- Two timestamps with two meanings: `rotated_at` = "exchanged for a new token" (soft, has a grace window), `revoked_at` = "dead" (logout, theft, suspended user; hard).
+- Refresh in one transaction (`RefreshTokenService.rotate`, implemented in S1-4):
+  1. Load the row by hash with `FOR UPDATE` (`@Lock(PESSIMISTIC_WRITE)`). Missing or blank cookie, unknown token, `revoked_at` set, or expired: result `INVALID` (401 `REFRESH_INVALID`).
+  2. User suspended or deleted: revoke the family, `INVALID`.
+  3. `rotated_at` set and older than the grace window (10 s, config `app.refresh.grace-seconds`): reuse. Revoke the whole family, log WARN (user id and family id, never the token), result `REUSED` (401 `REFRESH_REUSED`). This revoke must commit even though we answer with an error. Throwing a runtime exception would roll it back, so the service returns a sealed result object (`Rotated` or `Rejected`) and the controller throws the `ApiException` after the transaction has committed. This is a classic interview trap.
+  4. `rotated_at` set but inside the grace window (two tabs, retry after a lost response): issue a new child in the same family, revoke nothing.
+  5. Otherwise set `rotated_at=now`, insert a new row in the same family, return a new access token and set the new cookie.
+- The row lock makes two simultaneous requests with the same token run one after the other; the second then falls into step 4.
+- Logout revokes the family and clears the cookie; it is idempotent (no cookie or unknown token still answers 204). A password change or reset revokes all of the user's tokens (S1-7).
+- Lifetime: 14 days sliding (`app.refresh.ttl-days`). `app.refresh.cookie-secure` is true by default and false only in the dev profile.
+- Both `/auth/refresh` and `/auth/logout` require the header `X-Requested-With: audio-workshop`; without it the answer is 403 `FORBIDDEN` and the token is not consumed.
 
 ### E4. Cookie, rewrite and CORS (ADR-003, Proposed)
 - Cookie `aw_refresh`: `HttpOnly`, `Secure`, `Path=/api/v1/auth`, `Max-Age` = lifetime, built with `ResponseCookie`. `SameSite=Lax` if the rewrite works (first-party), `None` only in the fallback of calling the API directly.
@@ -360,7 +362,7 @@ Alternative to a session in the OAuth chain: an `AuthorizationRequestRepository`
   6. The client IP seen by the API is usable.
   
   Failing more than a few hours means the fallback: server session cookie behind the same rewrite (option B).
-- CORS (`CorsConfigurationSource`, allowlist from config): applies to direct upload calls. Allowed origins: the Vercel domain and localhost. Allowed headers: `Authorization`, `Content-Type`, `Accept-Language`, `X-Request-Id`. Exposed headers: `Content-Range`, `Accept-Ranges`, `Content-Disposition`, `Retry-After`, `X-Request-Id`. `allowCredentials=false` (uploads use a header token, so credentials are not needed). Preflight cache 1 hour.
+- CORS (`CorsConfigurationSource`, allowlist from config): applies to direct upload calls. Allowed origins: the Vercel domain and localhost. Allowed headers: `Authorization`, `Content-Type`, `Accept-Language`, `X-Request-Id`, `X-Requested-With`. Exposed headers: `Content-Range`, `Accept-Ranges`, `Content-Disposition`, `Retry-After`, `X-Request-Id`. `allowCredentials=false` (uploads use a header token, so credentials are not needed). Preflight cache 1 hour.
 
 ### E5. Registration, verification, reset
 - Register: validates the body, checks the invite code (when `registration_mode=INVITE_ONLY`), then in one transaction: creates the user (unverified, language from request), consumes the invite (atomic UPDATE on `used_count`), stores consents (terms and privacy versions), creates a `VERIFY_EMAIL` token (24 h). After commit it sends the mail (event plus `@Async`). Duplicate email returns 422 `REGISTRATION_REJECTED` with a vague message that does not say the email exists (D8 item 3, decided by the author on 2026-12-07; the hash is computed before the email check so timing is equal). S1-6 upgrades this to the always-neutral 202.

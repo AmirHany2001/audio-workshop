@@ -20,14 +20,17 @@ public class LoginService {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AccessTokenService tokens;
+    private final RefreshTokenService refreshTokens;
 
-    LoginService(UserRepository users, PasswordEncoder passwordEncoder, AccessTokenService tokens) {
+    LoginService(UserRepository users, PasswordEncoder passwordEncoder, AccessTokenService tokens,
+            RefreshTokenService refreshTokens) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.tokens = tokens;
+        this.refreshTokens = refreshTokens;
     }
 
-    public TokenResponse login(LoginRequest request) {
+    LoginResult login(LoginRequest request) {
         User user = users.findByEmailIgnoreCase(request.email().trim()).orElseThrow(LoginService::invalid);
 
         // Unknown email, wrong password and an account without a password (Google only) all give ONE answer.
@@ -39,7 +42,7 @@ public class LoginService {
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new ApiException(AuthErrorCode.ACCOUNT_SUSPENDED);
         }
-        return TokenResponse.bearer(tokens.issue(user));
+        return new LoginResult(TokenResponse.bearer(tokens.issue(user)), refreshTokens.start(user));
     }
 
     private static boolean tooLongForBcrypt(String password) {

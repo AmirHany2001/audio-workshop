@@ -21,7 +21,13 @@ public enum AuthErrorCode implements ErrorCode {
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "error.invalidCredentials"),
 
     /** Shown only after the password was correct, so it does not help someone guess emails. */
-    ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "error.accountSuspended");
+    ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "error.accountSuspended"),
+
+    /** Missing, unknown, expired, revoked or logged-out refresh token: one answer, the client must sign in again. */
+    REFRESH_INVALID(HttpStatus.UNAUTHORIZED, "error.refreshInvalid"),
+
+    /** An old token was used again after the grace window: possible theft, the whole login family is revoked. */
+    REFRESH_REUSED(HttpStatus.UNAUTHORIZED, "error.refreshReused");
 
     private final HttpStatus status;
     private final String messageKey;
