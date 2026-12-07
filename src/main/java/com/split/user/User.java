@@ -131,6 +131,15 @@ public class User {
         return preferredLanguage;
     }
 
+    /** "ar" or "en" (the database CHECK rejects anything else). */
+    public void setPreferredLanguage(String preferredLanguage) {
+        this.preferredLanguage = preferredLanguage;
+    }
+
+    public void setInviteCodeId(Long inviteCodeId) {
+        this.inviteCodeId = inviteCodeId;
+    }
+
     public Integer getMaxClipsOverride() {
         return maxClipsOverride;
     }

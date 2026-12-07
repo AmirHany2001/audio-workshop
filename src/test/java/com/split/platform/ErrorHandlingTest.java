@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** The same error shape, in English and Arabic, for every kind of failure. */
 @WebMvcTest(ErrorHandlingTest.DemoController.class)
 @ImportAutoConfiguration(MessageSourceAutoConfiguration.class)
-@Import({ApiLocaleResolver.class, ErrorHandlingTest.DemoController.class})
+@Import({ApiLocaleResolver.class, SecurityConfig.class, ErrorHandlingTest.DemoController.class})
 class ErrorHandlingTest {
 
     /** Lives only in tests: gives us endpoints that fail in each way. */

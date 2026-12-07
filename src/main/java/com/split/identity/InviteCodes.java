@@ -1,0 +1,39 @@
+package com.split.identity;
+
+import com.split.platform.TokenHasher;
+import java.util.Optional;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+
+/** Invite code storage. Only the SHA-256 of a code is stored, never the code. */
+@Component
+class InviteCodes {
+
+    private final JdbcClient jdbc;
+
+    InviteCodes(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /**
+     * Uses one use of the code, in ONE atomic statement: the checks and the increment cannot be separated,
+     * so two requests can never both take the last use (the database locks the row while it updates).
+     * Runs inside the caller's transaction, so a later failure gives the use back.
+     *
+     * @return the invite id, or empty when the code is unknown, used up, expired or revoked
+     */
+    Optional<Long> consume(String code) {
+        return jdbc.sql("""
+                        UPDATE invite_codes
+                           SET used_count = used_count + 1
+                         WHERE code_hash = :hash
+                           AND revoked_at IS NULL
+                           AND (expires_at IS NULL OR expires_at > now())
+                           AND used_count < max_uses
+                        RETURNING id
+                        """)
+                .param("hash", TokenHasher.sha256Hex(code.trim()))
+                .query(Long.class)
+                .optional();
+    }
+}

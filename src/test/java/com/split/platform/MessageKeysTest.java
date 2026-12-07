@@ -6,7 +6,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
+
+import com.split.identity.AuthErrorCode;
 
 import org.junit.jupiter.api.Test;
 
@@ -35,7 +39,9 @@ class MessageKeysTest {
         Properties en = load("/messages.properties");
         Properties ar = load("/messages_ar.properties");
 
-        for (CommonErrorCode code : CommonErrorCode.values()) {
+        List<ErrorCode> all = new ArrayList<>(List.of(CommonErrorCode.values()));
+        all.addAll(List.of(AuthErrorCode.values()));
+        for (ErrorCode code : all) {
             assertThat(en.getProperty(code.messageKey())).as("en " + code).isNotBlank();
             assertThat(ar.getProperty(code.messageKey())).as("ar " + code).isNotBlank();
         }

@@ -434,9 +434,20 @@ SHA-256 and MD5 are designed to be fast, so an attacker who steals the database 
 ## Q35. How does `@Transactional` work? Why can it fail on a call from the same class? Which exceptions roll back?
 
 **Answer:**
-Spring wraps the bean in a proxy. The proxy opens a transaction before the method, commits after it, and rolls back if the method throws. Because the proxy sits outside the object, a call from another method of the same class (self-invocation) does not pass through the proxy, so the annotation is ignored. Private methods cannot be proxied either. By default only unchecked exceptions (`RuntimeException` and `Error`) cause a rollback; checked exceptions commit unless `rollbackFor` says otherwise.
+`@Transactional` does nothing by itself. Spring creates a **proxy**: a second object that wraps the real bean and has the same methods. Other beans receive the proxy, not the real object. When a method is called through the proxy, the proxy (1) opens a transaction, (2) calls the real method, (3) commits, or rolls back if the method threw. The real code is not copied; it stays in the real object.
 
-**ملاحظة:** الـ annotation شغّالة عن طريق proxy، فالنداء من نفس الكلاس بيتخطاه. الـ rollback افتراضياً للـ unchecked بس.
+**When the proxy is used (the transaction works):** a call from another bean, through the reference that Spring injected (for example `accountCreator.create(...)` inside `RegistrationService`), on a method that can be overridden (`public` or package-visible, not `private`, not `final`).
+
+**When the proxy is skipped (the annotation is silently ignored):**
+- **Self-invocation:** a method calls another method of the same class (`this.create()`). `this` is the real object, so the call never goes through the proxy.
+- **`new`:** the object was created with `new` and not by Spring, so there is no proxy at all.
+- **`private` or `final` methods:** the proxy works by overriding methods in a subclass, and it cannot override these.
+
+No error is shown in any of these cases, so the problem is found late. The usual fix is to move the transactional method into another bean, as we did with `AccountCreator`.
+
+**Rollback rule:** by default only unchecked exceptions (`RuntimeException` and `Error`) cause a rollback. A checked exception commits unless `rollbackFor` says otherwise.
+
+**ملاحظة:** الـ proxy كائن تاني بيغلّف الأصلي. النداء من bean تاني (اللي Spring حقنه) بيعدّي عليه فالـ transaction بتشتغل. النداء من نفس الكلاس بـ `this`، أو كائن اتعمل بـ `new`، أو method من نوع `private` أو `final`، بيتخطاه فالـ annotation بتتجاهل من غير أي خطأ. الـ rollback افتراضياً للـ unchecked بس.
 
 ## Q36. Two people use the last use of an invite code at the same moment. How do you prevent a double use?
 
@@ -448,7 +459,7 @@ A read-then-write in application code has a race: both requests read `used_count
 ## Q37. Why check the email in code and also keep a unique constraint?
 
 **Answer:**
-The check in code (`existsByEmail`) gives a friendly early error and avoids useless work. But two concurrent requests with the same email can both pass the check. Only the unique index on `lower(email)` is atomic, so it is the real guarantee. We catch the resulting `DataIntegrityViolationException` and return the same 409 as the early check. Rule: the code check is for user experience, the constraint is for correctness.
+The check in code (`existsByEmail`) gives a friendly early error and avoids useless work. But two concurrent requests with the same email can both pass the check. Only the unique index on `lower(email)` is atomic, so it is the real guarantee. We catch the resulting `DataIntegrityViolationException` and return the same response as the early check (a deliberately vague 422, so the API does not reveal that the email exists). Rule: the code check is for user experience, the constraint is for correctness.
 
 **ملاحظة:** الفحص في الكود للتجربة الحلوة، والـ unique index هو اللي بيضمن فعلاً.
 

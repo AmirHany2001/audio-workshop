@@ -18,6 +18,11 @@ server:
 
 app:
   max-clips: 10
+  legal:
+    terms-version: "2026-12-01"
+    privacy-version: "2026-12-01"
+  security:
+    bcrypt-strength: 10      # measure on the real host (task S0-5 follow-up): Render Free has 0.1 CPU
 
 # Expose only /actuator/health. Other endpoints leak secrets or control the app.
 management:
