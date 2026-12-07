@@ -469,3 +469,42 @@ The check in code (`existsByEmail`) gives a friendly early error and avoids usel
 Spring Boot auto-configures a default filter chain: every endpoint requires authentication, form login and HTTP Basic are enabled, a user named `user` gets a random password printed in the log at startup, CSRF protection is on (so POST requests without a token are rejected with 403), and security headers are added. To change it we define our own `SecurityFilterChain` bean, which replaces the default.
 
 **ملاحظة:** من غير أي إعداد، كل الـ endpoints بتتقفل وبيطلع باسورد عشوائي في الـ log. بنعرّف SecurityFilterChain بتاعتنا عشان نغيّر ده.
+
+---
+
+# JWT and API security
+
+## Q39. What is a JWT? Can anyone read what is inside? What stops someone from changing it?
+
+**Answer:**
+A JWT (JSON Web Token) is a string of three Base64URL parts separated by dots: `header.payload.signature`. The header names the algorithm, the payload holds the claims (for example `sub` the user id, `iat` issued-at, `exp` expiry, `iss` issuer, `aud` audience), and the signature is computed from the first two parts with a secret key. The payload is only encoded, not encrypted, so anyone who has the token can read it: never put secrets in it. The signature stops tampering: if one character of the header or payload changes, the signature no longer matches and the server rejects the token. The server must also check `exp`, `iss` and `aud`, and must fix the allowed algorithm itself (never trust the `alg` field, which allows the `alg=none` attack).
+
+**ملاحظة:** الـ JWT مش مشفّر، أي حد يقراه. الحماية هي الـ signature اللي بتكشف أي تعديل.
+
+## Q40. What is the difference between HS256 and RS256? When do you use each?
+
+**Answer:**
+HS256 is symmetric: one shared secret both signs and verifies. It is simple and fast, and fits when only one service verifies tokens, like our API. RS256 is asymmetric: a private key signs and a public key verifies. Use it when several services (or third parties) must verify tokens but must not be able to create them, because the public key can be shared safely. With HS256 every verifier could also forge tokens, so the secret must stay in as few places as possible.
+
+**ملاحظة:** HS256 مفتاح واحد للتوقيع والفحص (مناسب لسيرفر واحد). RS256 مفتاح خاص للتوقيع وعام للفحص (مناسب لأكتر من خدمة).
+
+## Q41. What does stateless authentication mean? How do you revoke a JWT before it expires?
+
+**Answer:**
+Stateless means the server keeps no login session in memory or in a store; every request carries a token and the server verifies it on its own. Benefits: no session storage, easy to restart or scale. Cost: a signed token stays valid until `exp`, so the server cannot cancel it by itself. Options: keep access tokens short (for example 15 minutes) and use a refresh token that can be revoked; or keep some server state (a deny list, or loading the user row on each request and rejecting suspended users, which is what we do). Any design that can revoke a token needs some state on the server, so "fully stateless" and "instantly revocable" conflict.
+
+**ملاحظة:** الـ stateless يعني السيرفر مش بيحفظ جلسة. الإلغاء الفوري محتاج حالة على السيرفر، فبنقصّر عمر التذكرة ونفحص حالة المستخدم.
+
+## Q42. What is the difference between 401 and 403?
+
+**Answer:**
+401 Unauthorized really means "unauthenticated": the server does not know who you are (no token, invalid or expired token). The client should authenticate. 403 Forbidden means the server knows who you are but you are not allowed to do this (for example a normal user calling an admin route). Logging in again will not fix a 403. For ownership checks we sometimes return 404 instead of 403, so we do not reveal that another user's resource exists.
+
+**ملاحظة:** 401 = السيرفر مش عارف إنت مين. 403 = عارفك بس ممنوع.
+
+## Q43. How does Spring's `SecurityContext` work, and why is it stored in a `ThreadLocal`?
+
+**Answer:**
+After a filter authenticates the request, it stores an `Authentication` object (here with our `AuthUser`) in the `SecurityContext`, which `SecurityContextHolder` keeps in a `ThreadLocal`. A servlet container handles one request on one thread from start to finish, so a `ThreadLocal` gives every request its own private copy without passing it through every method, and controllers or services can read the current user. The context must be cleared when the request ends, because threads are reused by the pool; otherwise the next request on that thread would see the previous user. Consequence: work moved to another thread (`@Async`, executors) does not see the context unless it is propagated explicitly.
+
+**ملاحظة:** كل طلب شغّال على thread واحد، فالـ ThreadLocal بيدّي كل طلب نسخته. لازم تتمسح في الآخر، والـ threads التانية (async) مش بتشوفها.
