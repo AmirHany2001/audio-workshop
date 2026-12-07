@@ -493,7 +493,11 @@ HS256 is symmetric: one shared secret both signs and verifies. It is simple and 
 **Answer:**
 Stateless means the server keeps no login session in memory or in a store; every request carries a token and the server verifies it on its own. Benefits: no session storage, easy to restart or scale. Cost: a signed token stays valid until `exp`, so the server cannot cancel it by itself. Options: keep access tokens short (for example 15 minutes) and use a refresh token that can be revoked; or keep some server state (a deny list, or loading the user row on each request and rejecting suspended users, which is what we do). Any design that can revoke a token needs some state on the server, so "fully stateless" and "instantly revocable" conflict.
 
+**Our trade-off:** the access token lives 15 minutes, and on every protected request the security filter also loads the user row by id (one indexed query) and rejects the request with 401 if the account is not `ACTIVE`. The role is read from that row, not from the token, so a demotion applies at once too. We give up part of the "stateless" benefit on purpose: each request costs one small database query, and the database becomes part of every authenticated call. In return, suspending or deleting a user takes effect immediately instead of after up to 15 minutes. The alternative is to accept the delay (a pure stateless token, a weaker point we chose not to accept). For a small private app the extra query is cheap; for a very large system people use a short deny list or a cache in front of the lookup.
+
 **ملاحظة:** الـ stateless يعني السيرفر مش بيحفظ جلسة. الإلغاء الفوري محتاج حالة على السيرفر، فبنقصّر عمر التذكرة ونفحص حالة المستخدم.
+
+**ملاحظة عن التنازل:** إحنا كسرنا جزء من فكرة الـ stateless عن قصد: كل طلب محمي بيعمل استعلام واحد صغير على الداتابيز يجيب المستخدم. الثمن استعلام زيادة، والمقابل إن إيقاف الحساب أو تغيير الدور يسري فوراً بدل ما يستنى لحد 15 دقيقة.
 
 ## Q42. What is the difference between 401 and 403?
 
