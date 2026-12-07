@@ -1,0 +1,46 @@
+package com.split.identity;
+
+import com.split.platform.ApiAccessDeniedHandler;
+import com.split.platform.ApiAuthenticationEntryPoint;
+import com.split.user.UserRepository;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+
+/** The rules for every request. Anything not listed is denied (default deny). */
+@Configuration
+class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain apiChain(HttpSecurity http, JwtDecoder jwtDecoder, UserRepository users,
+            ApiAuthenticationEntryPoint entryPoint, ApiAccessDeniedHandler accessDeniedHandler) throws Exception {
+        http
+                // Stateless: no session. Each request proves itself with its token.
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // CSRF protects cookie-based sessions. The access token is sent in a header by our own code,
+                // so the browser never attaches it by itself. The refresh cookie gets its own protection in S1-4.
+                .csrf(AbstractHttpConfigurer::disable)
+                // Turn off the defaults we do not use (HTML login page, Basic auth popup).
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                // These two write the standard JSON error (the filters run before Spring MVC).
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers("/api/v1/ping",
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/api/v1/me").authenticated()
+                        .anyRequest().denyAll())
+                .addFilterBefore(new JwtAuthenticationFilter(jwtDecoder, users), AuthorizationFilter.class);
+        return http.build();
+    }
+}

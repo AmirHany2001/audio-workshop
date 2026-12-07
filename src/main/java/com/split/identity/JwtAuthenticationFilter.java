@@ -1,0 +1,77 @@
+package com.split.identity;
+
+import com.split.user.User;
+import com.split.user.UserRepository;
+import com.split.user.UserStatus;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Reads "Authorization: Bearer ...", verifies the token, then loads the user row and requires status ACTIVE
+ * (so suspending an account stops its tokens at once). On success it puts an AuthUser in the SecurityContext.
+ * It never answers errors itself: a missing or bad token just leaves the request anonymous, and the authorization
+ * rules then answer 401 on protected endpoints. This keeps public endpoints working even if a client sends a
+ * stale token.
+ *
+ * It is created with "new" in SecurityConfig and is NOT a Spring bean: a Filter bean would also be registered
+ * in the servlet container and run outside the security chain.
+ */
+class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+    private static final String BEARER = "Bearer ";
+
+    private final JwtDecoder decoder;
+    private final UserRepository users;
+
+    JwtAuthenticationFilter(JwtDecoder decoder, UserRepository users) {
+        this.decoder = decoder;
+        this.users = users;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        if (header != null && header.startsWith(BEARER)) {
+            authenticate(header.substring(BEARER.length()).trim());
+        }
+        chain.doFilter(request, response);
+    }
+
+    private void authenticate(String token) {
+        try {
+            Jwt jwt = decoder.decode(token);
+            Long userId = Long.valueOf(jwt.getSubject());
+            users.findById(userId)
+                    .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+                    .ifPresent(this::signIn);
+        } catch (JwtException | NumberFormatException e) {
+            log.debug("Rejected a bearer token: {}", e.getClass().getSimpleName());   // never log the token itself
+        }
+    }
+
+    private void signIn(User user) {
+        AuthUser principal = new AuthUser(user.getId(), user.getRole());
+        var authentication = new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+    }
+}

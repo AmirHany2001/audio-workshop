@@ -23,6 +23,11 @@ app:
     privacy-version: "2026-12-01"
   security:
     bcrypt-strength: 10      # measure on the real host (task S0-5 follow-up): Render Free has 0.1 CPU
+  jwt:
+    secret: ${JWT_SECRET}    # required, no default: the app refuses to start without it (.env in dev, host env in prod)
+    issuer: audio-workshop
+    audience: audio-workshop-api
+    access-ttl-minutes: 15
 
 # Expose only /actuator/health. Other endpoints leak secrets or control the app.
 management:

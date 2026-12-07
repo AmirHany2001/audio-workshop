@@ -7,6 +7,10 @@ public enum CommonErrorCode implements ErrorCode {
 
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "error.validation"),
     MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "error.malformed"),
+    /** No valid token: the server does not know who is calling (401). */
+    UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "error.unauthenticated"),
+    /** Known caller, not allowed (403). */
+    FORBIDDEN(HttpStatus.FORBIDDEN, "error.forbidden"),
     NOT_FOUND(HttpStatus.NOT_FOUND, "error.notFound"),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "error.methodNotAllowed"),
     NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "error.notAcceptable"),

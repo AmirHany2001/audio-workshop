@@ -15,7 +15,13 @@ public enum AuthErrorCode implements ErrorCode {
      */
     REGISTRATION_REJECTED(HttpStatus.UNPROCESSABLE_CONTENT, "error.registrationRejected"),
 
-    REGISTRATION_CLOSED(HttpStatus.FORBIDDEN, "error.registrationClosed");
+    REGISTRATION_CLOSED(HttpStatus.FORBIDDEN, "error.registrationClosed"),
+
+    /** Wrong password, unknown email, or an account with no password: one answer for all three. */
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "error.invalidCredentials"),
+
+    /** Shown only after the password was correct, so it does not help someone guess emails. */
+    ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "error.accountSuspended");
 
     private final HttpStatus status;
     private final String messageKey;
