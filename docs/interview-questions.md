@@ -512,3 +512,31 @@ Stateless means the server keeps no login session in memory or in a store; every
 After a filter authenticates the request, it stores an `Authentication` object (here with our `AuthUser`) in the `SecurityContext`, which `SecurityContextHolder` keeps in a `ThreadLocal`. A servlet container handles one request on one thread from start to finish, so a `ThreadLocal` gives every request its own private copy without passing it through every method, and controllers or services can read the current user. The context must be cleared when the request ends, because threads are reused by the pool; otherwise the next request on that thread would see the previous user. Consequence: work moved to another thread (`@Async`, executors) does not see the context unless it is propagated explicitly.
 
 **ملاحظة:** كل طلب شغّال على thread واحد، فالـ ThreadLocal بيدّي كل طلب نسخته. لازم تتمسح في الآخر، والـ threads التانية (async) مش بتشوفها.
+
+## Q44. What is "default deny" in a security configuration, and why end the rules with `anyRequest().denyAll()`?
+
+**Answer:**
+Default deny means that everything not explicitly allowed is refused. The rules list the public endpoints and the ones that need a login, and the last rule denies every other request. The reason: mistakes will happen. If a developer adds a new endpoint and forgets to protect it, with default deny it is closed (the mistake is noticed because the feature does not work), while with default allow it is silently open to everyone. A test that calls an unlisted path with a valid token and expects 403 keeps this rule from being removed by accident.
+
+**ملاحظة:** أي مسار مش مكتوب صراحة بيتقفل. لو نسينا نحمي endpoint جديد، يتقفل بدل ما يتفتح بالغلط.
+
+## Q45. Why must login give the same error for an unknown email and a wrong password?
+
+**Answer:**
+Different answers let an attacker find out which emails have accounts (user enumeration), and then focus password guessing or phishing on them. So unknown email, wrong password and an account without a password (Google-only) all return the same 401 `INVALID_CREDENTIALS` with the same body. The answer "account suspended" is given only after the password is correct, so it cannot be used to discover accounts either. The response time must also be similar (hashing a dummy password when the email is unknown), otherwise the timing reveals the difference.
+
+**ملاحظة:** نفس الرد في كل حالات الفشل عشان محدش يعرف أنهي إيميل عليه حساب. حالة "الحساب موقوف" بتظهر بس بعد ما الباسورد يطلع صح.
+
+## Q46. Why is the JWT filter created with `new` inside the security config and not declared as a `@Component`?
+
+**Answer:**
+Spring Boot automatically registers every bean that is a servlet `Filter` in the servlet container's own filter chain. If the JWT filter were also a bean, it would run once there (outside Spring Security's chain and before the security context is set up) and again inside the security chain. Creating it with `new` and adding it with `addFilterBefore(...)` makes it part of the security chain only. (`OncePerRequestFilter` stops a second execution on the same request, but the first run in the wrong place can still cause surprises.)
+
+**ملاحظة:** أي Filter متعرّف كـ bean بيتسجّل لوحده في الـ container. فعملنا الفلتر بـ new عشان يشتغل جوه سلسلة الأمان بس.
+
+## Q47. Why must the JWT signing secret differ per environment, and why should the app refuse to start without it?
+
+**Answer:**
+Anyone who knows the signing secret can create valid tokens for any user, including an admin. A development secret lives on laptops and in `.env` files, so reusing it in production would let any developer's copy forge production tokens. Each environment gets its own random secret, stored only in that environment (a `.env` file ignored by git, or the host's environment variables), never in the repository. The app validates it at startup (at least 32 bytes for HS256) and refuses to start if it is missing or short: failing fast is better than running with a weak or empty key. Changing the secret invalidates all issued tokens, so rotation logs everyone out.
+
+**ملاحظة:** السر بيسمح بتزوير أي تذكرة، فكل بيئة ليها سر خاص بيها ومبيتحطش في الـ git. والتطبيق بيرفض يشتغل لو السر ناقص أو قصير.
