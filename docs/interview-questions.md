@@ -419,3 +419,42 @@ Business rules (invite code already used, email already registered) cannot be wr
 Spring itself throws many exceptions (unreadable JSON, wrong HTTP method, unsupported media type, no route, request too large). `ResponseEntityExceptionHandler` already maps each one to the right status. By extending it and overriding one method (`handleExceptionInternal`) we keep those mappings but write our own body, so every error has the same JSON shape without listing each exception ourselves. A final `@ExceptionHandler(Exception.class)` catches anything unexpected and returns a generic 500.
 
 **ملاحظة:** الكلاس ده بيغطي أخطاء Spring نفسها، وإحنا بنغيّر شكل الرد بس.
+
+---
+
+# Registration and passwords
+
+## Q34. Why use BCrypt and not SHA-256 for passwords? What is a salt?
+
+**Answer:**
+SHA-256 and MD5 are designed to be fast, so an attacker who steals the database can test billions of guesses per second. BCrypt is deliberately slow and has a configurable cost factor, so each guess is expensive and the cost can be raised as hardware gets faster. A salt is a random value added to each password before hashing and stored inside the hash string. Two users with the same password get different hashes, and precomputed tables (rainbow tables) become useless. BCrypt only uses the first 72 bytes of the input, so longer passwords must be limited or rejected (and the limit is in bytes, not characters).
+
+**ملاحظة:** SHA-256 سريع فالمهاجم يجرّب مليارات التخمينات. BCrypt بطيء عن قصد وفيه salt عشوائي لكل باسورد.
+
+## Q35. How does `@Transactional` work? Why can it fail on a call from the same class? Which exceptions roll back?
+
+**Answer:**
+Spring wraps the bean in a proxy. The proxy opens a transaction before the method, commits after it, and rolls back if the method throws. Because the proxy sits outside the object, a call from another method of the same class (self-invocation) does not pass through the proxy, so the annotation is ignored. Private methods cannot be proxied either. By default only unchecked exceptions (`RuntimeException` and `Error`) cause a rollback; checked exceptions commit unless `rollbackFor` says otherwise.
+
+**ملاحظة:** الـ annotation شغّالة عن طريق proxy، فالنداء من نفس الكلاس بيتخطاه. الـ rollback افتراضياً للـ unchecked بس.
+
+## Q36. Two people use the last use of an invite code at the same moment. How do you prevent a double use?
+
+**Answer:**
+A read-then-write in application code has a race: both requests read `used_count = 0` and both continue. Use one atomic conditional `UPDATE ... SET used_count = used_count + 1 WHERE code_hash = ? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()) AND used_count < max_uses`. The database locks the row during the update, so the second request waits and then sees the new value. If the update changed 0 rows, the code is invalid, expired, revoked or used up, and the API returns one generic error for all causes. The `CHECK (used_count <= max_uses)` constraint is a second safety net.
+
+**ملاحظة:** الفحص والزيادة في أمر UPDATE واحد، والداتابيز بتقفل الصف. لو رجّع 0 صفوف يبقى الكود مش صالح.
+
+## Q37. Why check the email in code and also keep a unique constraint?
+
+**Answer:**
+The check in code (`existsByEmail`) gives a friendly early error and avoids useless work. But two concurrent requests with the same email can both pass the check. Only the unique index on `lower(email)` is atomic, so it is the real guarantee. We catch the resulting `DataIntegrityViolationException` and return the same 409 as the early check. Rule: the code check is for user experience, the constraint is for correctness.
+
+**ملاحظة:** الفحص في الكود للتجربة الحلوة، والـ unique index هو اللي بيضمن فعلاً.
+
+## Q38. What changes when you add `spring-boot-starter-security` with no configuration?
+
+**Answer:**
+Spring Boot auto-configures a default filter chain: every endpoint requires authentication, form login and HTTP Basic are enabled, a user named `user` gets a random password printed in the log at startup, CSRF protection is on (so POST requests without a token are rejected with 403), and security headers are added. To change it we define our own `SecurityFilterChain` bean, which replaces the default.
+
+**ملاحظة:** من غير أي إعداد، كل الـ endpoints بتتقفل وبيطلع باسورد عشوائي في الـ log. بنعرّف SecurityFilterChain بتاعتنا عشان نغيّر ده.
