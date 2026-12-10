@@ -27,7 +27,10 @@ the real database) or **Claude** (code, config in the repository, checking).
    (`https://<account-id>.r2.cloudflarestorage.com`), `STORAGE_REGION=auto`, `STORAGE_BUCKET=spilt`,
    `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`. The author types the values himself. The Cloudflare account must still
    have the R2 subscription active (payment method on file). Then do section C0.
-9. [ ] **Claude** Confirm the latest `main` is deployed (Render shows Live on the newest commit) and `/actuator/health` is UP.
+9. [ ] **Claude** After every push that changes configuration or startup code, read the Render deploy log (not only
+   `/actuator/health`): the S1-11 deploy failed at startup because the storage folder was not writable in the
+   container, and no test could show it. Lesson: tests run as an ordinary user in a writable folder; production does not.
+10. [ ] **Claude** Confirm the latest `main` is deployed (Render shows Live on the newest commit) and `/actuator/health` is UP.
 
 ## B. Measurements (write the numbers in `hosting-and-costs.md`)
 
