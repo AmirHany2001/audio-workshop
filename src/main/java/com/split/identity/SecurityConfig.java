@@ -53,6 +53,8 @@ class SecurityConfig {
                                 "/api/v1/auth/password-reset/confirm",
                                 "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/v1/me").authenticated()
+                        // ROLE_ADMIN comes from the database row on every request (JwtAuthenticationFilter).
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 // First of ours: a flood is refused before any token check or database lookup.
                 .addFilterBefore(new RateLimitFilter(rateLimiter, errorWriter), AuthorizationFilter.class)

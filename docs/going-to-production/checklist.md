@@ -31,6 +31,7 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Rotate `JWT_SECRET` as a planned procedure. Today a rotation logs everyone out. Add a key id (`kid`) if smooth rotation is needed.
 - [x] Cleanup job for expired refresh tokens, e-mail tokens and old outbox rows (`HousekeepingJob`, S1-6).
 - [x] Email verification is enforced on login (S1-6).
+- [ ] **before the first real login** Create the first admin in production (no seed there): temporarily set `registration_mode` to `OPEN`, register the owner account, run one SQL `UPDATE users SET role = 'ADMIN', email_verified_at = now() WHERE email = '...'` on Neon (the owner runs it), then set `registration_mode` back to `INVITE_ONLY`. Never run the dev seed against production.
 - [x] Password reset (S1-7): single-use 1 h token, neutral 202, all refresh tokens revoked, lock cleared.
 - [ ] **before real users** Revoke all refresh tokens on a password CHANGE by a signed-in user (the endpoint does not exist yet; the reset path already does it) and mail the owner a "your password was changed" notice after a reset.
 - [ ] **trial, needs the domain** Mail provider setup: buy the domain, create the Resend account, add its DNS records (SPF, DKIM), then set `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM` (an address on the verified domain) and `APP_FRONTEND_BASE_URL` in Render. Until then the dispatcher is idle and verification mails wait in `mail_outbox` (nobody can register and verify on production).

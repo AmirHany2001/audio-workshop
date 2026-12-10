@@ -9,6 +9,9 @@ spring:
     hikari:
       maximum-pool-size: 5
 
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev   # adds the dev seed (never in prod)
+
   mail:
     host: localhost        # Mailpit from docker-compose: web UI http://localhost:8025, SMTP 1025
     port: 1025

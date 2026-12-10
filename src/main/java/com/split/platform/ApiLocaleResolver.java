@@ -9,7 +9,8 @@ import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 /**
  * Picks the language of a request from the Accept-Language header, limited to Arabic and English.
  * Anything else (or no header) gives English. The bean name must be "localeResolver" for Spring MVC to use it.
- * Later (task S1-8) the saved user preference will be checked first.
+ * The frontend sets this header from its language switch, so the page and the API errors always agree. The saved
+ * preference (users.preferred_language) is deliberately NOT used here: it is for e-mails, which have no request.
  */
 @Component("localeResolver")
 public class ApiLocaleResolver extends AcceptHeaderLocaleResolver {

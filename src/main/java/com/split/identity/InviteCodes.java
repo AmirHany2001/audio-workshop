@@ -32,7 +32,7 @@ class InviteCodes {
                            AND used_count < max_uses
                         RETURNING id
                         """)
-                .param("hash", TokenHasher.sha256Hex(code.trim()))
+                .param("hash", TokenHasher.sha256Hex(normalize(code)))
                 .query(Long.class)
                 .optional();
     }
@@ -42,5 +42,27 @@ class InviteCodes {
         jdbc.sql("UPDATE invite_codes SET used_count = used_count - 1 WHERE id = :id AND used_count > 0")
                 .param("id", inviteId)
                 .update();
+    }
+
+    /**
+     * The form that is hashed: no spaces or dashes, upper case. "k7qm 4xd9-tr2w" and "K7QM-4XD9-TR2W" are the same
+     * code, so a hand-typed code does not fail on formatting.
+     */
+    static String normalize(String code) {
+        return code.replaceAll("[\\s-]", "").toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /** Stores a new code (hash only). Returns its id. */
+    Long create(String code, int maxUses, java.time.Instant expiresAt) {
+        return jdbc.sql("""
+                        INSERT INTO invite_codes (code_hash, max_uses, expires_at)
+                        VALUES (:hash, :maxUses, :expiresAt)
+                        RETURNING id
+                        """)
+                .param("hash", TokenHasher.sha256Hex(normalize(code)))
+                .param("maxUses", maxUses)
+                .param("expiresAt", expiresAt == null ? null : java.sql.Timestamp.from(expiresAt))
+                .query(Long.class)
+                .single();
     }
 }

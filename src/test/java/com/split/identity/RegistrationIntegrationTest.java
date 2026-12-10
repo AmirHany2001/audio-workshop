@@ -57,7 +57,7 @@ class RegistrationIntegrationTest {
 
     private void createInvite(String code, int maxUses) {
         jdbc.sql("INSERT INTO invite_codes (code_hash, max_uses) VALUES (:h, :m)")
-                .param("h", TokenHasher.sha256Hex(code)).param("m", maxUses).update();
+                .param("h", TokenHasher.sha256Hex(InviteCodes.normalize(code))).param("m", maxUses).update();
     }
 
     private static String json(String email, String password, String inviteCode, boolean acceptTerms) {

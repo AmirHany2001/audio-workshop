@@ -736,3 +736,38 @@ The account has a verified address and no password. Resetting is safe because th
 
 **ملاحظة:** حساب Google بدون باسورد لما يعمل reset بياخد باسورد ويقدر يدخل بالطريقتين. الدليل هو التحكم في الإيميل، وده نفس اللي Google أثبته. لو رفضنا هنكشف أن الإيميل ده Google-only.
 
+## Q72. What does PATCH mean, and how is it different from PUT and POST?
+
+**Answer:**
+They are HTTP methods that say what the client wants. `POST` creates a resource or runs an action (not idempotent: sending it twice may create two). `PUT` replaces the whole resource with the body (idempotent: sending it twice leaves the same state; fields missing from the body are reset). `PATCH` changes only the fields in the body and leaves the rest (it is not guaranteed idempotent by the standard, though a simple "set this field" patch is). We use `PATCH /me` with `{"preferredLanguage":"ar"}` because the user changes one field of their profile; a `PUT` would force the client to resend email and everything else. A good side effect: the request type lists exactly what can be changed, so `role` is simply not a field of it (no mass assignment).
+
+**ملاحظة:** PATCH معناها "عدّل جزء". PUT بتستبدل الحاجة كلها، وPOST بتعمل حاجة جديدة. بنستخدم PATCH لأننا بنغيّر حقل واحد (اللغة).
+
+## Q73. Why is the role read from the database on every request instead of from the JWT?
+
+**Answer:**
+A JWT is signed and stateless: whatever is inside is trusted until it expires. If the role were a claim, a demoted or suspended admin would keep admin rights until the token ends (15 minutes here, much longer with a long-lived token), and nothing could take them back earlier. Reading the user row on every request makes role and status changes effective immediately. The cost is one primary-key lookup per request, which is cheap and which we need anyway for the suspended check; the same row also carries other fields such as the saved language, so they come free. A fully stateless design avoids that query but accepts the delay (or adds a revocation list, which brings the state back).
+
+**ملاحظة:** لو الدور جوه الـ token، الأدمن اللي اتشال يفضل أدمن لحد ما الـ token يخلص. بنقراه من الـ DB كل طلب عشان التغيير يسري فورًا، وتكلفته lookup واحد بالـ id.
+
+## Q74. hasRole vs hasAuthority, and a chain rule vs @PreAuthorize?
+
+**Answer:**
+An authority is just a string. A role is an authority with the prefix `ROLE_`: `hasRole("ADMIN")` checks the authority `ROLE_ADMIN`, while `hasAuthority("ROLE_ADMIN")` is the same check written out; use `hasAuthority` for fine permissions such as `invite:create`. A rule in the filter chain (`requestMatchers("/api/v1/admin/**").hasRole("ADMIN")`) is central and applies to every present and future route under the path, so a new admin controller is protected by default; it works on URLs only. `@PreAuthorize("hasRole('ADMIN')")` (needs `@EnableMethodSecurity`) sits on the method, can use arguments and the return value (`#id == principal.id`), and works for any call that passes through the Spring proxy, not only HTTP; but it can be forgotten, and a call from inside the same class skips the proxy. A common approach: the chain for coarse rules and default deny, method security for ownership rules. A user without a token gets 401 (who are you?); a signed-in user without the role gets 403 (I know you, but no).
+
+**ملاحظة:** hasRole("ADMIN") هي نفسها hasAuthority("ROLE_ADMIN"). قاعدة الـ chain مركزية وبتحمي أي مسار جديد تحت /admin، و@PreAuthorize على الـ method وأدق لكن ممكن تتنسي. 401 يعني مش معروف، و403 يعني معروف بس مش مسموح.
+
+## Q75. How do you design an invite code that is safe to hand out?
+
+**Answer:**
+Generate it on the server with a cryptographic random generator, never from a counter, time or user data. Make it long enough that guessing is hopeless given the rate limit (ours: 12 characters of 32 symbols = 60 bits, with limited uses and a rate-limited endpoint), and readable, because people copy it from chat or type it: drop confusable characters (I, L, O, U) and normalize what the user types (upper case, no spaces or dashes). Store only a hash (SHA-256 is enough for a high-entropy random secret; a slow hash such as BCrypt is for low-entropy passwords), show the clear text once in the creation response and never log it. Add limits: number of uses, expiry, revocation. Make using it one atomic `UPDATE ... WHERE used_count < max_uses ... RETURNING id`, so two simultaneous registrations cannot take the last use, and give the same error for unknown, used, expired and revoked codes so nobody can tell them apart. Restrict creation to admins and log who created which invite id.
+
+**ملاحظة:** الكود عشوائي من السيرفر، مقروء (من غير حروف ملتبسة)، بنخزن الـ hash بس ونعرضه مرة واحدة، وفيه حد للاستخدام والانتهاء، والاستهلاك atomic.
+
+## Q76. A user chose Arabic in the account settings, but the page is in English today. In which language should API errors be?
+
+**Answer:**
+In the language of the page, which is what the client sends in `Accept-Language`. The server cannot see the page, only the header, and the client is the one that knows which language the user is using right now. If the saved preference overrode the header, the page would be English and its error messages Arabic. The saved preference still has jobs where no request exists: e-mails sent by a background worker, and the language a new device starts in (the client reads it from `GET /me` and then sends the matching header). So: request-scoped text follows the request, text produced without a request follows the stored preference. This is the usual content negotiation rule: let the client say what it wants per request, and store a default only for the cases where the client is absent.
+
+**ملاحظة:** رسائل الأخطاء بتتبع لغة الصفحة (الهيدر). اللغة المحفوظة للإيميلات ولبداية الجهاز الجديد بس.
+

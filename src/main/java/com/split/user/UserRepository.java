@@ -57,6 +57,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
             """, nativeQuery = true)
     int resetPassword(@Param("id") Long id, @Param("hash") String hash);
 
+    /** The user's saved language: used for e-mails and as the starting language of a new device. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE users SET preferred_language = :language, updated_at = now() WHERE id = :id",
+            nativeQuery = true)
+    int updatePreferredLanguage(@Param("id") Long id, @Param("language") String language);
+
     /** Marks the address as confirmed. Idempotent: an already verified account keeps its first timestamp. */
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
