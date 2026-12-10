@@ -56,6 +56,11 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Limits for concurrent jobs and queue length, with a clear message when the queue is full.
 - [ ] **when paying** Connection pool size and timeouts tuned for the paid database (today `maximum-pool-size: 5` in dev).
 
+## 4b. CI and deploy
+- [x] CI: GitHub Actions runs the full test suite on every push and pull request (`.github/workflows/ci.yml`, 2026-12-10).
+- [ ] **author, trial** Render: set Auto-Deploy to "After CI Checks Pass" so a failing test stops a deploy (limitation L28). Check the first CI run on GitHub (Actions tab) is green.
+- [ ] **before real users** Dependabot for Maven and GitHub Actions versions, plus a dependency vulnerability scan in CI.
+
 ## 5. Observability
 - [ ] **before real users** Uptime monitor with an alert (email or Telegram) on `/actuator/health`.
 - [ ] **before real users** Error tracking (Sentry or similar) and log retention longer than the host default. Logs already carry `requestId`; add user id (never tokens or emails in clear).

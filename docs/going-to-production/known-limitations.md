@@ -1,48 +1,66 @@
 # Known limitations (accepted for the private phase)
 
-Each entry: what is weak, why we accepted it, what makes it matter, and where it lives. Add a line whenever a task
-takes a shortcut on purpose.
+Each entry: what is weak, why we accepted it, what makes it matter, and **how to close it**. Status:
+**Open** (a fix is planned), **Done**, or **Accepted** (a trade-off we keep on purpose; the trigger says when to
+reconsider). Add a line whenever a task takes a shortcut on purpose. Last review: 2026-12-10.
+
+How the groups of fixes are meant to be done:
+- **Plan** (finish the planned work): L24, L25, L14, L11, L10, L20, L27.
+- **Domain** (comes with buying the domain): L15, and part of L1 (a proxy that sets a trusted client address).
+- **Small code change**: L1, L4, L6, L7, L17, L21, L22, L23.
+- **Move state out of memory** (needed with a second instance): L3, L26.
+- **Money or infrastructure**: L10, L12, L19.
+- **Accepted for good**: L2, L5, L6, L13 (documented trade-offs).
 
 ## Security and abuse
 
-| # | Limitation | Why accepted | Matters when | Where |
+| # | Limitation | Why accepted | Matters when | Status and how to close it |
 |---|---|---|---|---|
-| L1 | The per-address rate limit can be bypassed by calling the API host directly with a forged `X-Forwarded-For`. Measured on Render on 2026-12-10: Render does not overwrite it. Spring `framework` mode takes the leftmost entry. | A global bucket (120 per minute per endpoint, all callers together) and per-account lockout still hold. Few users, invite only. | Open sign-up, or anyone targeting the API | `RateLimitFilter`, `RateLimiter`, backstop test `RateLimitBackstopIntegrationTest`, backend-design E6/R6, ADR-003 check 6 |
-| L2 | The global bucket can be used up by a flood, which slows real logins for a minute. | Better than unlimited BCrypt checks on a 0.1 CPU host. | Real users who log in often | `app.rate-limit.global-auth-per-minute` |
-| L3 | Rate limit buckets and the lockout counters of unknown emails live in memory: lost on restart, not shared between instances. A restart resets them. | One instance, restarts are rare. | More than one instance, or targeted attackers who can cause restarts | `RateLimiter`, `LoginAttempts` |
-| L4 | A real account keeps its failed count until a correct login (no decay); an unknown email forgets after a day. A very slow attacker could tell the difference. | Needs many hours per guess and gives one bit. | High-value targets | `LoginAttempts`, `UserRepository.recordLoginFailure` |
-| L5 | Lockout can be used to annoy a user (lock their account on purpose every 15 minutes). | Short lock, auto unlock, per-address limit. | Open sign-up, hostile users | `app.lockout.*` |
-| L6 | A tiny timing difference remains between a real account and an unknown email (one extra UPDATE of about a millisecond). | Below network noise. | A precise attacker very close to the server | `LoginService` |
-| L7 | HS256 JWT with one shared secret and no key id. Rotation logs everyone out. | Simple and fine for one service. | Several services verify tokens, or planned rotations | `JwtConfig`, `AppProperties.Jwt` |
-| L8 | Email is not verified yet on login and there is no password reset or mail at all (S1-6, S1-7 not built). Registration is invite only. | Not needed for friends. | Before any open sign-up | backend-design E5 |
-| L9 | No admin or invite endpoint in production yet (S1-8), so the only way to create users is the database. | Planned task. | Before friends can join | backend-design S1-8 |
+| L1 | The per-address rate limit can be bypassed by calling the API host directly with a forged `X-Forwarded-For` (measured on Render, 2026-12-10: not overwritten; Spring `framework` mode takes the leftmost entry). Code: `RateLimitFilter`, `RateLimiter`, `RateLimitBackstopIntegrationTest`, backend-design E6/R6, ADR-003 check 6. | The global bucket and per-account lockout still hold. Few users, invite only. | Open sign-up, or anyone targeting the API | **Open.** Put Cloudflare (free) in front so a trusted header carries the real address, then use Tomcat `RemoteIpValve` with a trusted-proxy list (or accept calls only through the frontend domain). |
+| L2 | The global bucket can be used up by a flood, which slows real logins for a minute (`app.rate-limit.global-auth-per-minute`). | Better than unlimited BCrypt checks on a 0.1 CPU host. | Real users who log in often | **Accepted.** Becomes smaller once L1 is closed and Turnstile is added. |
+| L3 | Rate-limit buckets and the lockout counters of unknown emails live in memory: lost on restart, not shared between instances (`RateLimiter`, `LoginAttempts`). | One instance, rare restarts. | More than one instance, or attackers who can cause restarts | **Open (when scaling).** Move them to PostgreSQL or Redis (Bucket4j with JDBC is the simplest). |
+| L4 | A real account keeps its failed count until a correct login (no decay); an unknown email forgets after a day. A slow attacker could tell the difference (`LoginAttempts`, `UserRepository.recordLoginFailure`). | Needs many hours per guess and gives one bit. | High-value targets | **Open, small.** Reset the counter after 24 hours without failures. |
+| L5 | Lockout can be used to annoy a user (lock their account on purpose every 15 minutes) (`app.lockout.*`). | Short lock, auto unlock, per-address limit. | Open sign-up, hostile users | **Accepted.** If it hurts: Cloudflare Turnstile after 3 failures, or lock per account and address together. |
+| L6 | A tiny timing difference remains between a real account and an unknown email (one extra UPDATE, about a millisecond) (`LoginService`). | Below network noise. | A precise attacker very close to the server | **Accepted.** Closable by running an equivalent dummy UPDATE for unknown emails. |
+| L7 | HS256 JWT with one shared secret and no key id. Rotation logs everyone out (`JwtConfig`, `AppProperties.Jwt`). | Simple and fine for one service. | Several services verify tokens, or planned rotations | **Open, small.** Add `kid` and accept two keys during a rotation. |
+| L8 | Email verification, password reset and mail were not built. | Not needed for friends. | | **Done** in S1-6 and S1-7 (verification enforced on login, reset with single-use tokens, outbox). Mail only goes out once L24 is done. |
+| L9 | No admin or invite endpoint in production. | Planned task. | | **Done** in S1-8 (`POST /admin/invite-codes`). The first production admin is created by hand (checklist section 3). |
 
 ## Hosting and data
 
-| # | Limitation | Why accepted | Matters when | Where |
+| # | Limitation | Why accepted | Matters when | Status and how to close it |
 |---|---|---|---|---|
-| L10 | Render Free sleeps; the first request after idle waits for a cold start (not measured), and `@Scheduled` jobs do not run while asleep. | Free. Retention logic uses catch-up queries (ADR-007/008). | Anyone waiting for the first page | ADR-007 |
-| L11 | BCrypt strength 10 was chosen without measuring on Render (0.1 CPU). | Measure later. | Slow logins, or a need to raise the cost | `app.security.bcrypt-strength` |
-| L12 | Neon Free cold start and a small size limit. | Free. | First request after idle, many clips | backend-design R4 |
-| L13 | Ephemeral disk on the API host; uploads exist twice during processing. | Files go to object storage; jobs clean up. | Large files, small disk | backend-design R10 |
-| L14 | Only Chromium was tested for the cookie flow. Firefox and Safari are not tested. | The author has no other browser at hand yet. | Friends using Safari on iPhone | ADR-003 check 4 |
-| L15 | CORS and cookie settings are tied to the Vercel URL and the Vercel rewrite. | Works today. | A custom domain or another frontend host | `app.cors.allowed-origins`, ADR-003 |
-| L16 | Done in S1-6: `HousekeepingJob` deletes old refresh tokens, e-mail tokens and finished outbox rows every 6 h. | | | |
-| L17 | Refresh token reuse detection is only logged (WARN), nobody is alerted. | One user group. | Real users and real attackers | `RefreshTokenService` |
+| L10 | Render Free sleeps; the first request after idle waits for a cold start (not measured), and `@Scheduled` jobs (mail poller, housekeeping) do not run while asleep (ADR-007). | Free. Retention logic uses catch-up queries; mails are also sent right after commit. | Anyone waiting for the first page | **Open.** Measure it in the manual test. Fix with Render Starter (about 7 USD a month, no sleep) when it matters. |
+| L11 | BCrypt strength 10 was chosen without measuring on Render (0.1 CPU) (`app.security.bcrypt-strength`). | Measure later. | Slow logins | **Open.** Measure in the manual test; change the strength only if needed. |
+| L12 | Neon Free cold start and a small size limit (backend-design R4). | Free. | First request after idle, many clips | **Open.** Paid Neon plan or another host when the data grows. |
+| L13 | Ephemeral disk on the API host; uploads exist twice during processing (backend-design R10). | Files go to object storage; jobs clean up. | Large files, small disk | **Accepted.** By design with object storage; revisit only with very large files. |
+| L14 | Only Chromium was tested for the cookie flow (ADR-003 check 4). | The author has no other browser at hand yet. | Friends using Safari on iPhone | **Open.** Test Firefox and Safari in the manual test plan (section B). |
+| L15 | CORS and cookie settings are tied to the Vercel URL and the Vercel rewrite (`app.cors.allowed-origins`, ADR-003). | Works today. | A custom domain or another frontend host | **Open (domain).** Frontend on `example.com`, API on `api.example.com` (same site); update CORS, cookie and the Google redirect URI. |
+| L16 | Expired refresh tokens were never deleted. | Table is tiny. | | **Done** in S1-6: `HousekeepingJob` deletes old refresh tokens, e-mail tokens and finished outbox rows every 6 hours. |
+| L17 | Refresh token reuse detection is only logged (WARN), nobody is alerted (`RefreshTokenService`). | One user group. | Real users and real attackers | **Open, small.** Alert by e-mail to the admin or by a free log tool (Better Stack, Sentry). |
 
-| L21 | Outbox delivery is at-least-once: a crash after the provider accepted a mail but before `SENT` is saved sends it twice. | A duplicate verification mail is harmless. | Mails that must never repeat (payments) | `AccountMailDispatcher`, Resend idempotency key |
-| L22 | FAILED mails (5 failed attempts or a permanent rejection) are only logged, nobody is alerted and the user must press "resend". | Few users. | Real users | `OutboxStore` |
-| L23 | The per-account mail cooldown has a tiny race: two requests at the same instant can both pass and send two mails. | One extra mail is harmless. | Abuse at scale | `AccountMailQueue.enqueueUnlessRecent` |
-| L24 | Mail provider is not configured in production until the domain exists, so nobody can verify an address there. | Waiting for the domain purchase. | Friends want to register | checklist section 3 |
+## Mail
 
-| L25 | The whole Google flow (S1-9 and S1-10) was tested with Spring's OIDC objects and the real handler, never against the real Google, and without the frontend pages (`/auth/callback` with its invite step). | No Google client and no frontend yet. | Anyone tries "Sign in with Google" | `GoogleLoginSuccessHandler`, manual-test-plan section C |
-| L27 | Linking Google to a verified account sends the owner no notice, and there is no way to unlink Google or to see which sign-in methods an account has. | Small trial group. | Real users | `GoogleLoginSuccessHandler` rule 3 |
-| L26 | The OAuth state lives in an HttpSession in memory (Tomcat). More than one instance, or a restart in the middle of a login, breaks that login attempt. | One instance; a login takes seconds. | A second API instance | `GoogleOAuthConfig` |
+| # | Limitation | Why accepted | Matters when | Status and how to close it |
+|---|---|---|---|---|
+| L21 | Outbox delivery is at-least-once: a crash after the provider accepted a mail but before `SENT` is saved sends it twice (`AccountMailDispatcher`). | A duplicate verification mail is harmless. | Mails that must never repeat | **Open, small.** Send the outbox row id as the provider's idempotency key (`Idempotency-Key` header at Resend). |
+| L22 | FAILED mails (5 failed attempts or a permanent rejection) are only logged, nobody is alerted and the user must press "resend" (`OutboxStore`). | Few users. | Real users | **Open, small.** Alert on FAILED rows and on PENDING rows older than an hour. |
+| L23 | The per-account mail cooldown has a tiny race: two requests at the same instant can both pass and send two mails (`AccountMailQueue.enqueueUnlessRecent`). | One extra mail is harmless. | Abuse at scale | **Open, small.** `INSERT ... ON CONFLICT` on a cooldown row, or an advisory lock per account. |
+| L24 | The mail provider is not configured in production until the domain exists, so nobody can verify an address there. | Waiting for the domain purchase. | Friends want to register | **Open (plan).** Buy the domain, set up Resend, set the four environment variables (manual-test-plan section A). |
+
+## Google sign-in
+
+| # | Limitation | Why accepted | Matters when | Status and how to close it |
+|---|---|---|---|---|
+| L25 | The whole Google flow (S1-9 and S1-10) was tested with Spring's OIDC objects and the real handler, never against the real Google, and without the frontend pages (`/auth/callback` with its invite step) (`GoogleLoginSuccessHandler`). | No Google client and no frontend yet. | Anyone tries "Sign in with Google" | **Open (plan).** OAuth client, callback page, then the manual test (manual-test-plan sections B and C). |
+| L26 | The OAuth state lives in an HttpSession in memory (Tomcat). A second instance, or a restart in the middle of a login, breaks that login attempt (`GoogleOAuthConfig`). | One instance; a login takes seconds. | A second API instance | **Open (when scaling).** Keep the authorization request in a signed cookie (custom `AuthorizationRequestRepository`), which removes the session and needs no new infrastructure. |
+| L27 | Linking Google to a verified account sends the owner no notice, and there is no way to unlink Google or to see which sign-in methods an account has (`GoogleLoginSuccessHandler` rule 3). | Small trial group. | Real users | **Open (plan).** Mail on linking, plus an account page with "unlink Google" (refused if it would leave no way to sign in). |
 
 ## Process
 
-| # | Limitation | Why accepted | Matters when |
-|---|---|---|---|
-| L18 | No CI: tests run only on the author's machine. | Early stage. | More than one contributor |
-| L19 | No staging environment: every push to `main` deploys to the real service. | Friends only. | Real users |
-| L20 | No written deploy checklist or `CLAUDE.md` yet. | Pending from the original plan. | Any new session or contributor |
+| # | Limitation | Why accepted | Matters when | Status and how to close it |
+|---|---|---|---|---|
+| L18 | No CI: tests ran only on the author's machine. | Early stage. | More than one contributor | **Done (2026-12-10).** `.github/workflows/ci.yml` runs `./mvnw -B verify` (with Testcontainers) on every push to `main` and every pull request. It does not stop Render from deploying: see L28. |
+| L19 | No staging environment: every push to `main` deploys to the real service. | Friends only. | Real users | **Open.** A second Render service on another branch plus a Neon branch, before real users. |
+| L20 | No written deploy checklist or `CLAUDE.md` yet. | Pending from the original plan. | Any new session or contributor | **Open (plan).** Written at the end of the backend. |
+| L28 | CI does not gate the deploy: Render deploys a push even if the tests fail. | Friends only; the author runs the tests before pushing. | Real users | **Open, author setting.** In Render, set the service's Auto-Deploy to "After CI Checks Pass". |
