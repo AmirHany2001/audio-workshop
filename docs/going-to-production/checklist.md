@@ -1,0 +1,68 @@
+# Production checklist
+
+Each item says **when**: `trial` (worth doing during the friends phase), `before real users` (needed for phase 2),
+`when paying` (only after we buy hosting). Status: `[ ]` open, `[x] date` done.
+
+## 1. Licences and legal (hard stop first)
+- [ ] **before real users** Recheck the Demucs weights licence and the music copyright position (ADR-015). Nothing public before this.
+- [ ] **before real users** Real terms of use and privacy policy texts (today only the version strings `2026-12-01` exist in config). Say who is responsible for uploaded files.
+- [ ] **before real users** Takedown contact and a procedure for a copyright complaint.
+- [ ] **before real users** Account deletion and data export (delete the user, their clips, the files in storage, tokens, consents). Needed for GDPR-style requests.
+- [ ] **before real users** Cookie and consent notice if any non-essential cookie or analytics is added (today only the essential refresh cookie).
+- [ ] **before real users** Vercel Hobby is for non-commercial use. If the app earns money, move the frontend to a paid plan or another host.
+
+## 2. Hosting and runtime (see hosting-and-costs.md)
+- [ ] **trial** Measure Render cold start (wake time after sleep). Not measured yet.
+- [ ] **trial** Measure BCrypt strength 10 on Render (0.1 CPU, maybe about 1 s per login). Change `app.security.bcrypt-strength` only after measuring.
+- [ ] **trial** Check whether outbound SMTP is blocked on Render before S1-6 (use an HTTP mail API if it is).
+- [ ] **trial** Remove the temporary `APP_BENCH_TOKEN` variable from Render (no longer used).
+- [ ] **when paying** Paid always-on API host (no sleep, more RAM and CPU). Keep-alive pinger is then not needed.
+- [ ] **when paying** Neon paid plan or another managed PostgreSQL with backups and no cold start.
+- [ ] **before real users** Custom domain. Best: frontend on `example.com`, API on `api.example.com` (same site), so the refresh cookie no longer depends on the Vercel rewrite. Update CORS origins, `cookie-secure`, Google redirect URI.
+- [ ] **before real users** Staging environment (second Render service and Neon branch) so changes are tried before the real one.
+- [ ] **before real users** Separate worker for FFmpeg and Demucs jobs (ADR-005) so heavy jobs cannot starve the web API.
+
+## 3. Security
+- [ ] **before real users** Real client IP handling. Measured on 2026-12-10: Render does not overwrite a forged `X-Forwarded-For`, so the per-address limit can be bypassed on direct calls (global bucket and account lockout still hold). Options: Tomcat `RemoteIpValve` with a trusted proxy list, a proxy in front (Cloudflare) that sets a trusted header, or make the API reachable only through the frontend domain.
+- [ ] **before real users** Move rate-limit buckets and unknown-email lockout counters out of memory (database or Redis) if we ever run more than one instance. Today they are lost on restart.
+- [ ] **before real users** Bot protection on register and login (Cloudflare Turnstile or similar) if sign-up becomes open.
+- [ ] **before real users** Security headers on the frontend (HSTS, CSP, X-Content-Type-Options, frame-ancestors) and on the API.
+- [ ] **before real users** Dependency and image scanning in CI (Dependabot, Trivy). Keep Spring Boot and libraries patched.
+- [ ] **before real users** Rotate `JWT_SECRET` as a planned procedure. Today a rotation logs everyone out. Add a key id (`kid`) if smooth rotation is needed.
+- [ ] **before real users** Cleanup job for expired refresh tokens (`TokenCleanup`, in backend-design).
+- [ ] **before real users** Enforce email verification on login (S1-6), password reset (S1-7), and revoke all refresh tokens on password change.
+- [ ] **before real users** Check passwords against a breached-password list (Have I Been Pwned range API) and consider 2FA for admins.
+- [ ] **before real users** "Sign out everywhere" and a list of active sessions (the refresh token families already make this easy).
+- [ ] **before real users** Audit log for admin actions (invites, suspensions, role changes).
+- [ ] **before real users** Independent security review or a penetration test of auth, upload and download (IDOR, file type checks, path handling, decompression bombs in audio files).
+- [ ] **trial** Test the cookie flow in Firefox and Safari (ADR-003 check 4 is only PARTIAL, Chromium only).
+- [ ] **trial** Google redirect URI through the Vercel rewrite (ADR-003 check 5, not tested).
+
+## 4. Data and reliability
+- [ ] **before real users** Backups and a tested restore for PostgreSQL. Free tiers have short or no history. Write down the restore steps and try them once.
+- [ ] **before real users** Backup or versioning plan for the object storage (R2) or accept that clips are re-creatable.
+- [ ] **before real users** Migration discipline: never edit an applied Flyway file, test each migration on a copy of real data, and keep a rollback note.
+- [ ] **before real users** Retention and cleanup jobs (ADR-008) running reliably, with catch-up logic because free hosts sleep.
+- [ ] **before real users** Quotas per user and a global storage budget alert, so one user cannot fill the storage.
+- [ ] **before real users** Limits for concurrent jobs and queue length, with a clear message when the queue is full.
+- [ ] **when paying** Connection pool size and timeouts tuned for the paid database (today `maximum-pool-size: 5` in dev).
+
+## 5. Observability
+- [ ] **before real users** Uptime monitor with an alert (email or Telegram) on `/actuator/health`.
+- [ ] **before real users** Error tracking (Sentry or similar) and log retention longer than the host default. Logs already carry `requestId`; add user id (never tokens or emails in clear).
+- [ ] **before real users** Basic metrics: login failures, 429 counts, job duration and failure rate, queue length, disk and memory.
+- [ ] **before real users** Alert on repeated `Refresh token reuse detected` warnings and on a rise of 429 responses.
+- [ ] **before real users** Runbook: what to do when the API is down, the database is full, a job is stuck, or a secret leaks.
+
+## 6. Delivery
+- [ ] **trial** GitHub Actions that runs `./mvnw verify` on every push (needs Docker for Testcontainers, which the hosted runners have).
+- [ ] **before real users** Deploy only from a green build; manual approval for production; one-command rollback to the previous image.
+- [ ] **before real users** Load test the main flows (login, upload, trim) on the real host size.
+- [ ] **before real users** `CLAUDE.md` and a short deploy checklist so any session can deploy safely (still pending from the original plan).
+
+## 7. Product and operations
+- [ ] **before real users** Decide registration mode: invite only (today) or open. Open sign-up needs the bot protection, abuse handling and support contact above.
+- [ ] **before real users** A real sender domain for email with SPF, DKIM and DMARC, and a transactional email provider with known limits.
+- [ ] **before real users** Admin tools: list and suspend users, create invites (S1-8 has the first endpoints).
+- [ ] **before real users** Support contact and a short status page or message for downtime and cold starts.
+- [ ] **before real users** Accessibility and mobile check of the frontend, and Arabic right-to-left review with a native reader.
