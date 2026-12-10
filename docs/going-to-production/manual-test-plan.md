@@ -37,6 +37,11 @@ the real database) or **Claude** (code, config in the repository, checking).
 - [ ] The Google state cookie (`JSESSIONID`, path `/api/v1/auth/oauth2`) survives the start and the return through the
   Vercel rewrite (ADR-003 check 5). This is the most likely place for the first real failure.
 
+## C00. Quota (after the upload endpoint, S1-14)
+- [ ] Start several large uploads at the same moment: the ones that do not fit get the clear "limit reached" message,
+  and no account ever ends with more clips or bytes than its limit (check the clip list and the database).
+- [ ] Change a limit in `app_settings` as admin and confirm it applies within about 15 seconds (L31).
+
 ## C0. Storage (after S1-11)
 - [ ] With R2 configured on Render: upload, download, delete one real file and check the object appears and disappears in the R2 dashboard.
 - [ ] Restart the Render service and confirm the file is still there (this is what the local adapter could not do).

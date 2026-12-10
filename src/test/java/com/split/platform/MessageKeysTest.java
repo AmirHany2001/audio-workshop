@@ -41,6 +41,7 @@ class MessageKeysTest {
 
         List<ErrorCode> all = new ArrayList<>(List.of(CommonErrorCode.values()));
         all.addAll(List.of(AuthErrorCode.values()));
+        all.addAll(List.of(com.split.clip.ClipErrorCode.values()));
         for (ErrorCode code : all) {
             assertThat(en.getProperty(code.messageKey())).as("en " + code).isNotBlank();
             assertThat(ar.getProperty(code.messageKey())).as("ar " + code).isNotBlank();

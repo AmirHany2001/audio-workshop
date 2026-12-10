@@ -63,6 +63,15 @@ How the groups of fixes are meant to be done:
 | L29 | Production runs the local-disk storage adapter (Render wipes the disk on every restart, deploy and sleep) until the `STORAGE_*` variables are set in Render. The S3 adapter now passes the full contract on MinIO and on the real R2 bucket (2026-12-10). | No clips exist yet. | The first real upload | **Open, author (one step).** Set the `STORAGE_*` variables in Render (checklist section 4). Also: R2 bills overage automatically (add a budget alert) and needs a payment method on the Cloudflare account. |
 | L30 | Files and database rows are written separately; a crash between the two leaves an object with no row or the reverse. | A sweep is planned with the clips tasks. | Many uploads, or a quota based on objects | **Open (plan).** Orphan sweep (checklist section 4). |
 
+## Clips and quota
+
+| # | Limitation | Why accepted | Matters when | Status and how to close it |
+|---|---|---|---|---|
+| L31 | The limits in `app_settings` are cached for 15 seconds (`app.limits.cache-seconds`), so an admin change takes up to 15 s to apply. | Saves a query on every upload; changes are rare. | An admin who changes a limit and tests it at once | **Accepted.** Set the value to 0 for no cache, or restart the app. |
+| L32 | Every upload first reserves the largest possible result (30 MB), so with the 100 MB default a user cannot have a fourth upload in progress at the same time. The reservation shrinks once the real duration is known (S1-14). | Simple and safe; real files of the group are not measured yet. | Users who upload several large files together | **Accepted for the trial.** The UI must explain the message. Measure real files, then adjust the default limits or the reservation (ADR-009). |
+| L33 | `QUOTA_EXCEEDED` carries a message only, not the numbers (how many used of how many). The clip list will show them. | Smaller first version. | The frontend wants to show exact numbers in the error | **Open, small.** Add the counts to the error body when the clip list is built (S1-14). |
+| L34 | No lock timeout on the quota lock. A user whose reservation hangs (a stuck transaction) makes that user's other reservations wait. | The transaction is a few milliseconds; Hikari's connection timeout (30 s) bounds the wait. | A slow database | **Open, small.** Set `jakarta.persistence.lock.timeout` on the query and map the failure to 503. |
+
 ## Process
 
 | # | Limitation | Why accepted | Matters when | Status and how to close it |

@@ -1,8 +1,10 @@
 package com.split.user;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +15,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Case-insensitive lookup that matches the unique index on lower(email). */
     @Query("select u from User u where lower(u.email) = lower(:email)")
     Optional<User> findByEmailIgnoreCase(@Param("email") String email);
+
+    /**
+     * Loads the user and LOCKS the row until the surrounding transaction ends (SELECT ... FOR UPDATE). Another
+     * transaction that asks for the same lock waits here. It only works inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> lockById(@Param("id") Long id);
 
     /** The stable Google user id (the OIDC "sub" claim). Never match a Google account by email alone. */
     Optional<User> findByGoogleSub(String googleSub);

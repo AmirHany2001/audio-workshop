@@ -36,8 +36,8 @@ Two limits are a little more code but remove the contradiction and make abuse ha
 
 ## Action Items
 1. [x] Author confirmed the numbers
-2. [ ] Put the limits in the configuration table
-3. [ ] Test quota reservation under concurrent uploads
+2. [x] Put the limits in the configuration table (`app_settings`, read by `LimitsService`, cached 15 s; S1-12)
+3. [x] Test quota reservation under concurrent uploads (S1-12: 8 threads, room for 3, 20 repetitions)
 
 ## Update 2026-11-22 (after ADR-010 to ADR-012)
 - The standard MP3 is about 1.44 MB per minute, so 100 MB per user is about 69 minutes of saved audio in total.

@@ -62,6 +62,11 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Budget alert in Cloudflare (the free tier does not stop at the limit, it bills the overage; the subscription renews automatically). R2 bucket lifecycle rule that aborts incomplete multipart uploads after 1 day, and check the free limits again (10 GB, 1M Class A and 10M Class B operations a month).
 - [ ] **before real users** Orphan sweep: objects without a database row (and rows without an object) are removed (needs clips, S1-12 and later).
 
+- [x] Quota reservation under concurrency: user-row lock, race test (8 threads, room for 3, repeated 20 times, fails without the lock) (S1-12).
+- [ ] **before real users** Quota lock timeout and its error mapping (L34), and the exact counts in the `QUOTA_EXCEEDED` error (L33).
+- [ ] **before real users** After the real files of the group are measured, review the default limits (10 clips, 100 MB) and the 30 MB reservation (L32, ADR-009).
+- [ ] **frontend** Show "X of Y used" from the clip list and explain `QUOTA_EXCEEDED` (including "wait for uploads in progress to finish").
+
 ## 4b. CI and deploy
 - [x] CI: GitHub Actions runs the full test suite on every push and pull request (`.github/workflows/ci.yml`, 2026-12-10).
 - [ ] **author, trial** Render: set Auto-Deploy to "After CI Checks Pass" so a failing test stops a deploy (limitation L28). Check the first CI run on GitHub (Actions tab) is green.

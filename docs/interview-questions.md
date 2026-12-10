@@ -888,3 +888,45 @@ Virtual-hosted style puts the bucket in the host name (`https://my-bucket.s3.ama
 There is no transaction spanning a database and an object store, so each step can fail alone. Writing the object first and the row second can leave an orphan object (no row points to it); writing the row first can leave a row that points to nothing. Strategies: order the steps so the failure that remains is harmless and easy to find (reserve the row first, write the object, then mark the row complete; or write the object under a server-made unique key and record it afterwards), clean up in a `finally` or compensating step when the failure is seen, and run a periodic sweep that deletes objects without rows and fails rows without objects, older than a safe age (for example 24 hours, so an upload in progress is never deleted). Deletes are idempotent (deleting a missing key succeeds) so a retry is always safe. We record this as a known limitation until the sweep exists, because it needs the clips tables (next tasks).
 
 **ملاحظة:** مفيش transaction واحدة بتشمل الداتابيز والتخزين. بنرتّب الخطوات، ونمسح عند الفشل، وفي sweep دوري يمسح اليتيم. لحد ما نبنيه متسجل كقيد معروف (L30).
+
+## Q93. What is a check-then-act race, and how did you stop it in the quota?
+
+**Answer:**
+The limit is 3 clips and the user has 2. Two uploads arrive at once. Each runs "count clips: 2, so there is room" and each inserts one: the user now has 4. Each check was correct when it ran; the pair was wrong, because the state changed between the check and the action. `@Transactional` alone does not fix this: at the default READ COMMITTED level both transactions can read 2 before either commits. The fix is to make the check and the insert one step that two requests of the same user cannot interleave. We lock the user's row first (`SELECT ... FOR UPDATE`), then count, then insert, then commit. The second request waits at the lock, and when it gets the lock its count already includes the first insert, so it is refused. The test starts 8 threads at the same instant with room for 3 and asserts exactly 3 succeed, repeated 20 times; with the lock removed the same test fails 20 of 20, which proves it can detect the bug.
+
+**ملاحظة:** الفحص ثم الإضافة لازم يبقوا خطوة واحدة. بنقفل صف المستخدم، وبعدين نعدّ ونضيف. الاختبار بيفشل 20 من 20 من غير القفل، فده دليل إنه بيكشف المشكلة.
+
+## Q94. Why count after taking the lock, not before?
+
+**Answer:**
+If the count is read first and the lock taken afterwards, the number may already be stale when the lock is granted: another request could have inserted a clip and committed in between. In PostgreSQL's default READ COMMITTED isolation each statement sees the data committed when that statement starts, so a count issued after the lock is acquired sees everything committed by earlier lock holders. The order is therefore: lock, read, decide, write, commit. The lock is held only for those few statements and never during the slow file upload, so it only delays requests of the same user for milliseconds, and users do not block each other.
+
+**ملاحظة:** الترتيب مهم: قفل، ثم عدّ، ثم إضافة. لو عدّينا قبل القفل ممكن يكون العدد قديم.
+
+## Q95. Pessimistic or optimistic locking, and where do you use each?
+
+**Answer:**
+Pessimistic locking assumes a conflict is likely and prevents it by making others wait (`SELECT ... FOR UPDATE`). It fits a short critical section where a wrong result is expensive, like reserving quota. Optimistic locking assumes conflicts are rare: each row has a version number, an update says "change this row only if the version is still N" and increments it; if someone else changed it first, zero rows match and the update fails (`OptimisticLockingFailureException`, which we map to 409) and the caller can reload and retry. It needs no database lock and fits user edits of one clip, where two simultaneous writers are rare and a retry is fine. We use both: the user-row lock for quota, `@Version` on the clip for concurrent changes to one clip (tested: the second writer is refused instead of silently overwriting the first). Alternatives for the quota: SERIALIZABLE isolation (the database detects conflicts and aborts one transaction, so every caller needs retry logic) or a counter column (needs care with every delete and failure).
+
+**ملاحظة:** القفل المتشائم للحاجات القصيرة والحساسة (الحصة)، والتفاؤلي (@Version) للتعديل المتزامن على نفس الصف. الاتنين موجودين عندنا.
+
+## Q96. Why use a UUID for the clip id and generate it in Java?
+
+**Answer:**
+The id appears in URLs (`/clips/{id}`). Sequential numbers can be guessed and enumerated (`/clips/1`, `/clips/2`); a random UUID cannot, which is defence in depth next to the ownership check (a guessed id of someone else's clip must still return 404). Generating it in Java (`GenerationType.UUID`) means the id exists before the insert, which we need because the storage key (`src/<uuid>`) is built from it and the file may be written around the insert. The database keeps `DEFAULT gen_random_uuid()` as a safety net for rows made by other tools. The cost is a larger index than a bigint and random insert positions; at this scale it does not matter. A UUID is not a secret: ownership checks are still required on every route.
+
+**ملاحظة:** الـ UUID مش بيتخمّن. بنولّده في Java عشان محتاجينه قبل الـ insert (مفتاح التخزين). بس هو مش بديل عن فحص المالك.
+
+## Q97. Why does the database also have a CHECK (`ck_done_has_output`) if the code validates?
+
+**Answer:**
+Application code is one writer among several: a later feature, a migration, a manual fix, a bug in another service, or a race can write a row the code never intended. A CHECK constraint is the last line: whatever wrote the row, a clip in state DONE cannot exist without an output key, an expiry date and a done date, so every reader (download, retention sweep) may rely on that invariant instead of defending against nulls. We test it by trying to insert the broken rows directly with SQL and asserting they fail. The rule of thumb: validate in code for good messages and fast feedback, enforce invariants in the database for safety.
+
+**ملاحظة:** الكود ممكن يغلط أو يتغيّر، والـ CHECK في الداتابيز بيضمن إن الصف الغلط مستحيل يتكتب أصلًا.
+
+## Q98. Why cache the limits for a few seconds, and what is the cost?
+
+**Answer:**
+Every reservation needs the limits. Reading the settings table each time adds a query to a hot path (and wakes a sleeping serverless database). A short in-memory cache (Caffeine, 15 seconds) removes most of those queries. The cost is staleness: an admin who changes a limit sees it apply within 15 seconds, and with several app instances each has its own cache. It is acceptable because limits rarely change and a few seconds of delay harms nothing; the cache time is configuration (0 turns it off), and the cache is tested with a fake ticker (a controllable clock) instead of `Thread.sleep`, so the test is fast and not flaky. A missing or broken setting throws instead of being treated as "no limit": a feature that guards a resource must fail closed.
+
+**ملاحظة:** الكاش 15 ثانية بيخفف الشغل على الداتابيز، والتغيير بيبان بعد 15 ثانية بالكتير. واختبرناه بساعة مزيفة من غير sleep، والإعداد الغلط بيوقف الميزة مش بيفتحها.

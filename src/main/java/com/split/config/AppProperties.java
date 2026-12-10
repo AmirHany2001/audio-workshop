@@ -17,7 +17,15 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(@Min(1) int maxClips, @Valid Legal legal, @Valid Security security, @Valid Jwt jwt,
         @Valid Refresh refresh, @Valid Cors cors, @Valid Lockout lockout, @Valid RateLimit rateLimit,
-        @Valid Mail mail, @Valid Google google, @Valid Storage storage) {
+        @Valid Mail mail, @Valid Google google, @Valid Storage storage, @Valid Limits limits) {
+
+    /**
+     * Business limits (clips per user, bytes per user, ...) live in the app_settings table so the admin can change
+     * them without a release. They are cached in memory for cacheSeconds, so a change shows up within that time. 0
+     * turns the cache off (tests).
+     */
+    public record Limits(@Min(0) @Max(3600) int cacheSeconds) {
+    }
 
     public enum StorageType {
         /** Files in a folder on this machine. Tests and local runs. On Render the folder is wiped on restart. */
