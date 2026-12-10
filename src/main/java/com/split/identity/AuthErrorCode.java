@@ -42,7 +42,10 @@ public enum AuthErrorCode implements ErrorCode {
     EMAIL_TOKEN_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "error.emailTokenInvalid"),
 
     /** Unknown, already used, expired or replaced password-reset link: one answer for all of them. */
-    RESET_TOKEN_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "error.resetTokenInvalid");
+    RESET_TOKEN_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "error.resetTokenInvalid"),
+
+    /** The Google sign-up step has no valid, unexpired pending cookie (or it was already used). Start again with Google. */
+    GOOGLE_SIGNUP_INVALID(HttpStatus.UNAUTHORIZED, "error.googleSignupInvalid");
 
     private final HttpStatus status;
     private final String messageKey;

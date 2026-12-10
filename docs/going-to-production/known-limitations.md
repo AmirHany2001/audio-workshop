@@ -35,7 +35,8 @@ takes a shortcut on purpose.
 | L23 | The per-account mail cooldown has a tiny race: two requests at the same instant can both pass and send two mails. | One extra mail is harmless. | Abuse at scale | `AccountMailQueue.enqueueUnlessRecent` |
 | L24 | Mail provider is not configured in production until the domain exists, so nobody can verify an address there. | Waiting for the domain purchase. | Friends want to register | checklist section 3 |
 
-| L25 | Google login (S1-9) only signs in users that already have a `google_sub`; new Google users, linking and unverified e-mails arrive in S1-10. The flow was tested with Spring's OIDC objects, never against the real Google. | Split of the task; no Google client yet. | Anyone tries "Sign in with Google" | `GoogleLoginSuccessHandler` |
+| L25 | The whole Google flow (S1-9 and S1-10) was tested with Spring's OIDC objects and the real handler, never against the real Google, and without the frontend pages (`/auth/callback` with its invite step). | No Google client and no frontend yet. | Anyone tries "Sign in with Google" | `GoogleLoginSuccessHandler`, manual-test-plan section C |
+| L27 | Linking Google to a verified account sends the owner no notice, and there is no way to unlink Google or to see which sign-in methods an account has. | Small trial group. | Real users | `GoogleLoginSuccessHandler` rule 3 |
 | L26 | The OAuth state lives in an HttpSession in memory (Tomcat). More than one instance, or a restart in the middle of a login, breaks that login attempt. | One instance; a login takes seconds. | A second API instance | `GoogleOAuthConfig` |
 
 ## Process

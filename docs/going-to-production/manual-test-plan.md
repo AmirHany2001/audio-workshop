@@ -1,0 +1,80 @@
+# Manual production test plan (the author and Claude, before any friend sees the app)
+
+Use this when the backend and the frontend are finished. It is the short path through `checklist.md`: what must be
+true before we test together, what we test, and what must be true before the first friend gets a link.
+Status: `[ ]` open, `[x] date` done. Who does it is written in brackets: **author** (money, accounts, secrets, SQL on
+the real database) or **Claude** (code, config in the repository, checking).
+
+## A. Preparation (before the test)
+
+1. [ ] **author** Buy the domain (Claude re-checks that the name is still free first; see `hosting-and-costs.md`
+   for candidates and prices).
+2. [ ] **author** Resend: create the account, add the domain, add the SPF and DKIM records at the DNS host, wait for
+   "verified", create an API key.
+3. [ ] **author** Render environment: `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM` (an address on the verified
+   domain), `APP_FRONTEND_BASE_URL` (the real frontend URL). The author types the secrets himself.
+4. [ ] **author** Google Cloud: create an OAuth client of type Web. Authorized redirect URIs:
+   `http://localhost:5173/api/v1/auth/oauth2/callback` and `https://<frontend-domain>/api/v1/auth/oauth2/callback`.
+   Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` and in Render. Add yourself as a test user.
+5. [ ] **author** Remove the old `APP_BENCH_TOKEN` variable from Render.
+6. [ ] **Claude** Point CORS (`app.cors.allowed-origins`), the cookie settings and the Vercel rewrite at the new domain.
+   Check that the frontend has the pages the e-mails and Google link to: `/login`, `/verify-email`, `/reset-password`,
+   `/auth/callback`.
+7. [ ] **author** Create the first admin on Neon (there is no seed in production). Claude writes the exact commands;
+   the author runs them: set `registration_mode` to `OPEN`, register the owner account, run
+   `UPDATE users SET role = 'ADMIN', email_verified_at = now() WHERE email = '...'`, set `INVITE_ONLY` back.
+8. [ ] **Claude** Confirm the latest `main` is deployed (Render shows Live on the newest commit) and `/actuator/health` is UP.
+
+## B. Measurements (write the numbers in `hosting-and-costs.md`)
+
+- [ ] Render cold start: seconds from the first request after sleep to a normal answer.
+- [ ] Login time on Render (BCrypt strength 10 on 0.1 CPU). Change `app.security.bcrypt-strength` only if it is too slow.
+- [ ] The refresh cookie in Firefox and Safari (today only Chromium was tested).
+- [ ] The Google state cookie (`JSESSIONID`, path `/api/v1/auth/oauth2`) survives the start and the return through the
+  Vercel rewrite (ADR-003 check 5). This is the most likely place for the first real failure.
+
+## C. Manual scenarios (do each one in the browser, with a real mailbox)
+
+Accounts and mail
+- [ ] Admin creates an invite code (`POST /admin/invite-codes`); the code looks like `XXXX-XXXX-XXXX`.
+- [ ] Register with the code; the verification mail arrives in seconds (check spam too); the link opens `/verify-email`
+  and verifies; login works. Before verifying, login answers "confirm your e-mail".
+- [ ] Register again with the same address: the answer looks the same, the owner gets the "someone tried to register" mail.
+- [ ] Resend the verification mail; the old link stops working; a second click within a minute sends nothing new.
+- [ ] Wrong password 5 times: the account locks with a wait time; a correct password during the lock does not unlock.
+- [ ] Forgot password: mail arrives, link opens `/reset-password`, new password works, the old password and the old
+  sessions (second browser) stop working. The same link a second time is refused.
+- [ ] Change language in the account settings; the next e-mail arrives in that language; API errors follow the page language.
+
+Sessions
+- [ ] Close the tab, reopen: still signed in (refresh cookie). Logout, then the back button: signed out.
+- [ ] Phone browser: login, refresh, logout.
+
+Google
+- [ ] Google login for a user that already has `google_sub`: lands on `/auth/callback?status=ok`, then is signed in,
+  and no token is visible in the URL or history.
+- [ ] Press Cancel at Google: lands on the frontend with a clear error, nothing is created.
+- [ ] New Google user (no account): lands on the invite step; wrong code is refused with a clear message and the form
+  stays usable; a good code creates the account and signs in; no verification mail is sent.
+- [ ] A Google account whose e-mail matches a VERIFIED password account: signs in and the password still works too.
+- [ ] Pre-hijack check: register a password account for a second address you own and do NOT verify it; sign in with
+  Google for that address; the invite step appears; after it, the old password no longer works.
+- [ ] Wait more than 10 minutes on the invite step, then submit: a clear "sign in with Google again" message.
+- [ ] Registration mode `CLOSED` and `OPEN` behave as described (closed refuses; open asks only for the terms).
+
+Everything else built by then: upload, edit, download, quotas, retention, Arabic and English, right-to-left layout.
+
+## D. Before the first friend gets a link
+
+- [ ] **author** Recheck the Demucs weights licence and the music copyright position (ADR-015). Hard stop: nothing is
+  shared, not even with friends, before the author has decided and knows his own position.
+- [ ] **Claude** GitHub Actions runs `./mvnw verify` on every push.
+- [ ] **author** Decide what friends are told: trial phase, invite only, what may be uploaded, who to contact.
+- [ ] **author** Every scenario in section C passed; failures are fixed or written in `known-limitations.md`.
+- [ ] **Claude** Open items of `checklist.md` marked `trial` are done or consciously postponed.
+
+## E. Not needed for the trial (see `checklist.md`, "before real users")
+
+Backups and restore test, uptime monitor and alerts, error tracking, security headers, bot protection, real terms of
+use and privacy policy, account deletion and export, takedown procedure, staging environment, paid hosting, penetration
+test. They become mandatory when strangers can sign up or when money is involved.

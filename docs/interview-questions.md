@@ -818,3 +818,38 @@ A URL is copied into the browser history, proxy and server access logs, analytic
 
 **ملاحظة:** أي حاجة في الـ URL بتتسرب (history، logs، Referer). فبنرجّع المتصفح بـ status بس، والـ token بييجي من /auth/refresh عن طريق الـ cookie.
 
+## Q83. What is the account pre-hijacking attack, and how does the Google linking rule stop it?
+
+**Answer:**
+An attacker who knows your address registers a password account for it *before* you ever use the site; the account stays unverified because the attacker cannot open your mailbox. Later you sign in with "Sign in with Google" using the same address. If the site links your Google identity to the existing account because "the e-mails match", the attacker still knows the password and now shares your account (and sees everything you add). The same class of bug exists with any identity provider and with password reset. The rule: only treat an address as proof of identity when it has been *verified on both sides*. We link Google to an existing account only if Google says `email_verified` and our account's `email_verified_at` is set. If our account is unverified, nobody proved they own the address, so we never link it; we make the person complete a normal sign-up, and in the same transaction delete the unverified account (its password dies with it) and create the Google one. The reset flow follows the same idea: confirming a reset replaces the password and verifies the address.
+
+**ملاحظة:** المهاجم بيسجل بإيميلك قبلك بباسورد من عنده. لو ربطنا Google بالحساب ده بس عشان الإيميل واحد، يفضل عارف الباسورد. فبنربط بس لو الإيميل متأكد منه عند الاتنين، والحساب غير المفعّل بنمسحه ونعمل واحد جديد.
+
+## Q84. How do you carry a half-finished sign-up across redirects without a server session?
+
+**Answer:**
+After the Google login we know the verified identity but still need an invite code and the consent, which the person types on a page. The state between "Google said who" and "the form is submitted" has to live somewhere. Options: a server-side session (state on the server, a session cookie), a database row with a random id, or a signed value kept by the browser. We use a short-lived signed JWT in an `HttpOnly` cookie (`aw_gsignup`): it holds only the Google `sub` and e-mail, expires in 10 minutes, is limited to `Path=/api/v1/auth/google`, and the invite endpoint takes the identity from it and never from the request body. Signing means the browser cannot change the claims; `HttpOnly` means scripts cannot read it. Because it is stateless it survives restarts and several instances, and nothing needs cleaning up. Costs: it cannot be revoked before it expires (the 10 minutes and the "first success clears it, unique indexes stop a second account" design make that harmless), and its content is readable by the user (signed, not encrypted), which is fine because it contains only that person's own data.
+
+**ملاحظة:** بدل session على السيرفر، بنحط الهوية اللي Google أكدها في cookie موقّعة لمدة 10 دقايق. المتصفح ما يقدرش يغيّرها، والـ endpoint بياخد الإيميل والـ sub منها بس.
+
+## Q85. Why use the same signing key for two kinds of token, and how do you stop one being accepted as the other?
+
+**Answer:**
+Reusing one key is acceptable when the tokens are separated by *what they are for*, checked strictly. Token confusion is the risk: a token signed by us but meant for something else is replayed where another kind is expected (a pending-signup token sent as an access token, or the reverse). Defences, all verified in tests: a different `aud` per purpose (the access-token decoder requires the app audience, the signup decoder requires `<audience>:google-signup`), an explicit `purpose` claim checked by the signup decoder, the algorithm fixed on the decoder (never read from the token), and different transport (a cookie scoped to one path versus the `Authorization` header). A separate key per purpose gives defence in depth and lets you rotate them independently, at the cost of one more secret to manage; with strict audience and purpose checks the single key is a reasonable trade for a small system, and the key can be split later without changing the rest.
+
+**ملاحظة:** نفس المفتاح بس كل token ليه aud وpurpose مختلفين، والـ decoder بيتحقق منهم. اختبار بيثبت إن الـ cookie مش بتتقبل كـ access token والعكس.
+
+## Q86. Why is the invite endpoint of the Google flow rate limited and protected with a custom header, though it needs a signed cookie?
+
+**Answer:**
+Rate limit: the invite code is a secret that gates registration. The endpoint accepts guesses of it, just like `/auth/register`, so it must have the same brute-force protection; otherwise it would be the weakest door. Anyone can obtain a valid pending cookie for free by completing a Google login with their own Google account, so "needs a cookie" is not a barrier against guessing. Custom header: the cookie is attached by the browser automatically, so a malicious site could make the visitor's browser send a cross-site request that uses it (CSRF). `SameSite=Lax` already blocks cross-site POSTs, and requiring `X-Requested-With` adds a second layer: a browser cannot add a custom header to a cross-site request without a CORS preflight, which our allowlist refuses. Both are cheap and each covers a failure of the other (an older browser without SameSite support, a misconfigured CORS rule).
+
+**ملاحظة:** الكود سر بيحمي التسجيل، فأي endpoint بيقبل تخمينه لازم يتحمي بـ rate limit. والـ header المخصص طبقة تانية ضد CSRF جنب SameSite.
+
+## Q87. What can go wrong when two requests finish the same sign-up at the same moment, and how is it handled?
+
+**Answer:**
+A double click, a retry or an attacker with a copied cookie can send the same "complete the sign-up" request twice at once. Both would pass the early checks ("no user with this sub", "invite has a use left") and both would try to insert the user. The database is the referee: a unique index on `google_sub` and the unique index on `lower(email)` let exactly one insert succeed; the other fails with a `DataIntegrityViolationException`, which rolls back *its* transaction, so its invite use (taken by an atomic `UPDATE ... used_count + 1`) is given back automatically. The service catches it and answers the same "start again" error as an expired cookie; the next Google login then just signs the person in. The test fires six parallel requests with one cookie and asserts exactly one user, one invite use consumed, one 200 and five 401. General rule: never rely on "check then insert" for uniqueness; put the invariant in a constraint and handle the violation.
+
+**ملاحظة:** الـ checks في الكود ممكن تعدّي مرتين مع بعض، فالضامن الحقيقي هو الـ unique index في الداتابيز. اللي يخسر الـ transaction بتاعته تتلغي والـ invite بيرجع.
+

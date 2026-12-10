@@ -26,7 +26,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 @Configuration
 class JwtConfig {
 
-    private static SecretKey signingKey(AppProperties properties) {
+    static SecretKey signingKey(AppProperties properties) {
         byte[] secret = properties.jwt().secret().getBytes(StandardCharsets.UTF_8);
         return new SecretKeySpec(secret, "HmacSHA256");
     }

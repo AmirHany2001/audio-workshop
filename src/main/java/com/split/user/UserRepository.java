@@ -67,6 +67,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
             nativeQuery = true)
     int updatePreferredLanguage(@Param("id") Long id, @Param("language") String language);
 
+    /**
+     * Attaches a Google identity to an existing account, only if it has none yet (atomic: of two simultaneous links,
+     * one wins). A unique index on google_sub stops the same Google account from being attached to two users.
+     */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE users SET google_sub = :sub, updated_at = now() WHERE id = :id AND google_sub IS NULL",
+            nativeQuery = true)
+    int linkGoogle(@Param("id") Long id, @Param("sub") String googleSub);
+
     /** Marks the address as confirmed. Idempotent: an already verified account keeps its first timestamp. */
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)

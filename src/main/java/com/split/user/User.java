@@ -111,6 +111,11 @@ public class User {
         this.status = status;
     }
 
+    /** For accounts created with a verified identity (Google): the address is proven from the start. */
+    public void setEmailVerifiedAt(Instant emailVerifiedAt) {
+        this.emailVerifiedAt = emailVerifiedAt;
+    }
+
     public Instant getEmailVerifiedAt() {
         return emailVerifiedAt;
     }

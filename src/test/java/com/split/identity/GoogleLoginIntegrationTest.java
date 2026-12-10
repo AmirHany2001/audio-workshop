@@ -55,6 +55,7 @@ class GoogleLoginIntegrationTest {
     void clean() {
         jdbc.sql("DELETE FROM user_consents").update();
         jdbc.sql("DELETE FROM users").update();
+        setMode("INVITE_ONLY");
     }
 
     private void googleUser(String email, String sub, String status) {
@@ -62,10 +63,18 @@ class GoogleLoginIntegrationTest {
                 .param("e", email).param("s", sub).param("st", status).update();
     }
 
+    private void setMode(String mode) {
+        jdbc.sql("UPDATE app_settings SET value = :v WHERE key = 'registration_mode'").param("v", mode).update();
+    }
+
     private static OAuth2AuthenticationToken googleLogin(String sub, String email) {
+        return googleLogin(sub, email, true);
+    }
+
+    private static OAuth2AuthenticationToken googleLogin(String sub, String email, boolean emailVerified) {
         Instant now = Instant.now();
         OidcIdToken idToken = new OidcIdToken("id-token-value", now, now.plusSeconds(3600),
-                Map.of("sub", sub, "email", email, "email_verified", true));
+                Map.of("sub", sub, "email", email, "email_verified", emailVerified));
         var authorities = List.of(new SimpleGrantedAuthority("OIDC_USER"));
         OidcUser principal = new DefaultOidcUser(authorities, idToken);
         return new OAuth2AuthenticationToken(principal, authorities, "google");
@@ -143,26 +152,104 @@ class GoogleLoginIntegrationTest {
     }
 
     @Test
-    void unknownGoogleAccountCreatesNothingAndGetsNoSession() throws Exception {
+    void unknownGoogleAccountCreatesNothingYetAndAsksForAnInviteCode() throws Exception {
+        setMode("INVITE_ONLY");
+
         MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
                 googleLogin("sub-unknown", "new@example.com"));
 
-        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?error=GOOGLE_ACCOUNT_NOT_FOUND");
-        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).isNull();
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?status=invite_required");
+        String pending = response.getHeader(HttpHeaders.SET_COOKIE);
+        assertThat(pending).startsWith("aw_gsignup=").contains("HttpOnly").contains("Path=/api/v1/auth/google");
+        assertThat(pending).doesNotContain("new@example.com");   // signed, not readable as plain text in the URL or header name
         assertThat(jdbc.sql("SELECT count(*) FROM users").query(Integer.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT count(*) FROM refresh_tokens").query(Integer.class).single()).isZero();
     }
 
     @Test
-    void sameEmailWithoutTheGoogleSubIsNotEnoughToSignIn() throws Exception {
-        // A password account. Matching by e-mail alone would let anyone with that address at Google into it.
+    void openModeAsksOnlyForTheTerms() throws Exception {
+        setMode("OPEN");
+
+        MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
+                googleLogin("sub-open", "open@example.com"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?status=terms_required");
+    }
+
+    @Test
+    void closedModeRefusesANewGoogleUser() throws Exception {
+        setMode("CLOSED");
+
+        MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
+                googleLogin("sub-closed", "closed@example.com"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?error=REGISTRATION_CLOSED");
+        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).isNull();
+    }
+
+    @Test
+    void googleEmailThatGoogleDoesNotVouchForIsRefusedEvenForAKnownSub() throws Exception {
+        googleUser("v@example.com", "sub-v", "ACTIVE");
+
+        MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
+                googleLogin("sub-v", "v@example.com", false));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?error=GOOGLE_EMAIL_UNVERIFIED");
+        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).isNull();
+    }
+
+    @Test
+    void verifiedAccountWithTheSameEmailGetsGoogleAttachedAndKeepsItsPassword() throws Exception {
         jdbc.sql("INSERT INTO users (email, password_hash, email_verified_at) VALUES ('mail@example.com', 'x', now())")
                 .update();
 
         MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
-                googleLogin("sub-other", "mail@example.com"));
+                googleLogin("sub-link", "Mail@Example.com"));   // different letter case on purpose
 
-        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?error=GOOGLE_ACCOUNT_NOT_FOUND");
-        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).isNull();
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?status=ok");
+        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).startsWith("aw_refresh=");
+        var row = jdbc.sql("SELECT google_sub, password_hash FROM users").query().singleRow();
+        assertThat(row.get("google_sub")).isEqualTo("sub-link");
+        assertThat(row.get("password_hash")).isEqualTo("x");
+        assertThat(jdbc.sql("SELECT count(*) FROM users").query(Integer.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void unverifiedAccountWithTheSameEmailIsNeverLinked() throws Exception {
+        setMode("INVITE_ONLY");
+        // What an attacker leaves behind: a password account for somebody else's address that nobody confirmed.
+        jdbc.sql("INSERT INTO users (email, password_hash) VALUES ('victim@example.com', 'attacker-password-hash')")
+                .update();
+
+        MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
+                googleLogin("sub-victim", "victim@example.com"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?status=invite_required");
+        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).startsWith("aw_gsignup=");
+        assertThat(jdbc.sql("SELECT google_sub FROM users").query(String.class).optional()).isEmpty();
+    }
+
+    @Test
+    void accountThatAlreadyHasAnotherGoogleAccountIsNotTakenOver() throws Exception {
+        googleUser("shared@example.com", "sub-first", "ACTIVE");
+
+        MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
+                googleLogin("sub-second", "shared@example.com"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?error=GOOGLE_LINK_CONFLICT");
+        assertThat(jdbc.sql("SELECT google_sub FROM users").query(String.class).single()).isEqualTo("sub-first");
+    }
+
+    @Test
+    void suspendedAccountIsNotLinked() throws Exception {
+        jdbc.sql("INSERT INTO users (email, password_hash, status, email_verified_at) "
+                + "VALUES ('susp@example.com', 'x', 'SUSPENDED', now())").update();
+
+        MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
+                googleLogin("sub-s", "susp@example.com"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?error=ACCOUNT_SUSPENDED");
+        assertThat(jdbc.sql("SELECT google_sub FROM users").query(String.class).optional()).isEmpty();
     }
 
     @Test

@@ -20,6 +20,7 @@ whenever a task makes a shortcut ("accepted for the private phase"), add it to `
 |---|---|
 | [checklist.md](checklist.md) | The work to do, grouped by area, each item with why it matters and when it is needed |
 | [hosting-and-costs.md](hosting-and-costs.md) | What the free tiers limit, what to buy first, and the upgrade path (prices must be checked again) |
+| [manual-test-plan.md](manual-test-plan.md) | The short path for the author and Claude to test the finished app together before any friend gets a link: preparation, measurements, scenarios, last checks |
 | [known-limitations.md](known-limitations.md) | Shortcuts and measured weaknesses of the current code, with the place in the code or docs |
 
 ## Hard stop (ADR-015)
