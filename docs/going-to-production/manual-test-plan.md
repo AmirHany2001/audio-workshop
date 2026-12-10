@@ -23,7 +23,11 @@ the real database) or **Claude** (code, config in the repository, checking).
 7. [ ] **author** Create the first admin on Neon (there is no seed in production). Claude writes the exact commands;
    the author runs them: set `registration_mode` to `OPEN`, register the owner account, run
    `UPDATE users SET role = 'ADMIN', email_verified_at = now() WHERE email = '...'`, set `INVITE_ONLY` back.
-8. [ ] **Claude** Confirm the latest `main` is deployed (Render shows Live on the newest commit) and `/actuator/health` is UP.
+8. [ ] **author** Render storage variables (do NOT set them earlier): `STORAGE_TYPE=s3`, `STORAGE_ENDPOINT`
+   (`https://<account-id>.r2.cloudflarestorage.com`), `STORAGE_REGION=auto`, `STORAGE_BUCKET=spilt`,
+   `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`. The author types the values himself. The Cloudflare account must still
+   have the R2 subscription active (payment method on file). Then do section C0.
+9. [ ] **Claude** Confirm the latest `main` is deployed (Render shows Live on the newest commit) and `/actuator/health` is UP.
 
 ## B. Measurements (write the numbers in `hosting-and-costs.md`)
 
@@ -32,6 +36,10 @@ the real database) or **Claude** (code, config in the repository, checking).
 - [ ] The refresh cookie in Firefox and Safari (today only Chromium was tested).
 - [ ] The Google state cookie (`JSESSIONID`, path `/api/v1/auth/oauth2`) survives the start and the return through the
   Vercel rewrite (ADR-003 check 5). This is the most likely place for the first real failure.
+
+## C0. Storage (after S1-11)
+- [ ] With R2 configured on Render: upload, download, delete one real file and check the object appears and disappears in the R2 dashboard.
+- [ ] Restart the Render service and confirm the file is still there (this is what the local adapter could not do).
 
 ## C. Manual scenarios (do each one in the browser, with a real mailbox)
 

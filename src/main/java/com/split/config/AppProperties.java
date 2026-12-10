@@ -17,7 +17,45 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(@Min(1) int maxClips, @Valid Legal legal, @Valid Security security, @Valid Jwt jwt,
         @Valid Refresh refresh, @Valid Cors cors, @Valid Lockout lockout, @Valid RateLimit rateLimit,
-        @Valid Mail mail, @Valid Google google) {
+        @Valid Mail mail, @Valid Google google, @Valid Storage storage) {
+
+    public enum StorageType {
+        /** Files in a folder on this machine. Tests and local runs. On Render the folder is wiped on restart. */
+        LOCAL,
+        /** Any S3-compatible store: MinIO in development, Cloudflare R2 in production. */
+        S3
+    }
+
+    /**
+     * Where audio files live. Keys are made by the server, never by a user. The S3 secret is masked in toString.
+     * localRoot is used by LOCAL; the s3 fields by S3 (endpoint may be empty for AWS itself).
+     */
+    public record Storage(
+            @NotNull StorageType type,
+            @NotBlank String localRoot,
+            String endpoint,
+            String region,
+            String bucket,
+            String accessKey,
+            String secretKey,
+            boolean pathStyle) {
+
+        @AssertTrue(message = "app.storage: bucket, region, access-key and secret-key are required when type is S3")
+        public boolean isS3Complete() {
+            return type != StorageType.S3
+                    || (notBlank(bucket) && notBlank(region) && notBlank(accessKey) && notBlank(secretKey));
+        }
+
+        private static boolean notBlank(String value) {
+            return value != null && !value.isBlank();
+        }
+
+        @Override
+        public String toString() {
+            return "Storage[type=" + type + ", localRoot=" + localRoot + ", endpoint=" + endpoint + ", region="
+                    + region + ", bucket=" + bucket + ", accessKey=***, secretKey=***, pathStyle=" + pathStyle + "]";
+        }
+    }
 
     /**
      * Sign in with Google. With no clientId the whole feature is off (no OAuth chain, no endpoints), so the app starts

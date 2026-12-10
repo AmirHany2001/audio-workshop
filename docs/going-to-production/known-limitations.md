@@ -56,6 +56,13 @@ How the groups of fixes are meant to be done:
 | L26 | The OAuth state lives in an HttpSession in memory (Tomcat). A second instance, or a restart in the middle of a login, breaks that login attempt (`GoogleOAuthConfig`). | One instance; a login takes seconds. | A second API instance | **Open (when scaling).** Keep the authorization request in a signed cookie (custom `AuthorizationRequestRepository`), which removes the session and needs no new infrastructure. |
 | L27 | Linking Google to a verified account sends the owner no notice, and there is no way to unlink Google or to see which sign-in methods an account has (`GoogleLoginSuccessHandler` rule 3). | Small trial group. | Real users | **Open (plan).** Mail on linking, plus an account page with "unlink Google" (refused if it would leave no way to sign in). |
 
+## Storage
+
+| # | Limitation | Why accepted | Matters when | Status and how to close it |
+|---|---|---|---|---|
+| L29 | Production runs the local-disk storage adapter (Render wipes the disk on every restart, deploy and sleep) until the `STORAGE_*` variables are set in Render. The S3 adapter now passes the full contract on MinIO and on the real R2 bucket (2026-12-10). | No clips exist yet. | The first real upload | **Open, author (one step).** Set the `STORAGE_*` variables in Render (checklist section 4). Also: R2 bills overage automatically (add a budget alert) and needs a payment method on the Cloudflare account. |
+| L30 | Files and database rows are written separately; a crash between the two leaves an object with no row or the reverse. | A sweep is planned with the clips tasks. | Many uploads, or a quota based on objects | **Open (plan).** Orphan sweep (checklist section 4). |
+
 ## Process
 
 | # | Limitation | Why accepted | Matters when | Status and how to close it |

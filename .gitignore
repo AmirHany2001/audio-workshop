@@ -34,3 +34,6 @@ build/
 
 ### Secrets ###
 .env
+
+# local storage adapter folder (see app.storage.local-root)
+data/

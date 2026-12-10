@@ -853,3 +853,38 @@ A double click, a retry or an attacker with a copied cookie can send the same "c
 
 **ملاحظة:** الـ checks في الكود ممكن تعدّي مرتين مع بعض، فالضامن الحقيقي هو الـ unique index في الداتابيز. اللي يخسر الـ transaction بتاعته تتلغي والـ invite بيرجع.
 
+
+## Q88. Why put file storage behind an interface (port and adapter), and what does a contract test add?
+
+**Answer:**
+The application needs "put these bytes under a key, read them back, delete them". Where the bytes live (a folder, MinIO, Cloudflare R2, AWS S3) is a deployment detail that changes: free tiers end, providers change prices. If business code called the AWS SDK directly, every change would touch many files and every test would need a network. With a `StorageService` interface, the business code depends on the idea, and each store is an adapter chosen by configuration (`@ConditionalOnProperty`), so only one bean exists. Tests use the folder adapter and run in milliseconds. The risk of two implementations is that they drift ("works locally, fails in production"). A contract test removes that: one abstract test class states the rules (missing key means not found, deleting twice is fine, ranges are cut at the end, unsafe keys are refused), and each adapter has a tiny subclass that only builds it. Every adapter must pass the same tests, including the real MinIO in a container, and the real R2 when the author supplies credentials.
+
+**ملاحظة:** الواجهة بتخلي الكود ما يعرفش الملفات فين. واختبار العقد (contract test) بيضمن إن المحلي وMinIO وR2 بيتصرفوا زي بعض بالظبط.
+
+## Q89. How do you prevent path traversal when a key becomes a file path?
+
+**Answer:**
+Path traversal is when input like `../../etc/passwd` makes code read or write outside the intended folder. Defences, in layers: (1) keys are made by the server (`src/<uuid>`), a user never chooses one, so the database stores keys, not names; (2) one shared rule validates every key before any use: only letters, digits, `.`, `_`, `-` in segments separated by single `/`, no `..`, no leading dot or slash, no backslash, bounded length, and the same rule runs in the S3 adapter so both behave the same; (3) the local adapter resolves the path, normalizes it and checks it still starts with the root (defence in depth, in case rule 2 has a gap); (4) tests cover many hostile keys against every operation, and prove an outside file is untouched. An unsafe key is an `IllegalArgumentException`, because it is a bug or an attack, not an expected storage failure. A common mistake is checking with `contains("..")` only; encoded forms, absolute paths and platform separators are why an allowlist of characters plus a final containment check is better.
+
+**ملاحظة:** الحماية على طبقات: المفتاح بيعمله السيرفر، وقاعدة allowlist، وبعدين نتأكد إن المسار النهائي جوّه الفولدر الأساسي.
+
+## Q90. Why upload from a file or stream, not a `byte[]`, and what does the S3 checksum setting do?
+
+**Answer:**
+A 100 MB upload held as `byte[]` takes 100 MB of heap per request; on a small free host a few simultaneous uploads cause `OutOfMemoryError`. The SDK's `RequestBody.fromFile` streams from disk and knows the length, so memory stays small, and reads (`getObject`) return a stream the caller copies to the HTTP response. Rules that follow: close every stream, never buffer, and use the synchronous client for simple blocking code. About checksums: newer AWS SDK v2 versions compute an additional checksum for every request and validate it on every response by default. Real AWS accepts that, but some S3-compatible services (older MinIO, some R2 operations) reject the extra headers or the trailing-checksum encoding. Setting `requestChecksumCalculation` and `responseChecksumValidation` to `WHEN_REQUIRED` sends them only where the S3 API demands. This is why the adapter is tested against the real stores and not only against mocks: the failure only appears with the real server.
+
+**ملاحظة:** الرفع من ملف بيحافظ على الذاكرة. وإعداد الـ checksum بيمنع مشاكل مع MinIO وR2 اللي مش بيدعموا الإعداد الافتراضي الجديد للـ SDK.
+
+## Q91. Path-style or virtual-hosted-style S3 URLs, and when does each matter?
+
+**Answer:**
+Virtual-hosted style puts the bucket in the host name (`https://my-bucket.s3.amazonaws.com/key`); path-style puts it in the path (`http://localhost:9000/my-bucket/key`). AWS prefers the first, but it needs DNS to resolve `my-bucket.<host>` to the server, which fails for `localhost`, plain IP addresses and Docker service names. MinIO in development therefore needs path-style (`forcePathStyle(true)`), and an endpoint override to point the SDK at it instead of AWS. R2 accepts both; the region is the fixed word `auto`. Making these settings configuration (`app.storage.path-style`, `endpoint`, `region`) means the same code runs against MinIO in development and R2 in production.
+
+**ملاحظة:** MinIO على localhost مش بيقدر يحلّ اسم bucket.localhost، فبنستخدم path-style. وده إعداد، مش كود مختلف.
+
+## Q92. A file is written to storage but the database transaction then fails (or the reverse). What happens, and how do you design for it?
+
+**Answer:**
+There is no transaction spanning a database and an object store, so each step can fail alone. Writing the object first and the row second can leave an orphan object (no row points to it); writing the row first can leave a row that points to nothing. Strategies: order the steps so the failure that remains is harmless and easy to find (reserve the row first, write the object, then mark the row complete; or write the object under a server-made unique key and record it afterwards), clean up in a `finally` or compensating step when the failure is seen, and run a periodic sweep that deletes objects without rows and fails rows without objects, older than a safe age (for example 24 hours, so an upload in progress is never deleted). Deletes are idempotent (deleting a missing key succeeds) so a retry is always safe. We record this as a known limitation until the sweep exists, because it needs the clips tables (next tasks).
+
+**ملاحظة:** مفيش transaction واحدة بتشمل الداتابيز والتخزين. بنرتّب الخطوات، ونمسح عند الفشل، وفي sweep دوري يمسح اليتيم. لحد ما نبنيه متسجل كقيد معروف (L30).

@@ -53,5 +53,8 @@ Multipart keeps Phase 1 simple and teachable. Bandwidth and memory use on the fr
 - Render Free web service: spins down after 15 minutes idle, ephemeral filesystem (lost on restart, redeploy and spin-down), no persistent disk, 750 instance hours a month; RAM figure conflicts between sources (512 MB or 256 MB); one third-party source says outbound SMTP ports are blocked. Source: https://render.com/docs/free
 - Hugging Face Spaces CPU Basic: 2 vCPU, 16 GB RAM, about 50 GB non-persistent disk; whether free accounts may create Docker Spaces is unclear and must be checked on the live site. Source: https://huggingface.co/docs/hub/en/spaces-overview
 
+## Update 2026-12-10: Chainguard MinIO verified
+S1-11: the S3 adapter passes its full contract test (put, get, range, delete, 20 MB file) against `cgr.dev/chainguard/minio:latest`, with checksum calculation set to "when required". R2 itself was verified the same day: `S3StorageServiceR2Test` passed all 26 contract tests against a real bucket (checksum "when required", region `auto`, path-style on). R2 needs an R2 subscription on the Cloudflare account (free within 10 GB, 1M Class A and 10M Class B operations a month; overage is billed, not blocked).
+
 ## Update 2026-12-01: MinIO image for local development
 The official `minio/minio` images were withdrawn from Docker Hub and quay.io (Oct 2025), and the pull failed in S0-2. Docker Compose now uses Chainguard's maintained build `cgr.dev/chainguard/minio:latest` (no shell, so no healthcheck). It is for local development only; production stays on Cloudflare R2. VERIFY the image still works on S3 operations when the storage task starts (S1-12 onward). Alternatives if it breaks: SeaweedFS or Garage.
