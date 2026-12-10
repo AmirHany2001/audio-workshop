@@ -21,7 +21,7 @@ class RegistrationController {
 
     /** The Locale was chosen by ApiLocaleResolver (ar or en); it becomes the user's saved language. */
     @PostMapping("/register")
-    @ResponseStatus(HttpStatus.CREATED)
+    @ResponseStatus(HttpStatus.ACCEPTED)
     RegisterResponse register(@Valid @RequestBody RegisterRequest request, Locale locale) {
         String language = "ar".equals(locale.getLanguage()) ? "ar" : "en";
         return registration.register(request, language);

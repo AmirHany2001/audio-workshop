@@ -38,6 +38,14 @@ app:
   rate-limit:
     auth-per-minute: 10      # per client IP, separately for login and for register
     global-auth-per-minute: 120   # all IPs together: backstop against a forged X-Forwarded-For
+  mail:
+    provider: ${MAIL_PROVIDER:none}              # none | smtp | resend. none: mails wait in the outbox, nothing is lost
+    from: ${MAIL_FROM:no-reply@localhost}        # must be an address on a domain verified at the provider
+    frontend-base-url: ${APP_FRONTEND_BASE_URL:https://audio-workshop-frontend.vercel.app}   # links in e-mails
+    resend-api-key: ${RESEND_API_KEY:}           # required when provider is resend
+    resend-base-url: https://api.resend.com
+    cooldown-seconds: 60                         # same mail type to the same account at most once a minute
+    auto-dispatch: true                          # send right after commit and from a 30 s poller
   cors:
     allowed-origins:
       - https://audio-workshop-frontend.vercel.app
@@ -46,6 +54,9 @@ app:
 
 # Expose only /actuator/health. Other endpoints leak secrets or control the app.
 management:
+  health:
+    mail:
+      enabled: false   # a mail outage must not mark the app DOWN: mails wait in the outbox
   endpoints:
     web:
       exposure:

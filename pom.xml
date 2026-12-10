@@ -61,6 +61,11 @@
 			<artifactId>spring-security-oauth2-jose</artifactId>
 		</dependency>
 		<dependency>
+			<!-- JavaMailSender: used only by the development adapter that talks SMTP to Mailpit -->
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+		<dependency>
 			<!-- Bounded in-memory caches: rate limit buckets and failed-login counters for unknown emails -->
 			<groupId>com.github.ben-manes.caffeine</groupId>
 			<artifactId>caffeine</artifactId>

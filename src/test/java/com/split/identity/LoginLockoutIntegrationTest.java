@@ -47,7 +47,7 @@ class LoginLockoutIntegrationTest {
     void cleanDatabase() {
         jdbc.sql("DELETE FROM user_consents").update();
         jdbc.sql("DELETE FROM users").update();
-        jdbc.sql("INSERT INTO users (email, password_hash) VALUES (:e, :h)")
+        jdbc.sql("INSERT INTO users (email, password_hash, email_verified_at) VALUES (:e, :h, now())")
                 .param("e", EMAIL).param("h", passwordEncoder.encode(PASSWORD)).update();
     }
 

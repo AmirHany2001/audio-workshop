@@ -36,4 +36,11 @@ class InviteCodes {
                 .query(Long.class)
                 .optional();
     }
+
+    /** Gives back one use taken by consume() in the same transaction (the registration turned out not to be new). */
+    void giveBack(Long inviteId) {
+        jdbc.sql("UPDATE invite_codes SET used_count = used_count - 1 WHERE id = :id AND used_count > 0")
+                .param("id", inviteId)
+                .update();
+    }
 }

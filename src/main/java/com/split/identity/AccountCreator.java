@@ -8,7 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The database part of registration, in ONE transaction: use the invite, create the user, store the consents.
+ * The database part of registration, in ONE transaction: use the invite, create the user, store the consents and
+ * queue the verification mail (outbox).
  * If anything throws a RuntimeException, all of it is rolled back (the invite use is given back).
  * It is a separate bean from RegistrationService on purpose: a call between two methods of the same class
  * would skip the transaction proxy and the annotation would do nothing.
@@ -20,9 +21,11 @@ class AccountCreator {
     private final UserConsentRepository consents;
     private final InviteCodes invites;
     private final AppProperties properties;
+    private final AccountMailQueue mailQueue;
 
     AccountCreator(UserRepository users, UserConsentRepository consents, InviteCodes invites,
-            AppProperties properties) {
+            AppProperties properties, AccountMailQueue mailQueue) {
+        this.mailQueue = mailQueue;
         this.users = users;
         this.consents = consents;
         this.invites = invites;
@@ -30,7 +33,7 @@ class AccountCreator {
     }
 
     @Transactional
-    User create(String email, String passwordHash, String language, RegistrationMode mode, String inviteCode) {
+    void create(String email, String passwordHash, String language, RegistrationMode mode, String inviteCode) {
         // The invite comes first. Its answer must not depend on the email, otherwise a wrong invite plus a
         // known email would give a different error than a wrong invite plus a new email.
         Long inviteId = null;
@@ -40,9 +43,14 @@ class AccountCreator {
         }
 
         // Friendly early check. The unique index is the real guarantee (see RegistrationService).
-        // Throwing here rolls back the invite use above.
-        if (users.findByEmailIgnoreCase(email).isPresent()) {
-            throw new ApiException(AuthErrorCode.REGISTRATION_REJECTED);
+        // The answer to the caller is the same as for a new account; the owner is told by e-mail instead.
+        User existing = users.findByEmailIgnoreCase(email).orElse(null);
+        if (existing != null) {
+            if (inviteId != null) {
+                invites.giveBack(inviteId);   // an existing address does not use up an invite
+            }
+            mailQueue.enqueueUnlessRecent(existing.getId(), MailOutboxType.ACCOUNT_EXISTS_NOTICE);
+            return;
         }
 
         User user = new User(email, passwordHash, null);
@@ -52,6 +60,7 @@ class AccountCreator {
 
         consents.save(new UserConsent(user.getId(), ConsentDocument.TERMS, properties.legal().termsVersion()));
         consents.save(new UserConsent(user.getId(), ConsentDocument.PRIVACY, properties.legal().privacyVersion()));
-        return user;
+        // Same transaction as the user: either both exist or neither does. A crash cannot leave a user without the mail.
+        mailQueue.enqueue(user.getId(), MailOutboxType.VERIFY_EMAIL);
     }
 }

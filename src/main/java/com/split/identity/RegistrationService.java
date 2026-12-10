@@ -1,7 +1,6 @@
 package com.split.identity;
 
 import com.split.platform.ApiException;
-import com.split.user.User;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -41,13 +40,14 @@ public class RegistrationService {
         String passwordHash = passwordEncoder.encode(request.password());
 
         try {
-            User user = accountCreator.create(email, passwordHash, language, mode, inviteCode);
-            return new RegisterResponse(user.getId(), user.getEmail());
+            accountCreator.create(email, passwordHash, language, mode, inviteCode);
+            return RegisterResponse.verificationPending();
         } catch (DataIntegrityViolationException e) {
             // Two requests with the same email passed the early check together; the unique index stopped one.
             // The transaction is already rolled back here, so the invite use was given back too.
+            // The other request owns the account and queued its mail, so this one answers like a normal success.
             if (e.getMessage() != null && e.getMessage().contains(EMAIL_UNIQUE_INDEX)) {
-                throw new ApiException(AuthErrorCode.REGISTRATION_REJECTED);
+                return RegisterResponse.verificationPending();
             }
             throw e;
         }

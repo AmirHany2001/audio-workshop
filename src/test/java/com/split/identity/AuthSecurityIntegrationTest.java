@@ -63,7 +63,7 @@ class AuthSecurityIntegrationTest {
     }
 
     private void createUser(String email, String password) {
-        jdbc.sql("INSERT INTO users (email, password_hash) VALUES (:e, :h)")
+        jdbc.sql("INSERT INTO users (email, password_hash, email_verified_at) VALUES (:e, :h, now())")
                 .param("e", email).param("h", passwordEncoder.encode(password)).update();
     }
 
@@ -117,7 +117,7 @@ class AuthSecurityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(EMAIL))
                 .andExpect(jsonPath("$.role").value("USER"))
-                .andExpect(jsonPath("$.emailVerified").value(false))
+                .andExpect(jsonPath("$.emailVerified").value(true))
                 .andExpect(content().string(not(containsString("hash"))))
                 .andExpect(content().string(not(containsString("password"))));
     }
@@ -129,7 +129,7 @@ class AuthSecurityIntegrationTest {
 
     @Test
     void wrongPasswordUnknownEmailAndGoogleOnlyAccountGiveTheSameAnswer() throws Exception {
-        jdbc.sql("INSERT INTO users (email, google_sub) VALUES ('g@example.com', 'sub-1')").update();
+        jdbc.sql("INSERT INTO users (email, google_sub, email_verified_at) VALUES ('g@example.com', 'sub-1', now())").update();
 
         String wrongPassword = login(EMAIL, "not the password").andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS")).andReturn().getResponse()

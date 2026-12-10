@@ -32,12 +32,12 @@ Fill this table with real numbers, with a date.
 
 | Item | Provider chosen | Monthly cost | Date checked |
 |---|---|---|---|
-| Domain | | | |
+| Domain | not bought yet. Candidates (checked 2026-12-10, availability must be confirmed at the registrar): `splitmusic.app`, `splitune.app` (also `.dev`); `.com` is taken for every sensible name | about 8-9 USD first year, 12-15 USD renewal (`.app`/`.dev` at Cloudflare or Porkbun) | 2026-12-10 |
 | API host (always on) | | | |
 | Worker (if separate) | | | |
 | PostgreSQL | | | |
 | Object storage | | | |
-| Email | | | |
+| Email | Resend planned (free: 100/day, 3,000/month, needs a verified domain). Code is ready (S1-6); idle until configured. | 0 | 2026-12-10 |
 | Monitoring | | | |
 | Frontend (if Vercel Pro is needed) | | | |
 

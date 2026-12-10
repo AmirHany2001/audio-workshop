@@ -87,9 +87,8 @@ class RegistrationIntegrationTest {
         createInvite(CODE, 1);
 
         register("Alice@Example.com", CODE)
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.email").value("Alice@Example.com"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.status").value("VERIFICATION_PENDING"))
                 .andExpect(content().string(not(containsString("password"))))
                 .andExpect(content().string(not(containsString("hash"))));
 
@@ -99,6 +98,12 @@ class RegistrationIntegrationTest {
         assertThat(user.get("invite_code_id")).isNotNull();
         assertThat(user.get("preferred_language")).isEqualTo("en");
         assertThat(count("SELECT used_count FROM invite_codes")).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT email FROM users").query(String.class).single()).isEqualTo("Alice@Example.com");
+        // The verification mail is queued in the same transaction as the account. No token and no text are stored.
+        Map<String, Object> mail = jdbc.sql("SELECT * FROM mail_outbox").query().singleRow();
+        assertThat(mail.get("type")).isEqualTo("VERIFY_EMAIL");
+        assertThat(mail.get("status")).isEqualTo("PENDING");
+        assertThat(count("SELECT count(*) FROM email_tokens")).isZero();
 
         List<String> consents = jdbc.sql("SELECT document || ':' || version FROM user_consents ORDER BY document")
                 .query(String.class).list();
@@ -109,7 +114,7 @@ class RegistrationIntegrationTest {
     void languageOfTheRequestIsSavedOnTheUser() throws Exception {
         createInvite(CODE, 1);
 
-        registerBody(json("ar@example.com", PASSWORD, CODE, true), "ar").andExpect(status().isCreated());
+        registerBody(json("ar@example.com", PASSWORD, CODE, true), "ar").andExpect(status().isAccepted());
 
         String language = jdbc.sql("SELECT preferred_language FROM users").query(String.class).single();
         assertThat(language).isEqualTo("ar");
@@ -118,7 +123,7 @@ class RegistrationIntegrationTest {
     @Test
     void unknownAndUsedUpInvitesGiveTheSameAnswerAndCreateNoUser() throws Exception {
         createInvite(CODE, 1);
-        register("first@example.com", CODE).andExpect(status().isCreated());
+        register("first@example.com", CODE).andExpect(status().isAccepted());
 
         String usedUp = register("second@example.com", CODE)
                 .andExpect(status().isUnprocessableContent())
@@ -141,25 +146,38 @@ class RegistrationIntegrationTest {
     }
 
     @Test
-    void existingEmailIsRejectedWithAVagueMessageAndTheInviteIsNotConsumed() throws Exception {
+    void existingEmailGetsTheSameAnswerAsANewOneAndTheOwnerIsToldByMail() throws Exception {
         createInvite(CODE, 5);
-        register("dup@example.com", CODE).andExpect(status().isCreated());
+        String fresh = register("dup@example.com", CODE).andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
 
-        register("DUP@example.com", CODE)
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.code").value("REGISTRATION_REJECTED"))
-                .andExpect(jsonPath("$.message").value(not(containsString("exist"))))
-                .andExpect(jsonPath("$.message").value(not(containsString("already"))))
-                .andExpect(jsonPath("$.message").value(not(containsString("registered"))));
+        String repeated = register("DUP@example.com", CODE).andExpect(status().isAccepted())
+                .andReturn().getResponse().getContentAsString();
 
-        assertThat(count("SELECT used_count FROM invite_codes")).isEqualTo(1);
+        assertThat(strip(repeated)).isEqualTo(strip(fresh));   // nothing in the answer reveals the account
+        assertThat(count("SELECT used_count FROM invite_codes")).isEqualTo(1);   // the repeat did not use an invite
         assertThat(count("SELECT count(*) FROM users")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM mail_outbox WHERE type = 'ACCOUNT_EXISTS_NOTICE'")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM mail_outbox WHERE type = 'VERIFY_EMAIL'")).isEqualTo(1);
+    }
+
+    @Test
+    void repeatingRegistrationForAnExistingEmailDoesNotFloodTheOwner() throws Exception {
+        createInvite(CODE, 50);
+        register("victim@example.com", CODE).andExpect(status().isAccepted());
+
+        for (int i = 0; i < 5; i++) {
+            register("victim@example.com", CODE).andExpect(status().isAccepted());
+        }
+
+        // The cooldown (60 s) lets only the first notice through.
+        assertThat(count("SELECT count(*) FROM mail_outbox WHERE type = 'ACCOUNT_EXISTS_NOTICE'")).isEqualTo(1);
     }
 
     @Test
     void wrongInviteGivesTheSameErrorWhetherOrNotTheEmailExists() throws Exception {
         createInvite(CODE, 5);
-        register("known@example.com", CODE).andExpect(status().isCreated());
+        register("known@example.com", CODE).andExpect(status().isAccepted());
 
         register("known@example.com", "wrong-code").andExpect(jsonPath("$.code").value("INVITE_INVALID"));
         register("new@example.com", "wrong-code").andExpect(jsonPath("$.code").value("INVITE_INVALID"));
@@ -200,7 +218,7 @@ class RegistrationIntegrationTest {
     void openModeNeedsNoInvite() throws Exception {
         setMode("OPEN");
 
-        registerBody(json("open@example.com", PASSWORD, null, true), null).andExpect(status().isCreated());
+        registerBody(json("open@example.com", PASSWORD, null, true), null).andExpect(status().isAccepted());
 
         assertThat(jdbc.sql("SELECT invite_code_id FROM users").query(Long.class).optional()).isEmpty();
     }
@@ -225,7 +243,7 @@ class RegistrationIntegrationTest {
             for (Future<Integer> result : results) {
                 statuses.add(result.get());
             }
-            assertThat(statuses).filteredOn(s -> s == 201).hasSize(1);
+            assertThat(statuses).filteredOn(s -> s == 202).hasSize(1);
             assertThat(statuses).filteredOn(s -> s == 422).hasSize(attempts - 1);
         } finally {
             pool.shutdownNow();
@@ -253,7 +271,7 @@ class RegistrationIntegrationTest {
             for (Future<Integer> result : results) {
                 statuses.add(result.get());
             }
-            assertThat(statuses).containsExactlyInAnyOrder(201, 422);
+            assertThat(statuses).containsExactly(202, 202);
         } finally {
             pool.shutdownNow();
         }

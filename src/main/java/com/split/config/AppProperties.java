@@ -1,10 +1,12 @@
 package com.split.config;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -14,7 +16,46 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(@Min(1) int maxClips, @Valid Legal legal, @Valid Security security, @Valid Jwt jwt,
-        @Valid Refresh refresh, @Valid Cors cors, @Valid Lockout lockout, @Valid RateLimit rateLimit) {
+        @Valid Refresh refresh, @Valid Cors cors, @Valid Lockout lockout, @Valid RateLimit rateLimit,
+        @Valid Mail mail) {
+
+    public enum MailProvider {
+        /** Nothing is sent. Mails wait in the outbox until a provider is configured. */
+        NONE,
+        /** SMTP through JavaMailSender. Local development with Mailpit (many hosts block SMTP). */
+        SMTP,
+        /** Resend over HTTPS. Production. Needs an API key and a verified sender domain. */
+        RESEND
+    }
+
+    /**
+     * Outgoing mail. frontendBaseUrl is the ONLY source of the links inside e-mails (never a request header).
+     * cooldownSeconds is the minimum gap between two mails of the same type to the same account (against mail
+     * bombing). autoDispatch=false turns off the background sending (tests call the dispatcher themselves).
+     * The API key is masked in toString.
+     */
+    public record Mail(
+            @NotNull MailProvider provider,
+            @NotBlank String from,
+            @NotBlank String frontendBaseUrl,
+            String resendApiKey,
+            @NotBlank String resendBaseUrl,
+            @Min(0) int cooldownSeconds,
+            boolean autoDispatch) {
+
+        /** Starting with RESEND and no key must stop the startup, like a missing JWT secret does. */
+        @AssertTrue(message = "app.mail.resend-api-key is required when app.mail.provider is resend")
+        public boolean isProviderConfigured() {
+            return provider != MailProvider.RESEND || (resendApiKey != null && !resendApiKey.isBlank());
+        }
+
+        @Override
+        public String toString() {
+            return "Mail[provider=" + provider + ", from=" + from + ", frontendBaseUrl=" + frontendBaseUrl
+                    + ", resendApiKey=***, resendBaseUrl=" + resendBaseUrl + ", cooldownSeconds=" + cooldownSeconds
+                    + ", autoDispatch=" + autoDispatch + "]";
+        }
+    }
 
     /** Account lock after repeated wrong passwords: maxFailures in a row lock the account for lockMinutes. */
     public record Lockout(@Min(1) @Max(100) int maxFailures, @Min(1) @Max(1440) int lockMinutes) {

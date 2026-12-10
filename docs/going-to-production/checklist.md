@@ -29,8 +29,12 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Security headers on the frontend (HSTS, CSP, X-Content-Type-Options, frame-ancestors) and on the API.
 - [ ] **before real users** Dependency and image scanning in CI (Dependabot, Trivy). Keep Spring Boot and libraries patched.
 - [ ] **before real users** Rotate `JWT_SECRET` as a planned procedure. Today a rotation logs everyone out. Add a key id (`kid`) if smooth rotation is needed.
-- [ ] **before real users** Cleanup job for expired refresh tokens (`TokenCleanup`, in backend-design).
-- [ ] **before real users** Enforce email verification on login (S1-6), password reset (S1-7), and revoke all refresh tokens on password change.
+- [x] Cleanup job for expired refresh tokens, e-mail tokens and old outbox rows (`HousekeepingJob`, S1-6).
+- [x] Email verification is enforced on login (S1-6).
+- [ ] **before real users** Password reset (S1-7), and revoke all refresh tokens on password change.
+- [ ] **trial, needs the domain** Mail provider setup: buy the domain, create the Resend account, add its DNS records (SPF, DKIM), then set `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM` (an address on the verified domain) and `APP_FRONTEND_BASE_URL` in Render. Until then the dispatcher is idle and verification mails wait in `mail_outbox` (nobody can register and verify on production).
+- [ ] **before real users** Alert when `mail_outbox` has FAILED rows or rows PENDING for more than an hour. Today it is only a WARN log.
+- [ ] **before real users** Handle Resend bounce and complaint webhooks (stop mailing bad addresses).
 - [ ] **before real users** Check passwords against a breached-password list (Have I Been Pwned range API) and consider 2FA for admins.
 - [ ] **before real users** "Sign out everywhere" and a list of active sessions (the refresh token families already make this easy).
 - [ ] **before real users** Audit log for admin actions (invites, suspensions, role changes).

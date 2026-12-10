@@ -625,3 +625,80 @@ Behind a proxy (Render, Vercel) the TCP connection comes from the proxy, so the 
 If the key is attacker-controlled (an IP or an email), an attacker can create millions of different keys and fill the heap until the application crashes (out of memory), which is a denial of service created by the protection itself. We use a `Caffeine` cache with a maximum size and an expiry, so old or least-used entries are evicted automatically. The limits of an in-memory design: the state is lost on restart, and it is not shared between several instances, so it is right for one instance only. If we scaled out, the state would move to a shared store (the database or Redis). Also, to avoid storing personal data, the email key is stored as a hash.
 
 **ملاحظة:** أي خريطة في الذاكرة مفتاحها بيجي من المستخدم لازم يكون لها حد أقصى وانتهاء صلاحية، وإلا المهاجم يملّيها.
+
+---
+
+# Email, outbox and verification
+
+## Q59. Why should you not send an email inside the database transaction that creates the user?
+
+**Answer:**
+This is the dual-write problem: one action must change two systems (the database and the mail provider), and no transaction can cover both. If we send inside the transaction, two things can go wrong. (1) The mail is sent, then the transaction rolls back (a constraint fails later), so the user holds a link for an account that does not exist. (2) The transaction commits but the mail call fails or times out, and if we let that exception propagate, the whole registration is rolled back because of a mail problem. A network call also keeps a database connection busy for seconds, and with a small pool (we use 5) a slow mail server can block the whole application. Moving the send after the commit fixes (1) and the blocking, but a crash between the commit and the send still loses the mail. That last gap is what the outbox closes.
+
+**ملاحظة:** مفيش transaction تغطي الـ database وخدمة الإيميل مع بعض. لو بعتنا جوه الـ transaction ممكن الإيميل يروح والتسجيل يتلغي، أو الإيميل يتأخر ويمسك connection من الـ pool.
+
+## Q60. What is the transactional outbox pattern, and what delivery guarantee does it give?
+
+**Answer:**
+Instead of calling the mail provider directly, the business transaction inserts a row into an `outbox` table in the same transaction that creates the user. Both are saved together or neither is (atomic). A separate dispatcher reads pending rows, sends them, and marks them as sent. So a message cannot be lost by a crash: if we crash after the commit, the row is still there and the dispatcher sends it later. The guarantee is at-least-once: if the mail is sent but the process dies before the row is marked as sent, the dispatcher sends it again, so a duplicate is possible. Exactly-once delivery across two systems is not achievable in general, so the receiver or the message must tolerate duplicates (a second verification mail is harmless). For messages where a duplicate is harmful, add an idempotency key that the provider or the consumer checks. Trade-off: more code (table, dispatcher, retries, cleanup) and a small delay compared with sending directly.
+
+**ملاحظة:** نكتب الرسالة في جدول جوه نفس الـ transaction، وعامل تاني يبعتها. مش هتضيع، بس ممكن تتبعت مرتين. ده اسمه at-least-once.
+
+## Q61. What does `SELECT ... FOR UPDATE SKIP LOCKED` do, and why do we not hold the lock while calling the mail API?
+
+**Answer:**
+`FOR UPDATE` locks the selected rows until the transaction ends, and another transaction that wants the same rows normally waits. `SKIP LOCKED` makes it skip rows that are already locked instead of waiting, so several workers can take different rows from the same table at the same time without blocking or taking the same row twice. This turns a table into a safe work queue. If a worker held the lock (and a connection) during the HTTP call to the provider, a slow provider would pin connections and the pool would run dry. So the dispatcher uses a lease: a short transaction claims a row (increments `attempts` and pushes `next_attempt_at` a few minutes ahead) and commits; the send happens outside any transaction; a second short transaction marks the row sent, or schedules a retry with a back-off. If the process dies during the send, the lease expires and the row is picked up again (at-least-once again).
+
+**ملاحظة:** SKIP LOCKED بيخلّي كل عامل ياخد صفوف مختلفة من غير ما يستنى. وما بنمسكش القفل أثناء الإرسال، بنحجز الصف بوقت (lease) ونرجع نكمّل بعد الإرسال.
+
+## Q62. What are the pitfalls of `@TransactionalEventListener(AFTER_COMMIT)` and `@Async`?
+
+**Answer:**
+An `AFTER_COMMIT` listener runs after the transaction has ended, so any database write inside it is not part of that transaction and needs its own (`REQUIRES_NEW`), otherwise the write may silently not be saved. If the listener throws, the caller does not see it, because the business transaction is already committed. `@Async` runs the method on another thread: it only works if `@EnableAsync` is present (otherwise it silently runs synchronously), it does not work on a call from the same class (the proxy is bypassed, like `@Transactional`), exceptions do not reach the caller and must be caught and logged inside, and it needs a bounded thread pool (size and queue) so a burst cannot create unlimited threads. The security context and the MDC (request id) are thread-local and are not copied to the new thread unless you do it. In our design the event and `@Async` are only a fast path that asks the dispatcher to run now; the outbox row is the source of truth.
+
+**ملاحظة:** بعد الـ commit مفيش transaction، فأي كتابة محتاجة واحدة جديدة. والـ @Async بيشتغل بس لو مفعّل، ومش بيشتغل من نفس الكلاس، والأخطاء بتضيع لو مالتقطتهاش.
+
+## Q63. Why is email verification a `POST` from a frontend page and not a `GET` link, and why must consuming the token be one atomic statement?
+
+**Answer:**
+Mail security scanners and link-preview tools open every link in an email automatically. If a `GET` link consumed the token, the scanner would burn the single-use token before the person clicks. A `GET` should also never change state. So the link opens a frontend page, and the page sends a `POST` with the token. Consuming it is one statement, `UPDATE email_tokens SET used_at = now() WHERE token_hash = ? AND used_at IS NULL AND expires_at > now()`, and we check that exactly one row changed. A separate read and write would let two simultaneous requests both see an unused token and both succeed. The database locks the row, so only one `UPDATE` matches. Like refresh tokens, only the SHA-256 hash of the token is stored.
+
+**ملاحظة:** برامج فحص الإيميل بتفتح كل رابط، فلو التفعيل GET كانت هتحرق التوكن. الـ UPDATE الواحد بيضمن إن طلب واحد بس ينجح.
+
+## Q64. What is a Host header injection (reset link poisoning), and how do you prevent it?
+
+**Answer:**
+If the server builds the link in an email from the `Host` (or `X-Forwarded-Host`) header of the request, an attacker can request a password reset for a victim while sending `Host: evil.example`. The victim receives a genuine email from our service with a genuine token, but the link points to the attacker's site, which reads the token from the URL and uses it on the real site. Prevention: build links only from a fixed configuration value (`app.frontend-base-url`), never from request headers, and keep the token in a path or fragment that the frontend page reads and sends by `POST`.
+
+**ملاحظة:** الرابط في الإيميل لازم يتبني من إعداد ثابت، مش من الـ Host header، وإلا المهاجم يخلّي الرابط يروح لموقعه.
+
+## Q65. How can registration avoid revealing whether an email is registered, and what new risk does this create?
+
+**Answer:**
+Return the same response (202 "check your email") for a new and for an existing email, in about the same time, and put the difference inside the email: a new address receives the verification link, an existing address receives a notice that someone tried to register, with a hint to sign in or reset the password. An observer of the HTTP response learns nothing. The new risk is mail bombing: an attacker can submit a victim's address repeatedly, so the victim receives many emails from us, and our sending quota and sender reputation suffer. Mitigations: a per-address-and-endpoint rate limit, a per-email throttle (for example one mail per minute for the same address and type), and a daily cap per recipient.
+
+**ملاحظة:** الرد واحد للإيميل الجديد والمكرر، والفرق في الإيميل نفسه. الخطر الجديد إن حد يغرق ضحية بإيميلات، فبنحط حد لكل إيميل.
+
+## Q66. Why use an email provider's HTTP API instead of SMTP, and why do SPF, DKIM and DMARC need a domain you own?
+
+**Answer:**
+Many cloud hosts block outbound SMTP ports (25, 465, 587) to stop spam; Render's free services do. An HTTP API uses HTTPS on port 443, which is open, and it gives clearer errors and status codes than SMTP. For delivery, receiving servers check that the sender is allowed to use the domain in the From address: SPF lists the servers allowed to send for the domain, DKIM adds a cryptographic signature that the domain publishes a key for, and DMARC tells receivers what to do when both fail. These checks are DNS records on the domain, so you can only set them for a domain you control. You cannot authenticate `gmail.com`, so a provider cannot sign mail for a Gmail From address with a valid alignment, and such mail is rejected or goes to spam. That is why a real sender domain is part of going to production.
+
+**ملاحظة:** Render بيقفل بورتات الـ SMTP فبنستخدم HTTP API. والـ SPF/DKIM/DMARC سجلات DNS لازم تكون على دومين إنت بتملكه، عشان كده مينفعش نرسل باسم Gmail.
+
+## Q67. What is the outbox pattern in simple words, and where is it used?
+
+**Answer:**
+*The problem.* Many operations must change our database and also tell the outside world: send an email, call a payment API, publish an event to a message broker, notify another service. The database and the outside system cannot share one transaction, so one step can succeed while the other fails or never runs (for example, the user is saved but the process crashes before the email is sent). Doing the outside call first has the opposite problem (the call happened, the save failed).
+
+*The idea.* Make the outside action a row in our own database. In the same transaction that saves the business data, insert a row in an `outbox` table that says "this message must be sent" (type, target, payload or a reference to it, status `PENDING`, attempts, next attempt time). Because it is one transaction, the business change and the message exist together or not at all. A separate component, the dispatcher (a relay), reads pending rows, performs the outside call, and then marks the row as sent, or schedules a retry with a back-off if it failed. A crash cannot lose the message, because it is stored durably before anything leaves the system.
+
+*Guarantee and cost.* Delivery is at-least-once: if the call succeeded but the process died before the row was marked as sent, the message is sent again. So the receiver must tolerate duplicates (idempotent handling, or an idempotency key). Ordering between messages is not guaranteed unless you add it. It costs a table, a dispatcher, retry rules, cleanup of old rows, and a small delay.
+
+*Where it is used.* Sending email, SMS and push notifications after a sign-up or order; webhooks to other systems; publishing domain events to Kafka or RabbitMQ from a microservice (the "order created" event must be published if and only if the order is saved); updating a search index or cache from the database; payment and billing flows. The dispatcher can be a polling job (our choice: simple, needs no extra infrastructure) or a tool that reads the database log (change data capture, for example Debezium), which is faster but needs more infrastructure.
+
+*Alternatives and relatives.* Two-phase commit across systems (rare, slow, often not supported). Sending after commit without storing anything (simple, but a crash loses the message). The inbox pattern is the consumer-side twin: the receiver stores the ids of messages it already processed to ignore duplicates. When not to use it: when losing the message is acceptable, or when there is no outside effect.
+
+*In this project.* Registration inserts the user, the consents and a `mail_outbox` row in one transaction. The dispatcher (right after commit and from a scheduled poller) sends the mail. If the mail provider is not configured or is down, the rows wait and are sent later, so nothing is lost. The same `SKIP LOCKED` technique is used for the job queue.
+
+**ملاحظة:** الـ outbox معناها "صندوق الصادر". بدل ما نبعت الإيميل (أو أي حاجة بره السيستم) بنفسنا، بنكتب ورقة في جدول في نفس الـ transaction اللي بتحفظ البيانات، وعامل تاني يبعتها بعدين. زي مطعم: الكاشير بيكتب الفاتورة على اللوحة في نفس لحظة ما ياخد الفلوس، والعامل يوصّلها للمطبخ. لو العامل وقع الفاتورة لسه على اللوحة. العيب: ممكن الفاتورة تتنفذ مرتين (at-least-once)، فلازم المستقبل يتحمّل التكرار. بيُستخدم في: الإيميلات والـ SMS، والـ webhooks، ونشر الأحداث على Kafka أو RabbitMQ، وتحديث الـ search index، والمدفوعات.

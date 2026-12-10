@@ -41,4 +41,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = :id", nativeQuery = true)
     int clearLoginFailures(@Param("id") Long id);
+
+    /** Marks the address as confirmed. Idempotent: an already verified account keeps its first timestamp. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE users SET email_verified_at = now() WHERE id = :id AND email_verified_at IS NULL",
+            nativeQuery = true)
+    int markEmailVerified(@Param("id") Long id);
 }

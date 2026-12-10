@@ -27,8 +27,13 @@ takes a shortcut on purpose.
 | L13 | Ephemeral disk on the API host; uploads exist twice during processing. | Files go to object storage; jobs clean up. | Large files, small disk | backend-design R10 |
 | L14 | Only Chromium was tested for the cookie flow. Firefox and Safari are not tested. | The author has no other browser at hand yet. | Friends using Safari on iPhone | ADR-003 check 4 |
 | L15 | CORS and cookie settings are tied to the Vercel URL and the Vercel rewrite. | Works today. | A custom domain or another frontend host | `app.cors.allowed-origins`, ADR-003 |
-| L16 | Expired refresh tokens are never deleted yet. | Table is tiny. | Months of use | `TokenCleanup` in backend-design |
+| L16 | Done in S1-6: `HousekeepingJob` deletes old refresh tokens, e-mail tokens and finished outbox rows every 6 h. | | | |
 | L17 | Refresh token reuse detection is only logged (WARN), nobody is alerted. | One user group. | Real users and real attackers | `RefreshTokenService` |
+
+| L21 | Outbox delivery is at-least-once: a crash after the provider accepted a mail but before `SENT` is saved sends it twice. | A duplicate verification mail is harmless. | Mails that must never repeat (payments) | `AccountMailDispatcher`, Resend idempotency key |
+| L22 | FAILED mails (5 failed attempts or a permanent rejection) are only logged, nobody is alerted and the user must press "resend". | Few users. | Real users | `OutboxStore` |
+| L23 | The per-account mail cooldown has a tiny race: two requests at the same instant can both pass and send two mails. | One extra mail is harmless. | Abuse at scale | `AccountMailQueue.enqueueUnlessRecent` |
+| L24 | Mail provider is not configured in production until the domain exists, so nobody can verify an address there. | Waiting for the domain purchase. | Friends want to register | checklist section 3 |
 
 ## Process
 

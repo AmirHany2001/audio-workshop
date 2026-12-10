@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
  *
  * Every path that reaches the password check does exactly one BCrypt comparison, also for an unknown email or an
  * account without a password (it compares against a dummy hash). Otherwise the response time would show which
- * emails exist. The email-verified rule arrives in S1-6.
+ * emails exist. An unverified address cannot sign in (said only after the password is right).
  */
 @Service
 public class LoginService {
@@ -60,6 +60,9 @@ public class LoginService {
         // Only said after the password is right, so it cannot be used to discover which emails exist.
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new ApiException(AuthErrorCode.ACCOUNT_SUSPENDED);
+        }
+        if (user.getEmailVerifiedAt() == null) {
+            throw new ApiException(AuthErrorCode.EMAIL_NOT_VERIFIED);
         }
         return new LoginResult(TokenResponse.bearer(tokens.issue(user)), refreshTokens.start(user));
     }

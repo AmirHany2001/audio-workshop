@@ -90,9 +90,10 @@ Settings: `spring.jpa.hibernate.ddl-auto=validate`. Flyway runs first at startup
 |---|---|---|
 | V1__identity_core.sql | `invite_codes`, `users` (all columns, including `preferred_language` and overrides), `user_consents`, `app_settings` plus the seed rows from the DDL comment (only the Stage 1 keys, plus `registration_mode`) | S0-3 |
 | V2__refresh_tokens.sql | `refresh_tokens` (with `rotated_at`). `email_tokens` moved to the migration of S1-6, the first task that needs it. | S1-4 (done) |
-| V3__clips.sql | `clips` plus its three indexes and CHECK | S1-12 |
-| V4__edit_jobs.sql | `edit_jobs`, its CHECKs, queue, stuck and unique indexes | S1-16 |
-| V5__job_runs.sql | `job_runs` | S1-21 |
+| V3__email_tokens_and_mail_outbox.sql | `email_tokens` (hash only, single use) and `mail_outbox` (what must be sent; no token and no text) | S1-6 (done) |
+| V4__clips.sql | `clips` plus its three indexes and CHECK | S1-12 |
+| V5__edit_jobs.sql | `edit_jobs`, its CHECKs, queue, stuck and unique indexes | S1-16 |
+| V6__job_runs.sql | `job_runs` | S1-21 |
 | `db/dev/R__dev_seed.sql` | Repeatable, dev profile only (`spring.flyway.locations` adds `classpath:db/dev`). Known test invite-code hash and a dev admin user. Never in prod. | S1-8 |
 
 Mapping rules, with the reason for each:
@@ -140,7 +141,7 @@ Neon and Hikari:
 | Quota race | The user-row lock serializes the reservation | 409 `QUOTA_EXCEEDED` with counts | The user deletes a clip and retries. |
 | Neon drops a connection | `SQLTransientConnectionException` or a Hikari validation failure | 503 `SERVICE_UNAVAILABLE` for a request. A WARN for the poller. | Hikari opens a new connection. The next poll succeeds. No data is lost, because writes are transactions. |
 | Google callback error | The failure handler receives `OAuth2AuthenticationException` (denied, bad state, token exchange failed, email not verified) | A redirect to the frontend with `?error=<code>`, never raw details | The user starts again. The log has an error id and no tokens. |
-| Email not sent | Exception in the mail adapter (timeout, 4xx, 5xx) | The register response is still 201. A WARN log line and a failure counter. | The user calls resend. 5xx and timeouts retry 2 times with back-off. A 4xx is not retried (bad API key or address). No outbox in Stage 1 (see part 5). |
+| Email not sent | Exception in the mail adapter (timeout, 4xx, 5xx) | The register response is still 202 (the row stays in the outbox). A WARN log line and a failure counter. | The dispatcher retries with back-off (max 5 attempts), then marks the row FAILED with a WARN. The user can call resend. A 4xx is not retried (bad API key or address). The outbox (part 5) means a crash after commit does not lose the mail. |
 | Storage error on put or get | `StorageException` (wraps the SDK error) | Upload: 502 `STORAGE_UNAVAILABLE`. Job: transient, retried. | Retry. If the job fails, the source is kept. Orphan objects are removed by the sweep. |
 | Storage delete fails | Exception | None for the user | Delete object first, tolerate not-found. If it fails, the row stays and the sweep retries. |
 | Refresh token reuse | The token's `rotated_at` is older than the grace window | 401 `REFRESH_REUSED` | Revoke the whole family. Log WARN `refresh_reuse_detected` with user id and family id (no token). The user logs in again. |
@@ -198,9 +199,9 @@ A suspended user is blocked at login and refresh. An access token already issued
 
 - **Idempotency-Key header:** not required. The unique index and single-use tokens give natural idempotence. Reason: these endpoints are rare and low-load, and a header table is extra code.
 - **Cross-store writes:**
-  - There is no outbox in Stage 1. Mail after register is sent after commit by an `AFTER_COMMIT` event. A crash between commit and send loses the mail, and the resend endpoint recovers it.
+  - Decision 2026-12-10 (author): mail uses a transactional outbox from S1-6. The registration transaction inserts a `mail_outbox` row (type, user id, language, status, attempts, next_attempt_at; no token and no email text) together with the user. A dispatcher claims rows with `FOR UPDATE SKIP LOCKED` and a short lease, sends outside any transaction, then marks the row sent or schedules a retry with back-off. It runs right after commit (fast path, async) and from a `@Scheduled` poller (safety net, also catches rows after a restart or sleep). The verification token is created at send time (only its hash is stored), so the outbox never holds a usable secret. Delivery is at-least-once: a duplicate mail is possible and harmless.
   - Storage and database: the DB row is created first (reservation), the object is written second, and the commit marks it complete. A crash leaves a row with no object or an object with no row. The sweeps remove both (delete the object first, then the row).
-  - Revisit with an outbox table when reminder mail (Stage 3) must not be lost.
+  - The same `SKIP LOCKED` queue technique is used for `edit_jobs` (ADR-002), so S1-6 is also practice for the job queue.
 
 ---
 
@@ -518,7 +519,7 @@ Setup: `@EnableScheduling`, scheduler pool size 2. Each task is wrapped by `JobR
 |---|---|---|---|
 | `OrphanUploadSweeper` | 15 min | (a) `PENDING_UPLOAD` older than 2 h. (b) `UPLOADED` older than 24 h. (c) `FAILED` older than 7 days (D7). (d) `DELETED` rows that still have keys. (e) `DONE` rows whose `source_key` is not null. | Delete objects first (tolerate not-found), then the row, or clear `source_key` for (e). Each UPDATE or DELETE is guarded by the expected state. |
 | `StuckJobRecovery` | 5 min | `PROCESSING` older than the limit | See G6 |
-| `TokenCleanup` | daily | `refresh_tokens` expired more than 7 days ago, `email_tokens` expired or used more than 7 days ago | Batched deletes |
+| `HousekeepingJob` (implemented; replaces `TokenCleanup`, every 6 h) | `refresh_tokens` expired more than 7 days ago, `email_tokens` expired or used more than 7 days ago | Batched deletes |
 
 The host sleeps, so a task may run late or skip an interval. Because every query is "everything due" and not "since last run", a late run gives the same result. Unverified accounts that never verify are not removed in Stage 1 (R5).
 

@@ -33,7 +33,13 @@ public enum AuthErrorCode implements ErrorCode {
     REFRESH_INVALID(HttpStatus.UNAUTHORIZED, "error.refreshInvalid"),
 
     /** An old token was used again after the grace window: possible theft, the whole login family is revoked. */
-    REFRESH_REUSED(HttpStatus.UNAUTHORIZED, "error.refreshReused");
+    REFRESH_REUSED(HttpStatus.UNAUTHORIZED, "error.refreshReused"),
+
+    /** Said only after the password was correct. The client offers "send the mail again". */
+    EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "error.emailNotVerified"),
+
+    /** Unknown, already used, expired or replaced e-mail link: one answer for all of them. */
+    EMAIL_TOKEN_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "error.emailTokenInvalid");
 
     private final HttpStatus status;
     private final String messageKey;

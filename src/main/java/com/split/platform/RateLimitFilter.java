@@ -29,7 +29,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
     /** path -> name of the limit group, so login and register have separate buckets. */
     private static final Map<String, String> LIMITED = Map.of(
             "/api/v1/auth/login", "login",
-            "/api/v1/auth/register", "register");
+            "/api/v1/auth/register", "register",
+            "/api/v1/auth/verify-email", "verify",
+            "/api/v1/auth/verify-email/resend", "resend");
 
     private final RateLimiter limiter;
     private final ApiErrorWriter writer;
