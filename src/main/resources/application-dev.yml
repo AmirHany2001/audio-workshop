@@ -19,6 +19,8 @@ spring:
 app:
   refresh:
     cookie-secure: false   # browsers refuse Secure cookies on plain http://localhost
+  google:
+    frontend-base-url: http://localhost:5173
   mail:
     provider: smtp
     from: no-reply@audio-workshop.local

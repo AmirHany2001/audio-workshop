@@ -42,7 +42,8 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Audit log for admin actions (invites, suspensions, role changes).
 - [ ] **before real users** Independent security review or a penetration test of auth, upload and download (IDOR, file type checks, path handling, decompression bombs in audio files).
 - [ ] **trial** Test the cookie flow in Firefox and Safari (ADR-003 check 4 is only PARTIAL, Chromium only).
-- [ ] **trial** Google redirect URI through the Vercel rewrite (ADR-003 check 5, not tested).
+- [ ] **trial, needs the author** Google Cloud setup (do before the manual test, not before coding): create a project and an OAuth client of type Web; add the authorized redirect URIs `http://localhost:5173/api/v1/auth/oauth2/callback` (local) and `https://<frontend-domain>/api/v1/auth/oauth2/callback` (production); put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (local) and in Render (production). The secret is entered by the author only. Add the frontend `/auth/callback` page. Test the cookie `JSESSIONID` and the state through the Vercel rewrite (ADR-003 check 5, not tested yet): the state cookie must survive start and return on the same frontend host.
+- [ ] **before real users** Google OAuth consent screen: while the app is in "Testing" only listed test users can sign in; publishing needs the privacy policy URL.
 
 ## 4. Data and reliability
 - [ ] **before real users** Backups and a tested restore for PostgreSQL. Free tiers have short or no history. Write down the restore steps and try them once.

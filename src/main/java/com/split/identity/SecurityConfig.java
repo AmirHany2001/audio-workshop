@@ -8,6 +8,7 @@ import com.split.platform.RateLimiter;
 import com.split.user.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -16,11 +17,15 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
-/** The rules for every request. Anything not listed is denied (default deny). */
+/**
+ * The rules for every API request. Anything not listed is denied (default deny). The Google login has its own chain
+ * (GoogleOAuthConfig, order 1) because it needs a short session; this one stays stateless.
+ */
 @Configuration
 class SecurityConfig {
 
     @Bean
+    @Order(2)
     SecurityFilterChain apiChain(HttpSecurity http, JwtDecoder jwtDecoder, UserRepository users,
             ApiAuthenticationEntryPoint entryPoint, ApiAccessDeniedHandler accessDeniedHandler,
             RateLimiter rateLimiter, ApiErrorWriter errorWriter) throws Exception {

@@ -17,7 +17,30 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(@Min(1) int maxClips, @Valid Legal legal, @Valid Security security, @Valid Jwt jwt,
         @Valid Refresh refresh, @Valid Cors cors, @Valid Lockout lockout, @Valid RateLimit rateLimit,
-        @Valid Mail mail) {
+        @Valid Mail mail, @Valid Google google) {
+
+    /**
+     * Sign in with Google. With no clientId the whole feature is off (no OAuth chain, no endpoints), so the app starts
+     * and runs without Google configured. frontendBaseUrl is where the browser is sent after the login and the base of
+     * the redirect URI registered at Google (built from configuration, never from a request header). The secret is
+     * masked in toString.
+     */
+    public record Google(String clientId, String clientSecret, @NotBlank String frontendBaseUrl) {
+
+        public boolean enabled() {
+            return clientId != null && !clientId.isBlank();
+        }
+
+        @AssertTrue(message = "app.google.client-secret is required when app.google.client-id is set")
+        public boolean isSecretPresent() {
+            return !enabled() || (clientSecret != null && !clientSecret.isBlank());
+        }
+
+        @Override
+        public String toString() {
+            return "Google[clientId=" + clientId + ", clientSecret=***, frontendBaseUrl=" + frontendBaseUrl + "]";
+        }
+    }
 
     public enum MailProvider {
         /** Nothing is sent. Mails wait in the outbox until a provider is configured. */

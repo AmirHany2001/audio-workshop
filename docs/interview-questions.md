@@ -771,3 +771,50 @@ In the language of the page, which is what the client sends in `Accept-Language`
 
 **ملاحظة:** رسائل الأخطاء بتتبع لغة الصفحة (الهيدر). اللغة المحفوظة للإيميلات ولبداية الجهاز الجديد بس.
 
+## Q77. What is the difference between OAuth 2.0 and OpenID Connect, and between an access token and an ID token?
+
+**Answer:**
+OAuth 2.0 is about *authorization*: it lets an application obtain a token to call an API on a user's behalf (read my calendar). It says nothing standard about who the user is. OpenID Connect (OIDC) is a thin identity layer on top of OAuth 2.0 (adds the `openid` scope, the *ID token*, the `userinfo` endpoint and standard claims). The **ID token** is a signed JWT for the *client application*: it states who authenticated (`sub`, `email`, `email_verified`), who issued it (`iss`), for whom it is meant (`aud` = our client id), when (`iat`, `exp`) and the `nonce` we sent. It is meant to be read by us once, not sent to other APIs. The **access token** is for calling an API (Google's userinfo or other Google APIs); the resource server decides what it accepts, and the client treats it as opaque. For "Sign in with Google" we need identity, so we use OIDC and mostly the ID token; we do not need Google API access, so we do not keep the access token. Using an OAuth access token as proof of identity is a classic mistake (a token issued to another app could be replayed to us); the ID token's `aud` check prevents it.
+
+**ملاحظة:** OAuth2 معناه "اسمح لتطبيق يعمل حاجة باسمي". OIDC بيزوّد "أنا مين" عن طريق الـ ID token. الـ ID token لينا إحنا (فيه sub والإيميل)، والـ access token لاستدعاء API.
+
+## Q78. Explain the Authorization Code flow, and why the code is exchanged on the server.
+
+**Answer:**
+1. The user clicks the button; our backend redirects the browser to Google with `client_id`, `redirect_uri`, `scope`, `state`, `nonce` and a PKCE `code_challenge`.
+2. The user signs in at Google and agrees. Google never shows the password to us.
+3. Google redirects the browser back to our `redirect_uri` with a short-lived, single-use `code` and our `state`.
+4. Our backend calls Google's token endpoint directly (server to server, over TLS) with the code, the `client_secret` and the PKCE `code_verifier`, and receives the ID token (and an access token).
+5. We validate the ID token (signature from Google's keys, `iss`, `aud`, `exp`, `nonce`) and read `sub` and the email.
+The tokens never pass through the browser, so they cannot leak through the URL, history, extensions or Referer headers. The code in the URL is useless without the `client_secret` (and the PKCE verifier), which only the server has. The older *implicit* flow returned tokens directly in the URL fragment; it is deprecated because of exactly that exposure.
+
+**ملاحظة:** المتصفح بياخد code مؤقت ومالوش قيمة لوحده. السيرفر هو اللي بيبدّله بالـ token من Google بالسر (client secret)، فالـ token ما بيمرش على المتصفح أبدًا.
+
+## Q79. What are `state`, `nonce` and PKCE, and which attack does each stop?
+
+**Answer:**
+`state`: a random value we put in the request and check when the browser returns. It stops *login CSRF*: an attacker cannot make your browser finish a login that the attacker started (which would sign you in to the attacker's account), because the returned `state` must match the one stored for this browser's session. `nonce`: a random value placed inside the ID token by Google and checked by us. It stops *replay of an ID token* (an old or stolen token cannot be accepted for a new login). PKCE (Proof Key for Code Exchange): we send the hash of a secret (`code_challenge`) at the start and the secret itself (`code_verifier`) when exchanging the code. It stops *authorization code interception*: someone who steals the code (malicious app on a phone, a leaked log) cannot exchange it because they lack the verifier. PKCE is mandatory for public clients (mobile and single-page apps, no secret) and recommended even for confidential clients like ours. Spring Security handles `state` and `nonce` automatically; we added PKCE with `OAuth2AuthorizationRequestCustomizers.withPkce()`.
+
+**ملاحظة:** state بيمنع حد يفرض عليك تسجيل دخول بدأه هو. nonce بيمنع إعادة استخدام ID token قديم. PKCE بيمنع حد يسرق الـ code ويبدّله.
+
+## Q80. Why does the Google login use an HttpSession in an otherwise stateless API, and how do you keep the two apart?
+
+**Answer:**
+Between the redirect to Google and the return, the server must remember the `state`, `nonce` and PKCE verifier of *that browser*. Spring Security stores them by default in the HttpSession (a cookie holds the session id; the data stays on the server). Alternatives: store the authorization request in a signed or encrypted cookie, or in a shared store. We kept the default but contained it: a separate `SecurityFilterChain` (`@Order(1)`, matched only for `/api/v1/auth/oauth2/**`, session policy `IF_REQUIRED`) while the API chain stays `STATELESS`; the session cookie is limited by `server.servlet.session.cookie.path` to that prefix, `HttpOnly`, `SameSite=Lax` (the return from Google is a top-level GET, which Lax allows), 10 minutes; and the success and failure handlers invalidate the session and clear the SecurityContext, so no OAuth login lingers. After that, authentication is again only our JWT plus the refresh cookie. A test proves that normal API calls never create a `JSESSIONID`.
+
+**ملاحظة:** الـ session مطلوبة بس عشان نحفظ state/nonce/PKCE لحد ما المستخدم يرجع من Google. عزلناها في chain تانية وبمسار cookie محدود، وبنمسحها بعد النجاح، وباقي الـ API stateless.
+
+## Q81. Why identify a Google user by `sub` and not by e-mail?
+
+**Answer:**
+`sub` is the stable, unique, never-reused identifier of the account at that provider. The e-mail can change (a user renames the address, a company changes domain), can be recycled (an address freed and assigned to someone else), and for some providers is not verified. If we matched by e-mail alone, whoever controls an address at the provider could take over a local account with the same address (account takeover); a recycled address would give a stranger an old user's data. So we store `google_sub` and look users up by it. Linking an existing password account to a Google identity by e-mail is allowed only under strict conditions (the Google e-mail is `email_verified`, and our account's address is also verified), which is the S1-10 rule. The same reason is why a test proves that "same e-mail, different `sub`" does not sign in.
+
+**ملاحظة:** الإيميل ممكن يتغير أو يتعاد استخدامه. الـ sub ثابت ومميز لكل حساب Google، فبنربط بيه. الربط بالإيميل بشروط صارمة في S1-10.
+
+## Q82. Why must tokens never travel in the redirect URL after the login, and what do we do instead?
+
+**Answer:**
+A URL is copied into the browser history, proxy and server access logs, analytics, and the `Referer` header sent to other sites; any script or extension can read it. A token there is a leaked token. After the Google login our backend sets the refresh token in an `HttpOnly` cookie (which scripts cannot read) and redirects the browser to `/auth/callback?status=ok`, which contains no secret. The frontend page then calls `POST /auth/refresh`; the browser attaches the cookie and the response body carries a fresh access token, which the app keeps in memory. The same reasoning is behind putting e-mail verification and reset tokens in the URL *fragment* (`#token=`), which browsers never send to any server, and posting them in a request body. Failures use stable error codes in the query (`?error=GOOGLE_ACCESS_DENIED`), never provider messages.
+
+**ملاحظة:** أي حاجة في الـ URL بتتسرب (history، logs، Referer). فبنرجّع المتصفح بـ status بس، والـ token بييجي من /auth/refresh عن طريق الـ cookie.
+

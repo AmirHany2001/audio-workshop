@@ -15,6 +15,17 @@ spring:
 server:
   # Trust X-Forwarded-* headers from the proxy so request.getScheme() and the client IP are the original ones.
   forward-headers-strategy: framework
+  servlet:
+    session:
+      # The ONLY use of an HttpSession is the Google login: Spring keeps the OAuth state, nonce and PKCE verifier in it
+      # between the redirect to Google and the return. So the cookie is limited to that path, lives 10 minutes, and the
+      # session is destroyed as soon as the login ends (GoogleLoginSuccessHandler). The rest of the API is stateless.
+      timeout: 10m
+      cookie:
+        path: /api/v1/auth/oauth2
+        http-only: true
+        same-site: lax        # the return from Google is a top-level GET navigation, which Lax allows
+        secure: ${app.refresh.cookie-secure:true}
 
 app:
   max-clips: 10
@@ -38,6 +49,10 @@ app:
   rate-limit:
     auth-per-minute: 10      # per client IP, separately for login and for register
     global-auth-per-minute: 120   # all IPs together: backstop against a forged X-Forwarded-For
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}              # empty = Sign in with Google is off
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    frontend-base-url: ${APP_FRONTEND_BASE_URL:https://audio-workshop-frontend.vercel.app}
   mail:
     provider: ${MAIL_PROVIDER:none}              # none | smtp | resend. none: mails wait in the outbox, nothing is lost
     from: ${MAIL_FROM:no-reply@localhost}        # must be an address on a domain verified at the provider

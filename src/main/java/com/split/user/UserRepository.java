@@ -14,6 +14,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select u from User u where lower(u.email) = lower(:email)")
     Optional<User> findByEmailIgnoreCase(@Param("email") String email);
 
+    /** The stable Google user id (the OIDC "sub" claim). Never match a Google account by email alone. */
+    Optional<User> findByGoogleSub(String googleSub);
+
     /**
      * Counts one failed login in ONE atomic statement (the database does the arithmetic under a row lock, so two
      * simultaneous failures are both counted) and sets locked_until when the count reaches maxFailures.
