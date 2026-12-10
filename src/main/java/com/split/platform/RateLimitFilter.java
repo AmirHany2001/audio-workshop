@@ -31,7 +31,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/v1/auth/login", "login",
             "/api/v1/auth/register", "register",
             "/api/v1/auth/verify-email", "verify",
-            "/api/v1/auth/verify-email/resend", "resend");
+            "/api/v1/auth/verify-email/resend", "resend",
+            "/api/v1/auth/password-reset/request", "reset-request",
+            "/api/v1/auth/password-reset/confirm", "reset-confirm");
 
     private final RateLimiter limiter;
     private final ApiErrorWriter writer;

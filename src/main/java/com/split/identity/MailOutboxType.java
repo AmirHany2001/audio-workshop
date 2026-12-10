@@ -5,5 +5,7 @@ enum MailOutboxType {
     /** The link that confirms the address. */
     VERIFY_EMAIL,
     /** Sent to the owner of an address when someone tries to register with it. */
-    ACCOUNT_EXISTS_NOTICE
+    ACCOUNT_EXISTS_NOTICE,
+    /** The link that lets the owner choose a new password. */
+    RESET_PASSWORD
 }

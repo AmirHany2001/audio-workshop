@@ -31,7 +31,8 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Rotate `JWT_SECRET` as a planned procedure. Today a rotation logs everyone out. Add a key id (`kid`) if smooth rotation is needed.
 - [x] Cleanup job for expired refresh tokens, e-mail tokens and old outbox rows (`HousekeepingJob`, S1-6).
 - [x] Email verification is enforced on login (S1-6).
-- [ ] **before real users** Password reset (S1-7), and revoke all refresh tokens on password change.
+- [x] Password reset (S1-7): single-use 1 h token, neutral 202, all refresh tokens revoked, lock cleared.
+- [ ] **before real users** Revoke all refresh tokens on a password CHANGE by a signed-in user (the endpoint does not exist yet; the reset path already does it) and mail the owner a "your password was changed" notice after a reset.
 - [ ] **trial, needs the domain** Mail provider setup: buy the domain, create the Resend account, add its DNS records (SPF, DKIM), then set `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM` (an address on the verified domain) and `APP_FRONTEND_BASE_URL` in Render. Until then the dispatcher is idle and verification mails wait in `mail_outbox` (nobody can register and verify on production).
 - [ ] **before real users** Alert when `mail_outbox` has FAILED rows or rows PENDING for more than an hour. Today it is only a WARN log.
 - [ ] **before real users** Handle Resend bounce and complaint webhooks (stop mailing bad addresses).

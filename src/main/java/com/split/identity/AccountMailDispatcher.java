@@ -109,6 +109,10 @@ public class AccountMailDispatcher {
                 String token = emailTokens.issue(user.getId(), EmailTokenPurpose.VERIFY_EMAIL);
                 yield templates.verify(user, frontendBaseUrl + "/verify-email#token=" + token);
             }
+            case RESET_PASSWORD -> {
+                String token = emailTokens.issue(user.getId(), EmailTokenPurpose.RESET_PASSWORD);
+                yield templates.reset(user, frontendBaseUrl + "/reset-password#token=" + token);
+            }
             case ACCOUNT_EXISTS_NOTICE -> templates.accountExists(user, frontendBaseUrl + "/login");
         };
     }

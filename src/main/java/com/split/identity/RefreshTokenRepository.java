@@ -19,6 +19,11 @@ interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
+    /** Kills every live token of one account (password reset): every device and every stolen copy is signed out. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")
+    int revokeAllForUser(@Param("userId") Long userId, @Param("now") Instant now);
+
     /** Kills every live token of one login (logout, theft, suspended user). Returns how many were revoked. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update RefreshToken t set t.revokedAt = :now where t.familyId = :familyId and t.revokedAt is null")

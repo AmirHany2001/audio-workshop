@@ -702,3 +702,37 @@ Many cloud hosts block outbound SMTP ports (25, 465, 587) to stop spam; Render's
 *In this project.* Registration inserts the user, the consents and a `mail_outbox` row in one transaction. The dispatcher (right after commit and from a scheduled poller) sends the mail. If the mail provider is not configured or is down, the rows wait and are sent later, so nothing is lost. The same `SKIP LOCKED` technique is used for the job queue.
 
 **ملاحظة:** الـ outbox معناها "صندوق الصادر". بدل ما نبعت الإيميل (أو أي حاجة بره السيستم) بنفسنا، بنكتب ورقة في جدول في نفس الـ transaction اللي بتحفظ البيانات، وعامل تاني يبعتها بعدين. زي مطعم: الكاشير بيكتب الفاتورة على اللوحة في نفس لحظة ما ياخد الفلوس، والعامل يوصّلها للمطبخ. لو العامل وقع الفاتورة لسه على اللوحة. العيب: ممكن الفاتورة تتنفذ مرتين (at-least-once)، فلازم المستقبل يتحمّل التكرار. بيُستخدم في: الإيميلات والـ SMS، والـ webhooks، ونشر الأحداث على Kafka أو RabbitMQ، وتحديث الـ search index، والمدفوعات.
+
+## Q68. How do you design a safe "forgot password" flow?
+
+**Answer:**
+A reset link is a temporary key to the account, so every part must assume an attacker is trying it.
+1. *Request.* Always answer the same (202) whether the email exists or not, otherwise the endpoint lists your users. Queue the mail instead of sending it in the request, so the response time does not show which case it was. Limit the rate per address and per account (a cooldown), so nobody can flood a victim's inbox.
+2. *Token.* 32 random bytes from `SecureRandom`, stored only as a SHA-256 hash (a database leak must not give working links), short life (1 hour), single use, tied to a purpose (a verification token must not reset a password). A new request cancels the older unused tokens.
+3. *Link.* Built from configuration, never from the `Host` header (host header injection would send the victim a link to the attacker's site). The token goes in the URL fragment (`#token=`), which browsers never send to a server, so it stays out of logs and `Referer` headers. The page then sends it in a POST body.
+4. *Confirm.* Validate the new password first, so a weak password does not burn the token. Then, in ONE transaction: consume the token atomically (`UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING user_id`), store the new hash, and revoke every refresh token of the account. Invalid, used, expired and unknown tokens give one identical error.
+5. *After.* Clear the failed-login counter and the lock (the owner must be able to sign in), and consider the address verified (receiving the mail proved ownership). Notify the owner that the password changed.
+
+**ملاحظة:** اللينك ده مفتاح مؤقت للحساب. الرد ثابت عشان ما نكشفش مين عندنا، والـ token عشوائي ومتخزن hash ومرة واحدة وبساعة، واللينك من الإعدادات مش من الـ Host header، وبعد التغيير بنلغي كل الجلسات القديمة.
+
+## Q69. Why revoke all refresh tokens when the password is reset?
+
+**Answer:**
+People reset a password mostly because they think someone else may have access. A refresh token lives for days or weeks and is independent of the password: if we only changed the password, an attacker who already holds a session (a stolen refresh token, or a device the owner lost) would stay signed in and keep renewing access tokens. Revoking every token of the account forces every device, including the attacker's, to sign in again with the new password. The access tokens that already exist still work until they expire (15 minutes here); that is the accepted cost of stateless JWTs. Revoke and password change must be in the same transaction: if the password changed but the revoke failed, the attacker would keep the session; if the revoke ran but the password did not change, the owner is logged out for nothing.
+
+**ملاحظة:** الباسورد بيتغير، لكن الـ refresh token بيفضل صالح أيام. لو سبناه، اللي سارق الجلسة يفضل داخل. عشان كده بنلغي كل الـ tokens في نفس الـ transaction، وأقصى حاجة بتفضل شغالة هي الـ access token لحد ما يخلص (15 دقيقة).
+
+## Q70. Why must the token use and the password change be one transaction, and why is the hash computed before it?
+
+**Answer:**
+If the token was consumed in one transaction and the password updated in another, a failure in between would burn the token without changing the password: the user holds a dead link and must start again (or worse, the reverse order lets the same link change the password twice). One transaction makes the steps all-or-nothing. BCrypt is deliberately slow (about 100 ms or more, more on a small host). A transaction holds a pooled database connection, and our pool has 5, so hashing inside it would let a few concurrent requests block everyone. So the controller flow is: validate, hash (no transaction), then one short transaction for the token, the update and the revocation. A side effect: a wrong token costs the same time as a right one. This is why `PasswordResetService` is not transactional and delegates to a second bean, `PasswordResetApplier`, that is (a call inside the same class would skip the transaction proxy).
+
+**ملاحظة:** لو الـ token اتحرق والباسورد ما اتغيرش بسبب خطأ في النص، المستخدم يفضل معاه لينك ميت. فكل الخطوات transaction واحدة. والـ hash بنعمله قبلها لأنه بطيء، وما نمسكش connection من الـ pool (5 بس) وإحنا بنحسبه.
+
+## Q71. A signed-in-with-Google user (no password) uses "forgot password". What should happen?
+
+**Answer:**
+The account has a verified address and no password. Resetting is safe because the only proof required is control of the mailbox, which is the same proof Google already gave. It gives the user a second way to sign in. Refusing would be worse: it would tell an attacker which addresses are Google-only (account enumeration), and it would leave a person who lost access to Google stuck. The risk to remember is account linking: an attacker who controls the mailbox could add a password, but the same attacker could already sign in with Google by controlling that mailbox recovery. Two rules keep it safe: the response is the same for every address, and the reset revokes all sessions.
+
+**ملاحظة:** حساب Google بدون باسورد لما يعمل reset بياخد باسورد ويقدر يدخل بالطريقتين. الدليل هو التحكم في الإيميل، وده نفس اللي Google أثبته. لو رفضنا هنكشف أن الإيميل ده Google-only.
+

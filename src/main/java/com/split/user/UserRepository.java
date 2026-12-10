@@ -42,6 +42,21 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = "UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = :id", nativeQuery = true)
     int clearLoginFailures(@Param("id") Long id);
 
+    /**
+     * Sets a new password after a reset, in one statement: new hash, address counted as verified (the owner got the
+     * mail), failed-login counter and lock cleared (the owner must be able to sign in right away).
+     */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE users SET password_hash = :hash,
+                             email_verified_at = COALESCE(email_verified_at, now()),
+                             failed_login_count = 0,
+                             locked_until = NULL
+             WHERE id = :id
+            """, nativeQuery = true)
+    int resetPassword(@Param("id") Long id, @Param("hash") String hash);
+
     /** Marks the address as confirmed. Idempotent: an already verified account keeps its first timestamp. */
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)

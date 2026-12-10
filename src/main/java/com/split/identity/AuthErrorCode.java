@@ -39,7 +39,10 @@ public enum AuthErrorCode implements ErrorCode {
     EMAIL_NOT_VERIFIED(HttpStatus.FORBIDDEN, "error.emailNotVerified"),
 
     /** Unknown, already used, expired or replaced e-mail link: one answer for all of them. */
-    EMAIL_TOKEN_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "error.emailTokenInvalid");
+    EMAIL_TOKEN_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "error.emailTokenInvalid"),
+
+    /** Unknown, already used, expired or replaced password-reset link: one answer for all of them. */
+    RESET_TOKEN_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "error.resetTokenInvalid");
 
     private final HttpStatus status;
     private final String messageKey;

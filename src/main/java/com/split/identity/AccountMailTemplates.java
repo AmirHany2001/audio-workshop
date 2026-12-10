@@ -23,6 +23,10 @@ class AccountMailTemplates {
         return build(user, "mail.verify", link);
     }
 
+    MailMessage reset(User user, String link) {
+        return build(user, "mail.reset", link);
+    }
+
     MailMessage accountExists(User user, String loginUrl) {
         return build(user, "mail.exists", loginUrl);
     }

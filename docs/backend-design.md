@@ -91,9 +91,10 @@ Settings: `spring.jpa.hibernate.ddl-auto=validate`. Flyway runs first at startup
 | V1__identity_core.sql | `invite_codes`, `users` (all columns, including `preferred_language` and overrides), `user_consents`, `app_settings` plus the seed rows from the DDL comment (only the Stage 1 keys, plus `registration_mode`) | S0-3 |
 | V2__refresh_tokens.sql | `refresh_tokens` (with `rotated_at`). `email_tokens` moved to the migration of S1-6, the first task that needs it. | S1-4 (done) |
 | V3__email_tokens_and_mail_outbox.sql | `email_tokens` (hash only, single use) and `mail_outbox` (what must be sent; no token and no text) | S1-6 (done) |
-| V4__clips.sql | `clips` plus its three indexes and CHECK | S1-12 |
-| V5__edit_jobs.sql | `edit_jobs`, its CHECKs, queue, stuck and unique indexes | S1-16 |
-| V6__job_runs.sql | `job_runs` | S1-21 |
+| V4__mail_outbox_reset_type.sql | Widens the `mail_outbox.type` CHECK with `RESET_PASSWORD` (V3 is already applied, so it is never edited) | S1-7 (done) |
+| V5__clips.sql | `clips` plus its three indexes and CHECK | S1-12 |
+| V6__edit_jobs.sql | `edit_jobs`, its CHECKs, queue, stuck and unique indexes | S1-16 |
+| V7__job_runs.sql | `job_runs` | S1-21 |
 | `db/dev/R__dev_seed.sql` | Repeatable, dev profile only (`spring.flyway.locations` adds `classpath:db/dev`). Known test invite-code hash and a dev admin user. Never in prod. | S1-8 |
 
 Mapping rules, with the reason for each:
