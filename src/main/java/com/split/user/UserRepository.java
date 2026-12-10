@@ -1,13 +1,44 @@
 package com.split.user;
 
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
 
     /** Case-insensitive lookup that matches the unique index on lower(email). */
     @Query("select u from User u where lower(u.email) = lower(:email)")
     Optional<User> findByEmailIgnoreCase(@Param("email") String email);
+
+    /**
+     * Counts one failed login in ONE atomic statement (the database does the arithmetic under a row lock, so two
+     * simultaneous failures are both counted) and sets locked_until when the count reaches maxFailures.
+     * If an earlier lock has already expired, counting starts again from 1.
+     * It has its own transaction on purpose: it must commit even though the login then answers 401.
+     */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE users SET
+              failed_login_count = CASE WHEN locked_until IS NOT NULL AND locked_until <= :now
+                                        THEN 1 ELSE failed_login_count + 1 END,
+              locked_until = CASE
+                WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until <= :now
+                           THEN 1 ELSE failed_login_count + 1 END) >= :maxFailures THEN :lockUntil
+                WHEN locked_until IS NOT NULL AND locked_until <= :now THEN NULL
+                ELSE locked_until END
+            WHERE id = :id
+            """, nativeQuery = true)
+    int recordLoginFailure(@Param("id") Long id, @Param("now") Instant now,
+            @Param("maxFailures") int maxFailures, @Param("lockUntil") Instant lockUntil);
+
+    /** After a correct password: forget earlier failures and any expired lock. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = :id", nativeQuery = true)
+    int clearLoginFailures(@Param("id") Long id);
 }

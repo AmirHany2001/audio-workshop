@@ -12,6 +12,8 @@ public enum CommonErrorCode implements ErrorCode {
     /** Known caller, not allowed (403). */
     FORBIDDEN(HttpStatus.FORBIDDEN, "error.forbidden"),
     NOT_FOUND(HttpStatus.NOT_FOUND, "error.notFound"),
+    /** The per-IP limiter said no. The answer carries a Retry-After header. */
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "error.tooManyRequests"),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "error.methodNotAllowed"),
     NOT_ACCEPTABLE(HttpStatus.NOT_ACCEPTABLE, "error.notAcceptable"),
     PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "error.payloadTooLarge"),

@@ -23,6 +23,12 @@ public enum AuthErrorCode implements ErrorCode {
     /** Shown only after the password was correct, so it does not help someone guess emails. */
     ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "error.accountSuspended"),
 
+    /**
+     * Too many wrong passwords for this email. Said the same way for emails that exist and emails that do not,
+     * so it cannot be used to discover accounts. The answer carries a Retry-After header.
+     */
+    TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "error.tooManyAttempts"),
+
     /** Missing, unknown, expired, revoked or logged-out refresh token: one answer, the client must sign in again. */
     REFRESH_INVALID(HttpStatus.UNAUTHORIZED, "error.refreshInvalid"),
 

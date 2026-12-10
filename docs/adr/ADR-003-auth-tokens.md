@@ -66,7 +66,7 @@ Setup: frontend on Vercel (`audio-workshop-frontend.vercel.app`, root directory 
 | 3 | Refresh works after a page reload | PASS in Chromium (reload, then the API still receives the cookie). |
 | 4 | Chrome and Safari or Firefox | PARTIAL. Chromium (the in-app browser) passed. Firefox and Safari are not tested yet, to be tested by the author. |
 | 5 | Google redirect URI through the rewrite | NOT TESTED. Needs a Google Cloud OAuth client. Deferred to the Google sign-in task. |
-| 6 | Client IP seen by the API | PASS with a caveat. With `server.forward-headers-strategy=framework` the API sees the caller's real public IP, the same IP as a direct call. Vercel and Render both add `X-Forwarded-For`. Spring consumed the header (it shows as null) and put the address in `remoteAddr`. Keep rate limiting on `remoteAddr` only, never on a raw header. |
+| 6 | Client IP seen by the API | PASS with a caveat. With `server.forward-headers-strategy=framework` the API sees the caller's real public IP, the same IP as a direct call. Vercel and Render both add `X-Forwarded-For`. Spring consumed the header (it shows as null) and put the address in `remoteAddr`. Correction (S1-5, 2026-12-07): Spring takes the LEFTMOST `X-Forwarded-For` entry, so a client that calls the API host directly can forge the address. `remoteAddr` is fine for the normal path through Vercel but is not enough alone; a global rate limit bucket is added (see backend-design E6). Whether Render overwrites or appends a forged header is not measured yet. |
 
 Also confirmed: JavaScript cannot see the cookie (`document.cookie` is empty), so `HttpOnly` works.
 

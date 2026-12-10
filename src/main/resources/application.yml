@@ -32,6 +32,12 @@ app:
     ttl-days: 14             # sliding: every refresh gives a new 14 days
     grace-seconds: 10        # a just-used token may be replayed this long (two tabs at once)
     cookie-secure: true      # HTTPS only; application-dev.yml turns it off for http://localhost
+  lockout:
+    max-failures: 5          # wrong passwords in a row (also counted for emails that do not exist)
+    lock-minutes: 15
+  rate-limit:
+    auth-per-minute: 10      # per client IP, separately for login and for register
+    global-auth-per-minute: 120   # all IPs together: backstop against a forged X-Forwarded-For
   cors:
     allowed-origins:
       - https://audio-workshop-frontend.vercel.app

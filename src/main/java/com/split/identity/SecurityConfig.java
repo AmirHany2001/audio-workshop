@@ -2,6 +2,9 @@ package com.split.identity;
 
 import com.split.platform.ApiAccessDeniedHandler;
 import com.split.platform.ApiAuthenticationEntryPoint;
+import com.split.platform.ApiErrorWriter;
+import com.split.platform.RateLimitFilter;
+import com.split.platform.RateLimiter;
 import com.split.user.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,7 +22,8 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain apiChain(HttpSecurity http, JwtDecoder jwtDecoder, UserRepository users,
-            ApiAuthenticationEntryPoint entryPoint, ApiAccessDeniedHandler accessDeniedHandler) throws Exception {
+            ApiAuthenticationEntryPoint entryPoint, ApiAccessDeniedHandler accessDeniedHandler,
+            RateLimiter rateLimiter, ApiErrorWriter errorWriter) throws Exception {
         http
                 // Stateless: no session. Each request proves itself with its token.
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -46,6 +50,8 @@ class SecurityConfig {
                                 "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/v1/me").authenticated()
                         .anyRequest().denyAll())
+                // First of ours: a flood is refused before any token check or database lookup.
+                .addFilterBefore(new RateLimitFilter(rateLimiter, errorWriter), AuthorizationFilter.class)
                 .addFilterBefore(new JwtAuthenticationFilter(jwtDecoder, users), AuthorizationFilter.class);
         return http.build();
     }

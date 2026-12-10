@@ -14,7 +14,19 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(@Min(1) int maxClips, @Valid Legal legal, @Valid Security security, @Valid Jwt jwt,
-        @Valid Refresh refresh, @Valid Cors cors) {
+        @Valid Refresh refresh, @Valid Cors cors, @Valid Lockout lockout, @Valid RateLimit rateLimit) {
+
+    /** Account lock after repeated wrong passwords: maxFailures in a row lock the account for lockMinutes. */
+    public record Lockout(@Min(1) @Max(100) int maxFailures, @Min(1) @Max(1440) int lockMinutes) {
+    }
+
+    /**
+     * Limits on login and register requests, separately for each of the two endpoints. A bucket holds this many
+     * requests and refills over a minute. authPerMinute is per client address. globalAuthPerMinute is the total
+     * for all addresses together: a backstop that no header can influence (see RateLimitFilter).
+     */
+    public record RateLimit(@Min(1) int authPerMinute, @Min(1) int globalAuthPerMinute) {
+    }
 
     /**
      * Refresh token settings. graceSeconds is how long a just-used token may be presented again without

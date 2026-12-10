@@ -45,7 +45,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ApiError> handleApi(ApiException ex) {
         ErrorCode code = ex.getErrorCode();
         log.warn("API error {} requestId={}", code.code(), requestId());
-        return ResponseEntity.status(code.status()).body(body(code, ex.getArgs(), List.of()));
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(code.status());
+        if (ex instanceof TooManyRequestsException limited) {
+            response.header(HttpHeaders.RETRY_AFTER, String.valueOf(limited.getRetryAfterSeconds()));
+        }
+        return response.body(body(code, ex.getArgs(), List.of()));
     }
 
     /** Anything unexpected: log the details here, tell the client nothing about them. */

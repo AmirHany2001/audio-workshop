@@ -12,7 +12,8 @@ class RefreshCookieFactoryTest {
 
     private RefreshCookieFactory factory(boolean secure) {
         var properties = new AppProperties(10, null, null, null,
-                new AppProperties.Refresh(14, 10, secure), new AppProperties.Cors(List.of("http://localhost")));
+                new AppProperties.Refresh(14, 10, secure), new AppProperties.Cors(List.of("http://localhost")),
+                null, null);
         return new RefreshCookieFactory(properties);
     }
 

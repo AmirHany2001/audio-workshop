@@ -579,3 +579,49 @@ Pessimistic locking assumes conflicts are likely: it locks the row when reading 
 A cookie is sent automatically by the browser, so another website could make the browser call our refresh endpoint. `SameSite` blocks most of that. A required custom header adds a second layer: an HTML form or an `<img>` cannot add custom headers, and when JavaScript from another origin adds one with `fetch`, the browser first sends a preflight request (an `OPTIONS` request that asks the server "may this origin send this header and method?"). Our CORS allowlist answers no for unknown origins, so the real request is never sent. Requests from our own frontend are same-origin (through the rewrite) and need no preflight. The header value itself is not secret; what protects us is that the browser enforces the preflight.
 
 **ملاحظة:** الـ form مش بيقدر يضيف header مخصص، والـ fetch من موقع تاني بيعمل preflight والـ CORS عندنا بيرفضه. القيمة نفسها مش سر.
+
+---
+
+# Brute-force protection
+
+## Q53. Why lock an account after failed logins, and how can the lockout itself be abused?
+
+**Answer:**
+Without a limit, an attacker can try millions of passwords against one account. A lockout (for example 5 failures, then 15 minutes) makes online guessing impractical, because each lock allows only a handful of guesses. The cost: lockout can be turned into a weapon (denial of service against one user). An attacker who knows a victim's email can fail 5 times on purpose, every 15 minutes, and keep the victim out. We reduce this with a short lock, an automatic unlock (no admin needed), a per-IP rate limiter so one source cannot do it at scale, and by clearing the counter after a successful login or password reset. Some systems use a growing delay instead of a hard lock; the trade-off is the same.
+
+**ملاحظة:** القفل بيمنع التخمين، بس حد ممكن يقفل حساب غيره عمداً. عشان كده القفل قصير وبيتفك لوحده.
+
+## Q54. How do you count failed attempts correctly when requests arrive at the same time, and when the answer is an error?
+
+**Answer:**
+Two problems. (1) Lost update: if the code reads the counter (4), adds one in Java and writes 5, two simultaneous requests both read 4 and both write 5, so one attempt is lost and the attacker gets extra guesses. The fix is an atomic statement, `UPDATE users SET failed_login_count = failed_login_count + 1 ...`, where the database does the arithmetic under a row lock. The lock time can be set in the same statement with a `CASE`. (2) Rollback: the response to a wrong password is an error (401). If the counter was incremented inside a transaction that is rolled back by the exception, the increment disappears and the attacker never gets locked (the same trap as Q50). The fix is to run the increment in its own small transaction that commits before we throw, which is what happens when the calling service is not `@Transactional` and the repository method is.
+
+**ملاحظة:** الزيادة لازم تتعمل بـ UPDATE واحد atomic، ولازم تتحفظ حتى لو الرد 401، وإلا المهاجم مش هيتقفل.
+
+## Q55. What is the difference between account lockout and IP rate limiting? How does a token bucket work?
+
+**Answer:**
+Lockout protects one account against many guesses (even from many IPs). A rate limiter protects the server against one source sending too many requests (even to many accounts). An attacker who tries one password on each of 10,000 accounts never reaches the lockout threshold of any account, but the per-IP limiter stops him. We need both. A token bucket gives each key (for example an IP) a bucket with a capacity (for example 10 tokens) that refills at a steady rate. Each request removes one token; with an empty bucket the answer is 429 Too Many Requests with a `Retry-After` header that says how many seconds to wait. It allows short bursts and enforces an average rate, and needs only two numbers per key (tokens and last refill time).
+
+**ملاحظة:** القفل بيحمي حساب واحد، والـ limiter بيحمي السيرفر من مصدر واحد. التخمين بباسورد واحد على آلاف الحسابات بيعدّي من القفل بس بيقف عند الـ limiter.
+
+## Q56. How can a login endpoint leak whether an account exists, and how do you stop it?
+
+**Answer:**
+Three channels, even when the error message is identical. (1) Status: if only real accounts can be locked, the 429 reveals which emails exist, so unknown emails must be counted and locked in the same way. (2) Time: checking a BCrypt hash takes about 100 ms, but an unknown email without a check returns in 2 ms, so the attacker only measures the response time. The fix is to run a dummy BCrypt check against a fixed hash when the email is unknown (and when the account has no password, for example Google-only), so every path pays the same cost. (3) Different messages or fields: use one generic error for unknown email, wrong password and no-password accounts. The same idea applies to registration and password reset.
+
+**ملاحظة:** التسريب ممكن يجي من الرسالة أو من كود الرد أو من سرعة الرد. بنعمل BCrypt وهمي للإيميل الغلط عشان الزمن يبقى نفسه.
+
+## Q57. Why should a rate limiter not trust the `X-Forwarded-For` header directly?
+
+**Answer:**
+Behind a proxy (Render, Vercel) the TCP connection comes from the proxy, so the real client IP is passed in `X-Forwarded-For`. But any client can send that header with any value, and what the proxy does with it matters: some proxies overwrite it, others only append their own entry at the end, which leaves a forged value at the start. A limiter keyed on a value the client can choose can be bypassed by sending a new fake IP with each request. This is subtle even with frameworks: Spring's `server.forward-headers-strategy=framework` puts the leftmost entry into `request.getRemoteAddr()`, so it is spoofable when the client can reach the API directly (we measured this in a test). Tomcat's `RemoteIpValve` (`native` strategy) does it more safely: it reads from the right and skips only the proxies you list as trusted, but then you must know your proxy chain. The defense in depth we use: a per-address bucket for the normal path, plus a global bucket that counts all callers together and ignores headers, plus per-account lockout, which does not depend on the IP at all. The lesson: never trust a header the client can write, and test the bypass instead of assuming.
+
+**ملاحظة:** الـ header ده أي حد يقدر يكتبه. Spring بتاخد أول قيمة فيه، فلو العميل بيكلّم الـ API مباشرة يقدر يزوّر IP جديد كل طلب. عشان كده معانا bucket عام لكل الناس وقفل لكل حساب، ومبنعتمدش على الـ IP لوحده.
+
+## Q58. What is the risk of an in-memory map of counters or buckets, and how do you bound it?
+
+**Answer:**
+If the key is attacker-controlled (an IP or an email), an attacker can create millions of different keys and fill the heap until the application crashes (out of memory), which is a denial of service created by the protection itself. We use a `Caffeine` cache with a maximum size and an expiry, so old or least-used entries are evicted automatically. The limits of an in-memory design: the state is lost on restart, and it is not shared between several instances, so it is right for one instance only. If we scaled out, the state would move to a shared store (the database or Redis). Also, to avoid storing personal data, the email key is stored as a hash.
+
+**ملاحظة:** أي خريطة في الذاكرة مفتاحها بيجي من المستخدم لازم يكون لها حد أقصى وانتهاء صلاحية، وإلا المهاجم يملّيها.
