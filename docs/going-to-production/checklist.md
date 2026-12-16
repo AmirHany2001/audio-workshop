@@ -69,6 +69,8 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [x] Upload endpoint with validation, bounded copy, release on failure; 100 MB streamed with live heap growth under 50 MB; client disconnect leaves nothing (S1-14, 2026-12-16).
 - [ ] **trial** Measure a 100 MB upload on Render Free (time, memory, no restart) and decide the real upload size limit (L40).
 - [ ] **before real users** Rate limit on the upload endpoint per user (L43), sweep of PENDING_UPLOAD and unedited UPLOADED clips (L42, L44).
+- [x] Download with Range (200, 206, 416), delete in three steps with a localized success message, ownership matrix, async dispatch authorization fixed (S1-15, 2026-12-16).
+- [ ] **frontend** Play downloads through a blob or a signed URL (L47).
 - [ ] **frontend** Show "X of Y used" from the clip list and explain `QUOTA_EXCEEDED` (including "wait for uploads in progress to finish").
 
 ## 4b. CI and deploy

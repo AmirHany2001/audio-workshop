@@ -44,6 +44,16 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
         this.users = users;
     }
 
+    /**
+     * A streamed download (StreamingResponseBody) finishes in a second, "async" dispatch of the same request, and
+     * Spring Security checks authorization again there. By default this filter skips that dispatch, so the check
+     * would see an anonymous caller and fail after the file was already sent ("response is already committed").
+     */
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        return false;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {

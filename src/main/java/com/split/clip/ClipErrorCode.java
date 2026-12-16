@@ -17,7 +17,11 @@ public enum ClipErrorCode implements ErrorCode {
     UPLOAD_NO_AUDIO(HttpStatus.UNPROCESSABLE_CONTENT, "error.uploadNoAudio"),
     UPLOAD_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT, "error.uploadTooLong"),
     /** Not found, and also "belongs to someone else": the two look the same so ids cannot be probed. */
-    CLIP_NOT_FOUND(HttpStatus.NOT_FOUND, "error.clipNotFound");
+    CLIP_NOT_FOUND(HttpStatus.NOT_FOUND, "error.clipNotFound"),
+    /** The clip exists but has no result yet (still uploading, queued, processing, or failed). */
+    CLIP_NOT_READY(HttpStatus.CONFLICT, "error.clipNotReady"),
+    /** Deleting now would race with work in progress on the clip. */
+    CLIP_BUSY(HttpStatus.CONFLICT, "error.clipBusy");
 
     private final HttpStatus status;
     private final String messageKey;

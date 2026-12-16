@@ -1,5 +1,6 @@
 package com.split.clip;
 
+import com.split.platform.ApiException;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,5 +35,29 @@ class ClipWriter {
     @Transactional
     void abandon(UUID clipId) {
         clips.deleteById(clipId);
+    }
+
+    /** Step 1. Work in progress (an upload, a queued or running job) cannot be deleted from under itself. */
+    @Transactional
+    Keys markDeleted(Long userId, UUID id) {
+        Clip clip = clips.findOwned(id, userId).orElseThrow(() -> new ApiException(ClipErrorCode.CLIP_NOT_FOUND));
+        switch (clip.getState()) {
+            case PENDING_UPLOAD, QUEUED, PROCESSING -> throw new ApiException(ClipErrorCode.CLIP_BUSY);
+            default -> {
+                // UPLOADED, DONE, FAILED, EXPIRED may be deleted
+            }
+        }
+        clip.setState(ClipState.DELETED);
+        clip.setQuotaBytes(0);
+        return new Keys(clip.getSourceKey(), clip.getOutputKey());
+    }
+
+    /** Step 3. */
+    @Transactional
+    void removeRow(UUID id) {
+        clips.deleteById(id);
+    }
+
+    record Keys(String source, String output) {
     }
 }

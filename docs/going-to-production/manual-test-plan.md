@@ -50,6 +50,8 @@ the real database) or **Claude** (code, config in the repository, checking).
 - [ ] **Real upload on Render (S1-14, L40):** upload a 5 MB mp3, then a 100 MB wav, from the browser (needs the frontend). Note the time and watch the Render Metrics memory graph: it must stay below 512 MB and the app must not restart. Then close the tab in the middle of a big upload and confirm the clip list shows no stuck clip after a minute (L44).
 - [ ] Upload a renamed text file (`notes.mp3`), a silent video and a 15-minute recording: each must give its own clear message in both languages.
 
+- [ ] **Download and delete (S1-15):** after a real edit exists, download the MP3 in the browser, seek in the player, close the tab in the middle, delete the clip, and check in the Cloudflare bucket that the objects are gone and the "X of Y used" figure dropped. Try the delete message in Arabic and English.
+
 ## C0. Storage (after S1-11)
 - [ ] With R2 configured on Render: upload, download, delete one real file and check the object appears and disappears in the R2 dashboard.
 - [ ] Restart the Render service and confirm the file is still there (this is what the local adapter could not do).

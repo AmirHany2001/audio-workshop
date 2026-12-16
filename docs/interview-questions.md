@@ -1007,3 +1007,38 @@ A 403 tells the caller "this id exists but is not yours", which lets someone pro
 Before the file is read we only know the worst case (the maximum result size, 30 MB), so that is what is reserved; keeping it would stop a user from having more than about three clips even for 10-second files. After ffprobe gives the real duration, the reservation becomes the expected size of the MP3 result (192 kbps is 24,000 bytes per second) plus 256 KB of headroom, never above the maximum. The estimate is an upper bound for the standard output, so the later edit cannot exceed what was counted. The cost is that the source file is not counted while it waits; that is recorded as a limitation with the sweep that removes unedited uploads.
 
 **ملاحظة:** الحجز الكبير مؤقت. بعد ما نعرف المدة بنصغّره لحجم النتيجة المتوقع، فالمستخدم يقدر يرفع أكتر.
+
+## Q110. How does HTTP Range work, and how do you serve it without reading the whole file?
+
+**Answer:**
+The server announces `Accept-Ranges: bytes`. A player that wants to seek sends `Range: bytes=start-end`. If the range is valid the server answers 206 Partial Content with `Content-Range: bytes start-end/total` and only those bytes. `bytes=1000-` means "to the end", `bytes=-500` means "the last 500 bytes". A start past the end of the file gives 416 with `Content-Range: bytes */total`. I support one range and answer 200 with the whole file for several ranges or an unreadable header, which the HTTP rules allow. The bytes come from the storage's ranged read (a `Range` header against R2, a seek on a local file), written to the response through a fixed buffer by a `StreamingResponseBody`, so memory does not depend on the file size.
+
+**ملاحظة:** الـ 206 للمدى الصحيح، والـ 416 لو البداية بره الملف. والقراءة من الـ storage بالمدى بس، من غير ما نحمّل الملف.
+
+## Q111. Why must a streaming download not hold a database connection, and how do you make sure?
+
+**Answer:**
+A download can take minutes on a slow phone. A pool of 5 connections would be exhausted by 5 slow downloads and the whole API would stop. So the clip is read in a short read-only transaction (ownership, state, range decision) that ends before the first byte is sent, `open-in-view` is off so nothing keeps the session open afterwards, and the streaming code only talks to storage. The decision (a small `Plan` record) is the only thing passed from the database step to the streaming step.
+
+**ملاحظة:** التحميل البطيء ما ينفعش يمسك connection. بنقرا بيانات الـ clip ونقفل الـ transaction قبل أول بايت.
+
+## Q112. A streamed download returned fine in the test but logged "response is already committed". What was wrong?
+
+**Answer:**
+A `StreamingResponseBody` runs in an async dispatch: the request is dispatched again after the controller returns, and Spring Security checks authorization again. My JWT filter extends `OncePerRequestFilter`, which skips async dispatches by default, so the second check saw an anonymous user and denied access after the response had already been sent (a truncated body for the client, an error in the log). The fix is to make the filter run on the async dispatch too (`shouldNotFilterAsyncDispatch()` returns false). MockMvc did not show it because it does not run the async dispatch; only a test against a real Tomcat did, which is why the download tests use a real port.
+
+**ملاحظة:** الـ streaming بيعمل dispatch تاني، والفلتر بتاعنا كان بيتخطاه. وMockMvc ما بيوريش المشكلة دي، فاستخدمنا سيرفر حقيقي.
+
+## Q113. Why delete in three steps, and what if the server dies in the middle?
+
+**Answer:**
+Step 1 (short transaction): check the owner and the state, mark the clip DELETED and set its quota to 0, so it disappears from lists and stops costing quota at once. Step 2 (no transaction): delete the objects from storage. Step 3: delete the row. A crash after step 1 leaves a hidden DELETED row that still knows its object keys, so a sweep can finish the job later; a crash before step 1 changes nothing. If storage fails in step 2 the user still gets a success (the clip is gone from their point of view) and the row is kept for the sweep. Deleting the files first would be worse: a crash would leave a clip that looks alive but has no file. Clips with work in progress (uploading, queued, processing) are refused with 409 `CLIP_BUSY`.
+
+**ملاحظة:** نخفي الـ clip ونحرر الحصة الأول، وبعدين نمسح الملفات، وبعدين الصف. لو وقع في النص الـ sweep يكمّل.
+
+## Q114. How do you return a success message in the user's language, and why also a code?
+
+**Answer:**
+Errors already use a message key and the language picked from `Accept-Language`. The delete answer reuses that: a small `ApiMessages` component resolves a key (`message.clipDeleted`) with the request's locale and returns `{code: "CLIP_DELETED", message: "..."}` with status 200. The code never changes and is what the frontend compares; the message is text to show. A 204 with no body would have worked for a program, but a person using the app expects to see a confirmation in their language.
+
+**ملاحظة:** الـ code ثابت للبرنامج، والـ message بلغة المستخدم عشان يشوف تأكيد. نفس نظام رسائل الأخطاء.

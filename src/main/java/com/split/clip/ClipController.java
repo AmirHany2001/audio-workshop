@@ -2,13 +2,23 @@ package com.split.clip;
 
 import com.split.identity.AuthUser;
 import com.split.platform.ApiException;
+import com.split.platform.ApiMessage;
+import com.split.platform.ApiMessages;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.Part;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,10 +39,17 @@ class ClipController {
 
     private final UploadService uploads;
     private final ClipQueries queries;
+    private final ClipDownloads downloads;
+    private final ClipDeleter deleter;
+    private final ApiMessages messages;
 
-    ClipController(UploadService uploads, ClipQueries queries) {
+    ClipController(UploadService uploads, ClipQueries queries, ClipDownloads downloads, ClipDeleter deleter,
+            ApiMessages messages) {
         this.uploads = uploads;
         this.queries = queries;
+        this.downloads = downloads;
+        this.deleter = deleter;
+        this.messages = messages;
     }
 
     /**
@@ -105,5 +122,40 @@ class ClipController {
     @GetMapping("/{id}")
     ClipResponse get(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
         return queries.get(user.id(), id);
+    }
+
+    /**
+     * The finished MP3, whole or one byte range (206) so a player can seek. Only the owner, only when DONE.
+     * Always "attachment": the page fetches the bytes with its token and plays them from a blob.
+     */
+    @GetMapping("/{id}/download")
+    ResponseEntity<StreamingResponseBody> download(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id,
+            @RequestHeader(value = HttpHeaders.RANGE, required = false) String range) {
+        ClipDownloads.Plan plan;
+        try {
+            plan = downloads.plan(user.id(), id, range);
+        } catch (ClipDownloads.RangeNotSatisfiableException e) {
+            return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    .header(HttpHeaders.CONTENT_RANGE, "bytes */" + e.total()).build();
+        }
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(plan.partial() ? HttpStatus.PARTIAL_CONTENT
+                : HttpStatus.OK);
+        if (plan.partial()) {
+            response.header(HttpHeaders.CONTENT_RANGE, "bytes " + plan.start() + "-"
+                    + (plan.start() + plan.length() - 1) + "/" + plan.total());
+        }
+        return response.contentType(MediaType.parseMediaType("audio/mpeg"))
+                .contentLength(plan.length())
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(plan.title() + ".mp3", StandardCharsets.UTF_8).build().toString())
+                .body(out -> downloads.send(plan, out));
+    }
+
+    /** Deletes the clip and its files and frees its quota. The answer carries a message in the request language. */
+    @DeleteMapping("/{id}")
+    ApiMessage delete(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
+        deleter.delete(user.id(), id);
+        return messages.of("CLIP_DELETED", "message.clipDeleted");
     }
 }
