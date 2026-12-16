@@ -32,6 +32,8 @@ the real database) or **Claude** (code, config in the repository, checking).
    container, and no test could show it. Lesson: tests run as an ordinary user in a writable folder; production does not.
 10. [ ] **Claude** Confirm the latest `main` is deployed (Render shows Live on the newest commit) and `/actuator/health` is UP.
 
+11. [ ] **Claude** In the deployed container check that `ffmpeg -version` and `ffprobe -version` both work as the app user (not root), and that `libmp3lame` is listed by `ffmpeg -encoders` (limitation L36). The CI installs ffmpeg itself, so it cannot show a problem in the image.
+
 ## B. Measurements (write the numbers in `hosting-and-costs.md`)
 
 - [ ] Render cold start: seconds from the first request after sleep to a normal answer.

@@ -35,8 +35,17 @@ jobs:
           java-version: "21"
           cache: maven
 
+      - name: Install ffmpeg (the ffprobe tests run the real program)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffprobe -version | head -1
+
       - name: Build and test
         run: ./mvnw -B verify
+        env:
+          # A test that needs ffprobe FAILS instead of being skipped silently when the program is missing.
+          REQUIRE_FFMPEG: "true"
 
       - name: Keep the test reports when something fails
         if: failure()

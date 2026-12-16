@@ -61,6 +61,10 @@ app:
     resend-base-url: https://api.resend.com
     cooldown-seconds: 60                         # same mail type to the same account at most once a minute
     auto-dispatch: true                          # send right after commit and from a 30 s poller
+  ffmpeg:
+    ffprobe-path: ${FFPROBE_PATH:ffprobe}         # the Docker image installs both; in dev they come from PATH
+    ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
+    probe-timeout-seconds: 10
   limits:
     cache-seconds: 15        # app_settings limits are cached this long: an admin change shows up within 15 s
   storage:

@@ -489,6 +489,8 @@ Failure policy (`JobFailurePolicy`): permanent (bad input, ffmpeg decode error, 
 - `waitFor(timeout)`. On timeout: `process.descendants()` are killed forcibly, then the process itself, then a short wait. Returns `ProcessResult(exitCode, timedOut, stderrTail, stdout)`.
 - Tracks live processes so the shutdown hook can kill them. The Docker image runs as a non-root user, so a bad FFmpeg run cannot touch system files.
 
+**S1-13 as built:** `com.split.platform.ProcessExecutor` (`run(command, workDir, timeout, stdoutLimitBytes)` returns `ProcessResult(exitCode, timedOut, stderrTail, stdout, stdoutTruncated)`; throws `ProcessExecutionException` when the program cannot start), `RingBuffer`; `com.split.media`: `MediaProbe` port, `FfprobeMediaProbe`, `MediaInfo`, `MediaProbeException(notInstalled)`. Settings `app.ffmpeg.*` (limitation L38). Fixtures in `src/test/resources/fixtures/audio/`. CI installs ffmpeg and sets `REQUIRE_FFMPEG=true`.
+
 ### G6. Stuck-job recovery
 Scheduled every 5 minutes (config) and at startup: select `PROCESSING` APP jobs with `locked_at` older than the job time limit plus a margin (default 15 minutes). Each is re-queued (if `attempts < max_attempts`) or failed, one transaction per job. The fenced completion handles a thread that was only slow.
 

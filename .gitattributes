@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+
+# Binary test fixtures must never be touched by line-ending conversion
+src/test/resources/fixtures/** binary

@@ -71,6 +71,9 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 ## 4b. CI and deploy
 - [x] CI: GitHub Actions runs the full test suite on every push and pull request (`.github/workflows/ci.yml`, 2026-12-10).
 - [ ] **author, trial** Render: set Auto-Deploy to "After CI Checks Pass" so a failing test stops a deploy (limitation L28). Check the first CI run on GitHub (Actions tab) is green.
+- [ ] **trial** CI smoke test of the real Docker image (build it, start it with a test database, check `/actuator/health`), so container-only failures show up before Render does (L35).
+- [x] CI installs ffmpeg and runs with `REQUIRE_FFMPEG=true`, so the ffprobe tests fail instead of being skipped (S1-13, 2026-12-16).
+- [ ] **trial** Check ffmpeg and ffprobe at startup (readiness) so a broken image is seen at once (L36).
 - [ ] **before real users** Dependabot for Maven and GitHub Actions versions, plus a dependency vulnerability scan in CI.
 
 ## 5. Observability
