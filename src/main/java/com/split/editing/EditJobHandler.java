@@ -1,0 +1,124 @@
+package com.split.editing;
+
+import com.split.storage.StorageService;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Comparator;
+import java.util.UUID;
+import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Runs one claimed job from start to finish. It is NOT transactional on purpose: the engine may run for minutes, and a
+ * transaction (a database connection) held that long would starve the pool. Every database step is a short call on
+ * {@link JobStateWriter}.
+ */
+@Component
+public class EditJobHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(EditJobHandler.class);
+
+    private final JobStateWriter writer;
+    private final StorageService storage;
+    private final EditEngine engine;
+    private final WorkerIdentity worker;
+    private final Path workRoot;
+
+    EditJobHandler(JobStateWriter writer, StorageService storage, EditEngine engine, WorkerIdentity worker,
+            @Value("${app.upload.work-dir}") String workDir) {
+        this.writer = writer;
+        this.storage = storage;
+        this.engine = engine;
+        this.worker = worker;
+        this.workRoot = Path.of(workDir);
+    }
+
+    /** Never throws: whatever goes wrong ends the job FAILED (or, if recovery took it, is discarded). */
+    public void run(JobQueue.ClaimedJob job) {
+        MDC.put("jobId", String.valueOf(job.jobId()));
+        MDC.put("clipId", job.clipId().toString());
+        Path dir = null;
+        String outputKey = null;
+        try {
+            String sourceKey = writer.sourceKeyOf(job.clipId());
+            if (sourceKey == null) {
+                finishFailed(job, "SOURCE_MISSING", "The clip has no source");
+                return;
+            }
+            Files.createDirectories(workRoot);
+            dir = Files.createTempDirectory(workRoot, "job-" + job.jobId() + "-");
+            Path source = dir.resolve("source");
+            try (InputStream in = storage.open(sourceKey)) {
+                Files.copy(in, source, StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            EditEngine.EngineResult result = engine.render(source, dir);   // no transaction, no connection
+
+            outputKey = "out/" + UUID.randomUUID();
+            storage.put(outputKey, result.output(), result.contentType());
+            if (writer.complete(job, worker.id(), outputKey, result.sizeBytes(), result.durationMs())) {
+                log.info("job_done attempt={}", job.attempt());
+                deleteQuietly(sourceKey);
+            } else {
+                log.warn("job_completion_fenced attempt={}: another run owns the job, the result is discarded",
+                        job.attempt());
+                deleteQuietly(outputKey);
+            }
+        } catch (EngineException e) {
+            discardOutput(outputKey);
+            finishFailed(job, e.code(), e.getMessage());
+        } catch (Exception e) {
+            log.error("job_unexpected_error", e);
+            discardOutput(outputKey);
+            finishFailed(job, "JOB_ERROR", e.getClass().getSimpleName());
+        } finally {
+            deleteDirectory(dir);
+            MDC.remove("jobId");
+            MDC.remove("clipId");
+        }
+    }
+
+    private void finishFailed(JobQueue.ClaimedJob job, String code, String message) {
+        try {
+            if (writer.fail(job, worker.id(), code, message)) {
+                log.warn("job_failed code={}", code);
+            } else {
+                log.warn("job_failure_fenced code={}: another run owns the job", code);
+            }
+        } catch (RuntimeException e) {
+            log.error("job_failure_not_recorded", e);   // the job stays PROCESSING; recovery (S1-21) handles it
+        }
+    }
+
+    private void discardOutput(String key) {
+        if (key != null) {
+            deleteQuietly(key);
+        }
+    }
+
+    private void deleteQuietly(String key) {
+        try {
+            storage.delete(key);
+        } catch (RuntimeException e) {
+            log.warn("storage_delete_failed key={}", key, e);
+        }
+    }
+
+    private static void deleteDirectory(Path dir) {
+        if (dir == null) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(dir)) {
+            walk.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
+        } catch (IOException e) {
+            log.warn("work_dir_cleanup_failed dir={}", dir, e);
+        }
+    }
+}

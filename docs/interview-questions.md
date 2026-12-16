@@ -1077,3 +1077,32 @@ After a job is saved the application publishes `JobQueued`, and the poller that 
 The clip row has a `@Version` column (optimistic locking). Both transactions read version 0 and try to write; the second `UPDATE ... WHERE version = 0` matches no row after the first commits, so Hibernate throws an optimistic locking failure and that request becomes a 409. No explicit lock is needed, and nobody waits. The test runs a delete and an enqueue together ten times and asserts that the final state is consistent: either the clip is QUEUED with its job, or the clip is gone or hidden with no job. Optimistic locking suits conflicts that are rare; for frequent ones (the quota counter) I use a pessimistic lock instead.
 
 **ملاحظة:** الـ version بيخلّي التاني يفشل بدل ما يكتب فوق الأول. مناسب للتعارض النادر، وللتعارض الكتير بنستخدم lock حقيقي.
+
+## Q120. Why a semaphore in front of a bounded executor, instead of just a queue?
+
+**Answer:**
+The jobs already have a durable queue: the database table. An in-memory queue in front of the thread pool would be a second copy of the truth, and its contents would be lost when the process dies, while the database says PROCESSING. So the application takes a permit BEFORE it claims a job, and a job is claimed only when a thread is free. The rest stay QUEUED in PostgreSQL, where other instances, restarts and recovery can see them. The semaphore size equals the thread count. (I first used a `SynchronousQueue` and removed it: a permit is released just before the thread returns to the pool, so a hand-over in that instant would be rejected.)
+
+**ملاحظة:** الطابور الحقيقي هو الجدول. الـ permit بيمنع التطبيق إنه يمسك شغل أكتر من اللي يقدر ينفّذه، والباقي يستنى في الداتابيز.
+
+## Q121. What is fencing, and why does the completion UPDATE need `locked_by` and `attempts`?
+
+**Answer:**
+A run can be slow, and the system may decide it is dead and give the job to another run. When the slow one finally finishes, it must not overwrite the newer owner's work. The completion is `UPDATE ... WHERE id=? AND state='PROCESSING' AND locked_by=? AND attempts=?`; if the job changed hands, it matches 0 rows, the run knows it is stale, deletes the file it uploaded, and logs a warning. This is the same idea as a fencing token in distributed locks: the token (here worker id plus attempt number) is checked at the moment of the write. I proved it by removing the condition and watching the test fail.
+
+**ملاحظة:** النتيجة القديمة بتتجاهل لو الـ job اتسلّم لحد تاني، لأن الـ UPDATE بيرجّع 0 صفوف.
+
+## Q122. How do you prove no database connection is held while a long task runs?
+
+**Answer:**
+The handler has no `@Transactional`; each database step is a short call on a separate bean. In the test the fake engine blocks, and while it is blocked the test reads Hikari's `getActiveConnections()` and asserts it is 0. Holding a connection for minutes would starve a pool of five connections and freeze the whole API. The same rule applies to any slow call (FFmpeg, HTTP, storage upload).
+
+**ملاحظة:** الاختبار بيوقّف المحرّك وبيقيس الـ connections النشطة من Hikari، لازم تكون صفر.
+
+## Q123. Why does the AFTER_COMMIT listener hand the work to another thread?
+
+**Answer:**
+During the `AFTER_COMMIT` phase the finished transaction's resources are still bound to the thread. A `@Transactional` method called directly from the listener joins that already-completed transaction and its changes are never committed. So the listener only wakes a separate poller thread, which has no transaction bound and starts clean ones. The wake-up queue holds one pending request: many events are covered by one drain.
+
+**ملاحظة:** الـ listener بيصحّي thread تانية بدل ما يكلم الداتابيز مباشرة، عشان الـ transaction القديمة لسه مربوطة بالـ thread.
+

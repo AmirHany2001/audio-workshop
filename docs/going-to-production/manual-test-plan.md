@@ -101,3 +101,5 @@ Everything else built by then: upload, edit, download, quotas, retention, Arabic
 Backups and restore test, uptime monitor and alerts, error tracking, security headers, bot protection, real terms of
 use and privacy policy, account deletion and export, takedown procedure, staging environment, paid hosting, penetration
 test. They become mandatory when strangers can sign up or when money is involved.
+- [ ] (S1-17, after S1-19) Start an edit, close the browser tab, wait: does the job finish, or does Render sleep mid-job (L54)? Read the Render log for `job_done` and the MDC jobId.
+- [ ] (S1-17) Deploy while a job runs and read the shutdown lines (L55).

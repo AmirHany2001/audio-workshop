@@ -466,6 +466,8 @@ Other endpoints:
 
 **S1-16 as built:** migration `V6__edit_jobs.sql` (the full designed table, indexes and CHECKs), `com.split.editing`: `EditJob`, `EditJobState/Type/Runner`, `EditJobRepository.lockNextDue` (native, `FOR UPDATE SKIP LOCKED`), `JobQueue.enqueue(ownerId, clipId)` and `claim(workerId)` returning `ClaimedJob`, `JobQueued` event, `EditingErrorCode.JOB_ALREADY_ACTIVE` (409). `ClipRepository` became public so `editing` can use it. The poller, executor and handler are S1-17.
 
+**S1-17 as built:** `JobRunner` (permits + bounded `job-` executor, one claiming `job-poller-` thread, wakes on `JobQueued`, at startup after 15 s, and every `app.jobs.poll-interval` = 5 min), `EditJobHandler` (no transaction; downloads the source, calls `EditEngine`, uploads `out/<uuid>`, fenced completion), `JobStateWriter` (fenced `complete` and `fail`), `EditEngine` port with `UnavailableEditEngine` until S1-18, `WorkerIdentity` (`host-bootId`). Settings: `app.jobs.threads` (1), `app.jobs.auto-run` (false in tests), `app.jobs.poll-interval`. Stuck-job recovery stays in S1-21.
+
 ### G3. What the job handler does (no transaction open during FFmpeg)
 1. Claim transaction (clip becomes PROCESSING in the same transaction).
 2. Short read transaction: load clip data.

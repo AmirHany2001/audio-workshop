@@ -96,6 +96,26 @@ public class Clip {
         return clip;
     }
 
+    /** The job produced the result. The row's CHECK needs the output, the finish time and the expiry together. */
+    public void markDone(String outputKey, long sizeBytes, int durationMs, Instant now, Instant expiresAt) {
+        this.state = ClipState.DONE;
+        this.outputKey = outputKey;
+        this.outputSizeBytes = sizeBytes;
+        this.outputDurationMs = durationMs;
+        this.quotaBytes = sizeBytes;   // the reservation becomes the real size
+        this.sourceKey = null;         // the source is not kept after a successful edit
+        this.doneAt = now;
+        this.expiresAt = expiresAt;
+        this.errorCode = null;
+    }
+
+    /** The job failed for good: the space is free again at once (quota 0). */
+    public void markFailed(String errorCode) {
+        this.state = ClipState.FAILED;
+        this.errorCode = errorCode;
+        this.quotaBytes = 0;
+    }
+
     public UUID getId() {
         return id;
     }

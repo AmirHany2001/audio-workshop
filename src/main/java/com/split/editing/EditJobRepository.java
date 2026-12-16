@@ -3,6 +3,7 @@ package com.split.editing;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -21,4 +22,16 @@ public interface EditJobRepository extends JpaRepository<EditJob, Long> {
             FOR UPDATE SKIP LOCKED
             """, nativeQuery = true)
     Optional<EditJob> lockNextDue(@Param("now") Instant now);
+
+    /**
+     * The fenced finish: changes the job only if it is still PROCESSING, locked by this worker, on this attempt.
+     * Returns the number of rows changed: 0 means someone else owns the job now.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE edit_jobs SET state = :state, finished_at = :now, error = :error
+            WHERE id = :id AND state = 'PROCESSING' AND locked_by = :lockedBy AND attempts = :attempt
+            """, nativeQuery = true)
+    int finishOwned(@Param("id") Long id, @Param("lockedBy") String lockedBy, @Param("attempt") int attempt,
+            @Param("state") String state, @Param("now") Instant now, @Param("error") String error);
 }
