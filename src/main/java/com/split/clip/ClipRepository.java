@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface ClipRepository extends JpaRepository<Clip, UUID> {
+public interface ClipRepository extends JpaRepository<Clip, UUID> {
 
     /** One aggregate query, served by ix_clips_owner_created. Free states (failed, expired, deleted) are left out. */
     @Query("""

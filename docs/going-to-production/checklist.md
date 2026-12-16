@@ -78,6 +78,8 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **author, trial** Render: set Auto-Deploy to "After CI Checks Pass" so a failing test stops a deploy (limitation L28). Check the first CI run on GitHub (Actions tab) is green.
 - [ ] **trial** CI smoke test of the real Docker image (build it, start it with a test database, check `/actuator/health`), so container-only failures show up before Render does (L35).
 - [x] CI installs ffmpeg and runs with `REQUIRE_FFMPEG=true`, so the ffprobe tests fail instead of being skipped (S1-13, 2026-12-16).
+- [x] Job queue: table V6, enqueue, claim with `FOR UPDATE SKIP LOCKED`, one active job per clip enforced by the database, event after commit, races tested (S1-16, 2026-12-16).
+- [ ] **info** V6 is applied to the Neon production database by the first deploy that contains it: read the Flyway lines of the Render log (done in the S1-16 deploy check).
 - [ ] **trial** Check ffmpeg and ffprobe at startup (readiness) so a broken image is seen at once (L36).
 - [ ] **before real users** Dependabot for Maven and GitHub Actions versions, plus a dependency vulnerability scan in CI.
 

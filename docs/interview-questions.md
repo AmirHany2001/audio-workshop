@@ -1042,3 +1042,38 @@ Step 1 (short transaction): check the owner and the state, mark the clip DELETED
 Errors already use a message key and the language picked from `Accept-Language`. The delete answer reuses that: a small `ApiMessages` component resolves a key (`message.clipDeleted`) with the request's locale and returns `{code: "CLIP_DELETED", message: "..."}` with status 200. The code never changes and is what the frontend compares; the message is text to show. A 204 with no body would have worked for a program, but a person using the app expects to see a confirmation in their language.
 
 **ملاحظة:** الـ code ثابت للبرنامج، والـ message بلغة المستخدم عشان يشوف تأكيد. نفس نظام رسائل الأخطاء.
+
+## Q115. Why is the job queue a PostgreSQL table and not Redis or RabbitMQ?
+
+**Answer:**
+Three reasons, none of them "it is simpler". First, atomicity: starting an edit changes the clip (UPLOADED to QUEUED) and creates the job, and these two must happen together or not at all. In one database that is one transaction; with a separate broker it is a dual write, and a crash between the two leaves a queued clip with no job, or a job for a clip that was never queued (the cure is an outbox, which is more machinery). Second, durability: PostgreSQL writes to disk with strong guarantees, while Redis keeps data in memory, so a restart can lose queued jobs unless persistence is tuned, and even then there are small windows. Third, operations: no extra service to host, pay for, secure and monitor on a free tier. The cost is speed (a table is slower than Redis, and polling has a price), which does not matter at a few jobs a day. The queue sits behind a `JobQueue` class, so it can be replaced if the load grows. Redis is a good fit for other things, for example rate limiting counters.
+
+**ملاحظة:** الداتابيز بتخلّينا نحدّث الـ clip ونسجّل الـ job في transaction واحدة، وبتحفظ على القرص. Redis أسرع بس في الذاكرة وبيفصل الاتنين. وبما إن الحمل صغير، الداتابيز كفاية ونقدر نبدّلها بعدين.
+
+## Q116. How do you make sure two workers never take the same job?
+
+**Answer:**
+The claim is one short transaction with `SELECT ... WHERE state='QUEUED' AND run_after <= now ORDER BY run_after, id LIMIT 1 FOR UPDATE SKIP LOCKED`, then an update to PROCESSING. `FOR UPDATE` locks the chosen row, so no other transaction can take it. `SKIP LOCKED` makes other workers skip rows that are locked instead of waiting, so each one gets a different job and nobody blocks. I tested both parts separately with mutations: without any lock a four-thread test takes jobs twice, and with a plain `FOR UPDATE` a second worker waits for the first one's open transaction (a test that holds a claim open and expects the other worker to get another job within 5 seconds fails). Plain `FOR UPDATE` alone is still correct but serializes the workers.
+
+**ملاحظة:** FOR UPDATE بيقفل الصف، وSKIP LOCKED بيخلّي الباقيين يتخطّوه بدل ما يستنّوا. جرّبنا الاتنين بإزالة كل واحد ورأينا الاختبار بيفشل.
+
+## Q117. A user double-clicks "start". How do you prevent two jobs for one clip?
+
+**Answer:**
+Three layers. The service checks that the clip is UPLOADED (a quick, friendly error). Updating the clip uses its `@Version`, so two concurrent submits cannot both change the same version: one fails and becomes a 409. And the database has a partial unique index, `UNIQUE (clip_id) WHERE state IN ('QUEUED','PROCESSING')`, which refuses a second active job whatever the code does; finished jobs do not count, so a clip can be edited again later. A test starts six threads at the same instant and asserts exactly one job exists, repeated ten times, because a race that passes once proves little.
+
+**ملاحظة:** فحص في الكود، و@Version، وunique index جزئي في الداتابيز. الأخير هو الضمان الحقيقي.
+
+## Q118. What does `@TransactionalEventListener(AFTER_COMMIT)` give you here?
+
+**Answer:**
+After a job is saved the application publishes `JobQueued`, and the poller that starts the work will listen to it. A plain event listener runs immediately, inside the transaction: it could wake the worker before the job is committed (the worker finds nothing) or for a job that is later rolled back. With `AFTER_COMMIT` the listener runs only after the data is really saved, and never if the transaction rolls back. It also means no code asks the database every second, which matters on a serverless database that bills compute time while awake; a slow fallback poll covers a lost event. A test enqueues inside a transaction that then fails and asserts that no event was heard.
+
+**ملاحظة:** الإشارة بتتبعت بعد الـ commit بس، فالـ thread ما يصحاش على job لسه ما اتحفظش.
+
+## Q119. Two requests change the same row at once (a delete and an enqueue). How do you stop a deleted clip from having a job?
+
+**Answer:**
+The clip row has a `@Version` column (optimistic locking). Both transactions read version 0 and try to write; the second `UPDATE ... WHERE version = 0` matches no row after the first commits, so Hibernate throws an optimistic locking failure and that request becomes a 409. No explicit lock is needed, and nobody waits. The test runs a delete and an enqueue together ten times and asserts that the final state is consistent: either the clip is QUEUED with its job, or the clip is gone or hidden with no job. Optimistic locking suits conflicts that are rare; for frequent ones (the quota counter) I use a pessimistic lock instead.
+
+**ملاحظة:** الـ version بيخلّي التاني يفشل بدل ما يكتب فوق الأول. مناسب للتعارض النادر، وللتعارض الكتير بنستخدم lock حقيقي.

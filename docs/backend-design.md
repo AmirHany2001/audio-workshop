@@ -464,6 +464,8 @@ Other endpoints:
 - Shutdown: Boot graceful shutdown. On `ContextClosedEvent`, `ProcessExecutor` kills tracked child processes. FFmpeg does not die with the JVM by itself.
 - Virtual threads are not used for the job executor (CPU-bound, must be bounded).
 
+**S1-16 as built:** migration `V6__edit_jobs.sql` (the full designed table, indexes and CHECKs), `com.split.editing`: `EditJob`, `EditJobState/Type/Runner`, `EditJobRepository.lockNextDue` (native, `FOR UPDATE SKIP LOCKED`), `JobQueue.enqueue(ownerId, clipId)` and `claim(workerId)` returning `ClaimedJob`, `JobQueued` event, `EditingErrorCode.JOB_ALREADY_ACTIVE` (409). `ClipRepository` became public so `editing` can use it. The poller, executor and handler are S1-17.
+
 ### G3. What the job handler does (no transaction open during FFmpeg)
 1. Claim transaction (clip becomes PROCESSING in the same transaction).
 2. Short read transaction: load clip data.
