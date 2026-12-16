@@ -1,0 +1,153 @@
+package com.split.editing;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.split.media.MediaInfo;
+import com.split.media.MediaProbe;
+import com.split.media.MediaProbeException;
+import com.split.platform.ProcessExecutionException;
+import com.split.platform.ProcessExecutor;
+import com.split.platform.ProcessResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** The engine's decisions, with a fake process and a fake probe: runs everywhere, no FFmpeg needed. */
+class FfmpegEditEngineLogicTest {
+
+    private static final MediaInfo SOURCE = new MediaInfo(true, 10_000, "mp3", 44100, 2, 128_000, "mp3");
+    private static final MediaInfo GOOD = new MediaInfo(true, 10_040, "mp3", 44100, 2, 192_000, "mp3");
+
+    private final ProcessExecutor executor = mock(ProcessExecutor.class);
+    private final MediaProbe probe = mock(MediaProbe.class);
+    private FfmpegEditEngine engine;
+
+    @TempDir
+    Path dir;
+    private Path source;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        engine = new FfmpegEditEngine(executor, probe, "ffmpeg", 5);
+        source = Files.writeString(dir.resolve("source"), "x");
+    }
+
+    private static ProcessResult exit(int code, boolean timedOut) {
+        return new ProcessResult(code, timedOut, "stderr text", new byte[0], false);
+    }
+
+    private void ffmpegWrites() {
+        when(executor.run(anyList(), any(), any(), anyInt())).thenAnswer(inv -> {
+            Files.writeString(dir.resolve("result.mp3"), "mp3 bytes");
+            return exit(0, false);
+        });
+    }
+
+    private EngineException failure() {
+        return org.junit.jupiter.api.Assertions.assertThrows(EngineException.class, () -> engine.render(source, dir));
+    }
+
+    @Test
+    void aGoodRunReturnsTheMeasuredResult() throws Exception {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(GOOD);
+        ffmpegWrites();
+
+        var result = engine.render(source, dir);
+
+        assertThat(result.durationMs()).isEqualTo(10_040);
+        assertThat(result.contentType()).isEqualTo("audio/mpeg");
+        assertThat(result.sizeBytes()).isEqualTo("mp3 bytes".length());
+    }
+
+    @Test
+    void aSourceWithoutAudioFails() {
+        when(probe.probe(source)).thenReturn(new MediaInfo(false, 5000, "", -1, -1, -1, "mp4"));
+
+        assertThat(failure().code()).isEqualTo("EDIT_FAILED");
+    }
+
+    @Test
+    void anUnreadableSourceFails() {
+        when(probe.probe(source)).thenThrow(new MediaProbeException("not media"));
+
+        assertThat(failure().code()).isEqualTo("EDIT_FAILED");
+    }
+
+    @Test
+    void aMissingProbeProgramIsAServerProblemNotABadFile() {
+        when(probe.probe(source)).thenThrow(new MediaProbeException("no ffprobe", true, null));
+
+        assertThat(failure().code()).isEqualTo("ENGINE_NOT_INSTALLED");
+    }
+
+    @Test
+    void aMissingFfmpegIsReported() {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        when(executor.run(anyList(), any(), any(), anyInt())).thenThrow(new ProcessExecutionException("cannot start", null));
+
+        assertThat(failure().code()).isEqualTo("ENGINE_NOT_INSTALLED");
+    }
+
+    @Test
+    void aTimeoutIsReported() {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        when(executor.run(anyList(), any(), any(), anyInt())).thenReturn(exit(-1, true));
+
+        assertThat(failure().code()).isEqualTo("EDIT_TIMEOUT");
+    }
+
+    @Test
+    void aNonZeroExitFailsWithoutLeakingStderrIntoTheMessage() {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        when(executor.run(anyList(), any(), any(), anyInt())).thenReturn(exit(1, false));
+
+        EngineException e = failure();
+
+        assertThat(e.code()).isEqualTo("EDIT_FAILED");
+        assertThat(e.getMessage()).doesNotContain("stderr text");
+    }
+
+    @Test
+    void anOutputThatIsNotAStandardMp3IsRejected() {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        ffmpegWrites();
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 10_000, "aac", 44100, 2, 1, "m4a"));
+        assertThat(failure().code()).isEqualTo("OUTPUT_INVALID");
+
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 10_000, "mp3", 22050, 2, 1, "mp3"));
+        assertThat(failure().code()).isEqualTo("OUTPUT_INVALID");
+
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 10_000, "mp3", 44100, 1, 1, "mp3"));
+        assertThat(failure().code()).isEqualTo("OUTPUT_INVALID");
+    }
+
+    @Test
+    void anOutputWithTheWrongLengthIsRejected() {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        ffmpegWrites();
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 4_000, "mp3", 44100, 2, 1, "mp3"));
+
+        assertThat(failure().code()).as("cut off half way").isEqualTo("OUTPUT_INVALID");
+    }
+
+    @Test
+    void theToleranceIsOneSecond() throws Exception {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        ffmpegWrites();
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 9_000, "mp3", 44100, 2, 1, "mp3"));
+        assertThat(engine.render(source, dir).durationMs()).isEqualTo(9_000);
+
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 8_999, "mp3", 44100, 2, 1, "mp3"));
+        assertThat(failure().code()).isEqualTo("OUTPUT_INVALID");
+    }
+}

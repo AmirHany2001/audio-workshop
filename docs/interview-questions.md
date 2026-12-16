@@ -1106,3 +1106,24 @@ During the `AFTER_COMMIT` phase the finished transaction's resources are still b
 
 **ملاحظة:** الـ listener بيصحّي thread تانية بدل ما يكلم الداتابيز مباشرة، عشان الـ transaction القديمة لسه مربوطة بالـ thread.
 
+## Q124. How do you test code that calls an external program like FFmpeg?
+
+**Answer:**
+Three layers. (1) A pure function builds the argument list, so a plain unit test checks the exact command with no process. (2) The engine's decisions (timeout, non-zero exit, wrong output) are tested with a mocked `ProcessExecutor` and a mocked probe, so they run everywhere in milliseconds. (3) A few tests run the real program on tiny fixture files and check the result with a different tool (ffprobe), not with our own code; they are tagged, skipped locally if the program is missing, and mandatory in CI (`REQUIRE_FFMPEG=true`) so a silent skip cannot hide a broken pipeline. One end-to-end test goes through queue, runner, FFmpeg, storage and database.
+
+**ملاحظة:** دالة نقية للأمر، وmock للقرارات، واختبارات قليلة بـ FFmpeg حقيقي على ملفات صغيرة، وفي الـ CI إلزامية.
+
+## Q125. Why not let the user choose FFmpeg options?
+
+**Answer:**
+Anything a user controls and that reaches a command line is an injection risk: FFmpeg can read other files, open network URLs or write anywhere (`-i http://...`, `-f`, output paths). So no user text enters the argument list at all: only fixed flags, numbers from a validated model, and paths the server created. The list is passed as separate arguments to `ProcessBuilder`, never through a shell, so even an odd file name cannot add an option. A test with a hostile-looking path checks it stays one argument. The features users want (trim, fade) are typed operations that the server turns into flags.
+
+**ملاحظة:** مفيش نص من المستخدم بيوصل للأمر. اللي بيحدد الأمر هو السيرفر بس.
+
+## Q126. Why verify the output with ffprobe after FFmpeg succeeds?
+
+**Answer:**
+Exit code 0 means FFmpeg thinks it finished, not that the file is what we promised. A damaged source can decode only partly and still exit 0, giving a file that is much shorter. So the engine probes the result and requires mp3, 44.1 kHz, stereo and a duration within one second of the source; otherwise the job fails with `OUTPUT_INVALID` instead of delivering a truncated file as DONE. The size is checked against the configured limit before upload, so an oversized result never reaches storage.
+
+**ملاحظة:** exit code صفر مش ضمان. بنفحص النتيجة بنفسنا قبل ما نقول DONE.
+

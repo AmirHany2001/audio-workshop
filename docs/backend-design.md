@@ -489,6 +489,8 @@ Failure policy (`JobFailurePolicy`): permanent (bad input, ffmpeg decode error, 
 - `OperationValidator`: at most N ops (config); `0 <= start < end <= source duration`; the minimum result length is 1 s. The fixed order rule (trim, speed, fade, volume, normalize, limiter, per system-design) is checked here, so later operations drop in.
 - Exact FFmpeg seek behavior (input seeking versus output seeking) must be tested on the fixtures (R9).
 
+**S1-18 as built:** `FfmpegCommandBuilder.convert` (pure; `-vn -map 0:a:0 -map_metadata -1 -ar 44100 -ac 2 -c:a libmp3lame -b:a 192k`), `FfmpegEditEngine` (probes the source, runs FFmpeg with `app.ffmpeg.edit-timeout-seconds` = 300, probes the result: mp3, 44.1 kHz, stereo, duration within 1 s). Codes: `EDIT_FAILED`, `EDIT_TIMEOUT`, `OUTPUT_INVALID`, `ENGINE_NOT_INSTALLED`; the handler adds `OUTPUT_TOO_LARGE` (size over `max_output_bytes`, checked before upload). The engine port and `UnavailableEditEngine` placeholder are replaced.
+
 ### G5. ProcessExecutor (platform)
 - Takes a `List<String>`, a working directory, a timeout and a stdout mode (discard, or capture up to 1 MB for ffprobe JSON).
 - Built with `ProcessBuilder`: a cleared environment with only a safe `PATH`. Stdin is closed immediately, and `-nostdin` is passed as well.

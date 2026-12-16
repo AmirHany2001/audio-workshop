@@ -81,6 +81,7 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [x] Job queue: table V6, enqueue, claim with `FOR UPDATE SKIP LOCKED`, one active job per clip enforced by the database, event after commit, races tested (S1-16, 2026-12-16).
 - [x] Job runner: poller woken by the JobQueued event, bounded executor with permits, fenced completion, no DB connection during the engine (S1-17, 2026-12-17).
 - [x] V6 applied to Neon production (S1-16 deploy log, 2026-12-16).
+- [x] FFmpeg engine, convert-only, verified with ffprobe, tested on real fixtures and end to end (S1-18, 2026-12-17).
 - [ ] **before real users** Stuck-job recovery (S1-21) must exist before the edit endpoint (S1-19) goes to production.
 - [ ] **trial** Check ffmpeg and ffprobe at startup (readiness) so a broken image is seen at once (L36).
 - [ ] **before real users** Dependabot for Maven and GitHub Actions versions, plus a dependency vulnerability scan in CI.

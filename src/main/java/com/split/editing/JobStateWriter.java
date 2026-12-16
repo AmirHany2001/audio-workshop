@@ -61,6 +61,11 @@ class JobStateWriter {
         return true;
     }
 
+    /** The largest result a clip may have (app_settings.max_output_bytes). */
+    long maxOutputBytes() {
+        return jdbc.sql("SELECT value FROM app_settings WHERE key = 'max_output_bytes'").query(Long.class).single();
+    }
+
     private long retentionDays() {
         return jdbc.sql("SELECT value FROM app_settings WHERE key = 'retention_days'").query(Long.class).single();
     }

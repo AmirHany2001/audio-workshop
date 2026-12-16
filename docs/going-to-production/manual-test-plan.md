@@ -103,3 +103,6 @@ use and privacy policy, account deletion and export, takedown procedure, staging
 test. They become mandatory when strangers can sign up or when money is involved.
 - [ ] (S1-17, after S1-19) Start an edit, close the browser tab, wait: does the job finish, or does Render sleep mid-job (L54)? Read the Render log for `job_done` and the MDC jobId.
 - [ ] (S1-17) Deploy while a job runs and read the shutdown lines (L55).
+- [ ] (S1-18, after S1-19) Upload a 15-20 minute mp3 on production and time the convert job (L58); check the result plays and has no tags.
+- [ ] (S1-18) The Docker image has `libmp3lame`: the first real job on Render must reach DONE (not `ENGINE_NOT_INSTALLED`/`EDIT_FAILED`).
+

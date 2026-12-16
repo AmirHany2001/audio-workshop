@@ -61,6 +61,9 @@ public class EditJobHandler {
 
             EditEngine.EngineResult result = engine.render(source, dir);   // no transaction, no connection
 
+            if (result.sizeBytes() > writer.maxOutputBytes()) {
+                throw new EngineException("OUTPUT_TOO_LARGE", "The result is larger than the allowed size");
+            }
             outputKey = "out/" + UUID.randomUUID();
             storage.put(outputKey, result.output(), result.contentType());
             if (writer.complete(job, worker.id(), outputKey, result.sizeBytes(), result.durationMs())) {
