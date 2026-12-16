@@ -8,7 +8,7 @@ public record ClipResponse(UUID id, String title, ClipState state, String errorC
         Long sourceSizeBytes, Integer outputDurationMs, Long outputSizeBytes, Instant createdAt, Instant doneAt,
         Instant expiresAt) {
 
-    static ClipResponse of(Clip clip) {
+    public static ClipResponse of(Clip clip) {
         return new ClipResponse(clip.getId(), clip.getTitle(), clip.getState(), clip.getErrorCode(),
                 clip.getSourceDurationMs(), clip.getSourceSizeBytes(), clip.getOutputDurationMs(),
                 clip.getOutputSizeBytes(), clip.getCreatedAt(), clip.getDoneAt(), clip.getExpiresAt());

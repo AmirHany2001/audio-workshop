@@ -105,4 +105,7 @@ test. They become mandatory when strangers can sign up or when money is involved
 - [ ] (S1-17) Deploy while a job runs and read the shutdown lines (L55).
 - [ ] (S1-18, after S1-19) Upload a 15-20 minute mp3 on production and time the convert job (L58); check the result plays and has no tags.
 - [ ] (S1-18) The Docker image has `libmp3lame`: the first real job on Render must reach DONE (not `ENGINE_NOT_INSTALLED`/`EDIT_FAILED`).
+- [ ] (S1-19) On production: upload, trim 2 s to 5 s, wait for DONE, download and play: about 3 s long. Then trim the result again (copy mode) and check the quality is unchanged by ear.
+- [ ] (S1-19) Try to edit a clip twice at the same moment from two tabs: one must get 409.
+- [ ] (S1-19) Make the second edit fail (e.g. a range past the end) and check the first result is still downloadable.
 

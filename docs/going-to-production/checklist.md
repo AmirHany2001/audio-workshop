@@ -82,7 +82,9 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [x] Job runner: poller woken by the JobQueued event, bounded executor with permits, fenced completion, no DB connection during the engine (S1-17, 2026-12-17).
 - [x] V6 applied to Neon production (S1-16 deploy log, 2026-12-16).
 - [x] FFmpeg engine, convert-only, verified with ffprobe, tested on real fixtures and end to end (S1-18, 2026-12-17).
-- [ ] **before real users** Stuck-job recovery (S1-21) must exist before the edit endpoint (S1-19) goes to production.
+- [x] Edit endpoint with Trim, validator, re-edit of a finished clip, lossless copy-mode trim (S1-19, 2026-12-17).
+- [ ] **before real users** Stuck-job recovery (S1-21) and the failure policy (S1-20): the edit endpoint is now live in production code (L51).
+- [ ] **before real users** Rate limit on upload and edit paths (L43, L59).
 - [ ] **trial** Check ffmpeg and ffprobe at startup (readiness) so a broken image is seen at once (L36).
 - [ ] **before real users** Dependabot for Maven and GitHub Actions versions, plus a dependency vulnerability scan in CI.
 

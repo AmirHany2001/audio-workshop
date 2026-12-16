@@ -25,9 +25,12 @@ final class JobTestSupport {
     static UUID clip(JdbcClient jdbc, long ownerId, String state) {
         return jdbc.sql("""
                 INSERT INTO clips (owner_id, state, title, original_filename, quota_bytes, source_key,
-                                   output_key, expires_at, done_at)
-                VALUES (:o, :s, 't', 'f.mp3', 100, 'src/x',
+                                   source_duration_ms, output_key, output_size_bytes, output_duration_ms,
+                                   expires_at, done_at)
+                VALUES (:o, :s, 't', 'f.mp3', 100, 'src/x', 10000,
                         CASE WHEN :s = 'DONE' THEN 'out/x' END,
+                        CASE WHEN :s = 'DONE' THEN 100 END,
+                        CASE WHEN :s = 'DONE' THEN 10000 END,
                         CASE WHEN :s = 'DONE' THEN now() END,
                         CASE WHEN :s = 'DONE' THEN now() END) RETURNING id
                 """).param("o", ownerId).param("s", state).query(UUID.class).single();

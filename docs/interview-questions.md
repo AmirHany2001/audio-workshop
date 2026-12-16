@@ -1127,3 +1127,38 @@ Exit code 0 means FFmpeg thinks it finished, not that the file is what we promis
 
 **ملاحظة:** exit code صفر مش ضمان. بنفحص النتيجة بنفسنا قبل ما نقول DONE.
 
+## Q127. How do you model a list of different operations in JSON, and what went wrong for you?
+
+**Answer:**
+A sealed interface `Operation` with records (`Trim`) and Jackson's `@JsonTypeInfo(property="type")` plus `@JsonSubTypes`. The set of kinds is closed in the code, so an unknown `type` is a 400 and no free text can reach FFmpeg. The bug I hit: serializing a `List<Operation>` with `writeValueAsString(list)` wrote `[{"startMs":..}]` without the `type` field, because generics are erased at run time and Jackson sees the elements as unknown objects; reading it back would have failed. A test that checked the stored JSON caught it. The fix is to give the element type explicitly, `writerFor(new TypeReference<List<Operation>>(){})`. The JSON is stored in a `jsonb` column with an `ops_version` so the shape can change later.
+
+**ملاحظة:** النوع بيضيع وقت التشغيل مع الـ generics، فلازم نقول لـ Jackson نوع العنصر صراحة عند الكتابة.
+
+## Q128. Why does an edit endpoint return 202 and not 200?
+
+**Answer:**
+202 Accepted means "I took the request and will do it", which is true: the work is only queued. The response carries the clip in state `QUEUED`, and the client polls `GET /clips/{id}` until `DONE` or `FAILED`. Returning 200 or 201 would suggest the result exists. The state machine, not the status code, tells the client what happens next.
+
+**ملاحظة:** 202 يعني "استلمت وهنفّذ"، مش "خلص".
+
+## Q129. Why does re-encoding an MP3 lose quality, and how do you avoid it when trimming?
+
+**Answer:**
+MP3 is lossy: the first encoding threw information away. A normal trim decodes to raw audio, cuts, and encodes again, which discards a little more each time. When the source is already our standard MP3 and the only operation is a trim, FFmpeg can cut the compressed data without decoding (`-c copy`): no loss, and much faster. The price is that the cut falls on a frame boundary, about 26 ms. Any other operation (speed, fade) needs the audio decoded, so it re-encodes. I proved copy mode by checking that a chunk of the result's bytes appears unchanged inside the source, and that the same trim with encoding does not.
+
+**ملاحظة:** القص بالنسخ مش بيفك الضغط، فمفيش فقدان. بنثبته بإن بايتات الناتج موجودة زي ما هي في الأصل.
+
+## Q130. A user edits a finished clip and the edit fails. What do they get?
+
+**Answer:**
+The earlier result. The source of the second edit is the first result, and it is deleted only after the new result is saved; if the job fails, the clip returns to DONE with the old output and records the error code. Making a failure destroy the user's work would be a data-loss bug, so a test fails the second edit and asserts the old file still exists and the clip is DONE. During the job the quota reserves the old size plus room for the new result, checked under the same user-row lock as an upload, so two edits cannot both squeeze in.
+
+**ملاحظة:** الناتج القديم ما بيتمسحش إلا بعد ما الجديد يتحفظ. لو التعديل فشل المستخدم ما يخسرش شغله.
+
+## Q131. Where do you validate the operations, and why before queueing?
+
+**Answer:**
+In a pure `OperationValidator` called inside the enqueue transaction, against the clip's current length (the source length, or the previous result's length). A bad range is a 422 with a named rule (`EDIT_INVALID_RANGE`, `EDIT_TOO_SHORT`, ...) and nothing is queued, so the user gets the answer at once instead of a job that fails minutes later. The same numbers are the only user-controlled values that reach the FFmpeg command, which is why they are checked as `0 <= start < end <= length` including extreme values like `Long.MAX_VALUE`. The engine checks the result again, because input validation does not prove what FFmpeg produced.
+
+**ملاحظة:** نرفض الطلب الغلط فورًا بدل ما نكتشفه بعد دقايق في الـ job.
+

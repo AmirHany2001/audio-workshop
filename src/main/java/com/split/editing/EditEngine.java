@@ -8,8 +8,13 @@ import java.nio.file.Path;
  */
 public interface EditEngine {
 
-    /** Reads {@code source}, writes the result inside {@code workDir}, and describes it. */
-    EngineResult render(Path source, Path workDir) throws EngineException;
+    /** Reads {@code source}, applies the plan, writes the result inside {@code workDir}, and describes it. */
+    EngineResult render(Path source, Path workDir, EditPlan plan) throws EngineException;
+
+    /** Convert only (no operations). */
+    default EngineResult render(Path source, Path workDir) throws EngineException {
+        return render(source, workDir, EditPlan.convertOnly());
+    }
 
     record EngineResult(Path output, long sizeBytes, int durationMs, String contentType) {
     }

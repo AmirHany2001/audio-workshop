@@ -20,12 +20,14 @@ class ControllableEngine {
         volatile CountDownLatch release = new CountDownLatch(0);   // 0 = does not wait
         volatile Throwable failWith;
         final AtomicReference<String> jobIdSeenInMdc = new AtomicReference<>();
+        final AtomicReference<EditPlan> lastPlan = new AtomicReference<>();
 
         void reset() {
             entered = new CountDownLatch(1);
             release = new CountDownLatch(0);
             failWith = null;
             jobIdSeenInMdc.set(null);
+            lastPlan.set(null);
         }
 
         void holdNext() {
@@ -33,7 +35,8 @@ class ControllableEngine {
         }
 
         @Override
-        public EngineResult render(Path source, Path workDir) throws EngineException {
+        public EngineResult render(Path source, Path workDir, EditPlan plan) throws EngineException {
+            lastPlan.set(plan);
             jobIdSeenInMdc.set(MDC.get("jobId"));
             entered.countDown();
             try {

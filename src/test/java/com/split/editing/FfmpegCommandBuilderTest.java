@@ -38,4 +38,43 @@ class FfmpegCommandBuilderTest {
 
         assertThat(cmd).contains("-nostdin", "-vn").doesNotContain("sh", "-c", "bash");
     }
+
+    @Test
+    void aTrimAfterTheInputMakesAnExactCutAndEncodesOnce() {
+        List<String> cmd = FfmpegCommandBuilder.build("ffmpeg", source, output, new Trim(2000, 5500), false);
+
+        assertThat(cmd).containsExactly("ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
+                "-i", source.toAbsolutePath().toString(), "-ss", "2.000", "-t", "3.500",
+                "-vn", "-map", "0:a:0", "-map_metadata", "-1", "-ar", "44100", "-ac", "2",
+                "-c:a", "libmp3lame", "-b:a", "192k", output.toAbsolutePath().toString());
+    }
+
+    @Test
+    void copyModeCutsTheCompressedDataWithoutEncoding() {
+        List<String> cmd = FfmpegCommandBuilder.build("ffmpeg", source, output, new Trim(1250, 4000), true);
+
+        assertThat(cmd).containsExactly("ffmpeg", "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
+                "-ss", "1.250", "-i", source.toAbsolutePath().toString(), "-t", "2.750",
+                "-vn", "-map", "0:a:0", "-map_metadata", "-1", "-c:a", "copy", output.toAbsolutePath().toString());
+        assertThat(cmd).doesNotContain("libmp3lame", "-b:a");
+    }
+
+    @Test
+    void copyModeWithoutATrimIsAProgrammingError() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> FfmpegCommandBuilder.build("ffmpeg", source, output, null, true))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void secondsAreFormattedWithADotWhateverTheLocale() {
+        java.util.Locale old = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"));
+            assertThat(FfmpegCommandBuilder.seconds(5)).isEqualTo("0.005");
+            assertThat(FfmpegCommandBuilder.seconds(61_250)).isEqualTo("61.250");
+        } finally {
+            java.util.Locale.setDefault(old);
+        }
+    }
 }

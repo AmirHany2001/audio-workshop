@@ -4,14 +4,19 @@ import com.split.clip.Clip;
 import com.split.clip.ClipErrorCode;
 import com.split.clip.ClipRepository;
 import com.split.clip.ClipState;
+import com.split.clip.QuotaService;
 import com.split.platform.ApiException;
 import com.split.user.User;
 import com.split.user.UserRepository;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,9 +38,18 @@ public class JobQueue {
     private final UserRepository users;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final OperationValidator validator;
+    private final QuotaService quota;
+    private final JdbcClient jdbc;
+    private final ObjectMapper json;
 
     JobQueue(EditJobRepository jobs, ClipRepository clips, UserRepository users, Clock clock,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events, OperationValidator validator, QuotaService quota, JdbcClient jdbc,
+            ObjectMapper json) {
+        this.validator = validator;
+        this.quota = quota;
+        this.jdbc = jdbc;
+        this.json = json;
         this.jobs = jobs;
         this.clips = clips;
         this.users = users;
@@ -43,19 +57,41 @@ public class JobQueue {
         this.events = events;
     }
 
-    /**
-     * Puts the clip's edit in the queue. The clip must be the caller's and UPLOADED. A second submit, even at the
-     * same instant, is refused: the clip's version check stops a concurrent change, and the database's unique index
-     * is the last line of defence.
-     */
+    /** Convert only: no operations. */
     @Transactional
     public Long enqueue(Long ownerId, UUID clipId) {
+        return enqueue(ownerId, clipId, List.of());
+    }
+
+    /**
+     * Puts the clip's edit in the queue. The clip must be the caller's and UPLOADED (first edit) or DONE (editing a
+     * result again). The operations are checked against the clip's current length first. A second submit, even at the
+     * same instant, is refused: the clip's version check stops a concurrent change, and the database's unique index is
+     * the last line of defence.
+     */
+    @Transactional
+    public Long enqueue(Long ownerId, UUID clipId, List<Operation> ops) {
         Clip clip = clips.findOwned(clipId, ownerId).orElseThrow(() -> new ApiException(ClipErrorCode.CLIP_NOT_FOUND));
-        if (clip.getState() != ClipState.UPLOADED) {
+        ClipState from = clip.getState();
+        if (from != ClipState.UPLOADED && from != ClipState.DONE) {
             throw new ApiException(ClipErrorCode.CLIP_NOT_READY);
         }
+        boolean again = from == ClipState.DONE;
+        Integer length = again ? clip.getOutputDurationMs() : clip.getSourceDurationMs();
+        long resultMs = validator.validate(ops, length);
+        // The element type must be given: a List<Operation> loses its type at run time, and without it Jackson would
+        // leave out the "type" field the reader needs.
+        String opsJson = json.writerFor(new TypeReference<List<Operation>>() { }).writeValueAsString(ops);
         User owner = users.getReferenceById(ownerId);
         try {
+            if (again) {
+                // The old result stays until the new one exists, so room for both is reserved now.
+                long room = Math.min(maxOutputBytes(), Math.max(resultMs, 0) / 1000 * 24_000 + 256 * 1024);
+                quota.ensureRoomFor(ownerId, room);
+                clip.beginReedit(opsJson, clip.getOutputSizeBytes() + room);
+            } else {
+                clip.setOps(opsJson);
+            }
             clip.setState(ClipState.QUEUED);
             clips.saveAndFlush(clip);   // version check: a concurrent delete or enqueue of this clip fails here
             EditJob job = jobs.saveAndFlush(EditJob.forClip(owner, clip, clock.instant()));   // unique index fires here
@@ -66,6 +102,10 @@ public class JobQueue {
         } catch (DataIntegrityViolationException e) {
             throw new ApiException(EditingErrorCode.JOB_ALREADY_ACTIVE);
         }
+    }
+
+    private long maxOutputBytes() {
+        return jdbc.sql("SELECT value FROM app_settings WHERE key = 'max_output_bytes'").query(Long.class).single();
     }
 
     /**

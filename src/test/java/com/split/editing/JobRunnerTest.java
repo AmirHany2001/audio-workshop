@@ -33,6 +33,8 @@ class JobRunnerTest {
     @Autowired
     JobRunner runner;
     @Autowired
+    JobQueue queue;
+    @Autowired
     ControllableEngine.Engine engine;
     @Autowired
     DataSource dataSource;
@@ -233,5 +235,88 @@ class JobRunnerTest {
     @Test
     void theErrorCodeEnumIsStillAnErrorCode() {
         assertThat(ErrorCode.class.isAssignableFrom(EditingErrorCode.class)).isTrue();
+    }
+
+    /** A DONE clip whose result really exists in storage under out/<uuid>. */
+    private UUID doneClipWithResult(String oldKey) throws Exception {
+        UUID clip = JobTestSupport.clip(jdbc, owner, "DONE");
+        Path file = Files.createTempFile("res", ".bin");
+        Files.writeString(file, "earlier result");
+        storage.put(oldKey, file, "audio/mpeg");
+        Files.delete(file);
+        jdbc.sql("UPDATE clips SET output_key = :k WHERE id = :c").param("k", oldKey).param("c", clip).update();
+        return clip;
+    }
+
+    @Test
+    void theEnginesPlanCarriesTheOperationsAndKnowsTheSourceIsAlreadyStandard() throws Exception {
+        String oldKey = "out/" + UUID.randomUUID();
+        UUID clip = doneClipWithResult(oldKey);
+
+        queue.enqueue(owner, clip, java.util.List.of(new Trim(1000, 4000)));
+        runner.drain();
+        awaitTrue("clip DONE again", () -> "DONE".equals(clipState(clip))
+                && !oldKey.equals(jdbc.sql("SELECT output_key FROM clips WHERE id = :c").param("c", clip)
+                        .query(String.class).single()));
+
+        EditPlan plan = engine.lastPlan.get();
+        assertThat(plan.ops()).containsExactly(new Trim(1000, 4000));
+        assertThat(plan.sourceIsStandardMp3()).isTrue();
+    }
+
+    @Test
+    void aFirstEditIsNotTreatedAsAStandardSource() throws Exception {
+        UUID clip = queuedClipWithSource();
+
+        runner.drain();
+        awaitTrue("job DONE", () -> "DONE".equals(jobState(clip)));
+
+        assertThat(engine.lastPlan.get().sourceIsStandardMp3()).isFalse();
+    }
+
+    @Test
+    void aSuccessfulSecondEditReplacesTheResultAndRemovesTheOldOne() throws Exception {
+        String oldKey = "out/" + UUID.randomUUID();
+        UUID clip = doneClipWithResult(oldKey);
+
+        queue.enqueue(owner, clip, java.util.List.of());
+        runner.drain();
+        awaitTrue("new result", () -> "DONE".equals(clipState(clip)) && !oldKey.equals(
+                jdbc.sql("SELECT output_key FROM clips WHERE id = :c").param("c", clip).query(String.class).single()));
+
+        var row = jdbc.sql("SELECT output_key, source_key, quota_bytes, output_size_bytes FROM clips WHERE id = :c")
+                .param("c", clip).query((rs, n) -> new Object[] {rs.getString(1), rs.getString(2), rs.getLong(3),
+                        rs.getLong(4)}).single();
+        assertThat((String) row[0]).startsWith("out/").isNotEqualTo(oldKey);
+        assertThat(row[1]).isNull();
+        assertThat(row[2]).as("the reservation shrinks to the real size").isEqualTo(row[3]);
+        awaitTrue("old result removed", () -> !storage.exists(oldKey));
+        assertThat(storage.exists((String) row[0])).isTrue();
+    }
+
+    @Test
+    void aFailedSecondEditKeepsTheEarlierResult() throws Exception {
+        String oldKey = "out/" + UUID.randomUUID();
+        UUID clip = doneClipWithResult(oldKey);
+        engine.failWith = new EngineException("EDIT_FAILED", "cannot do this");
+
+        queue.enqueue(owner, clip, java.util.List.of(new Trim(1000, 4000)));
+        runner.drain();
+        awaitTrue("job FAILED", () -> "FAILED".equals(jobState(clip)));
+
+        var row = jdbc.sql("SELECT state, output_key, source_key, error_code, quota_bytes, output_size_bytes "
+                        + "FROM clips WHERE id = :c").param("c", clip)
+                .query((rs, n) -> new Object[] {rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getLong(5), rs.getLong(6)}).single();
+        assertThat(row[0]).as("back to the last good result, not FAILED").isEqualTo("DONE");
+        assertThat(row[1]).isEqualTo(oldKey);
+        assertThat(row[2]).isNull();
+        assertThat(row[3]).as("remembers why").isEqualTo("EDIT_FAILED");
+        assertThat(row[4]).as("the reservation shrinks back").isEqualTo(row[5]);
+        assertThat(storage.exists(oldKey)).as("the earlier result was not deleted").isTrue();
+        // and the user can try again
+        engine.reset();
+        awaitTrue("idle", () -> runner.running() == 0);
+        queue.enqueue(owner, clip, java.util.List.of());
     }
 }

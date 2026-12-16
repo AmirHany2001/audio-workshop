@@ -85,8 +85,8 @@ class JobQueueTest {
     }
 
     @Test
-    void onlyAnUploadedClipCanBeQueued() {
-        for (String state : List.of("PENDING_UPLOAD", "QUEUED", "PROCESSING", "DONE", "FAILED")) {
+    void onlyAnUploadedOrFinishedClipCanBeQueued() {
+        for (String state : List.of("PENDING_UPLOAD", "QUEUED", "PROCESSING", "FAILED")) {
             UUID clip = JobTestSupport.clip(jdbc, alice, state);
             assertThatThrownBy(() -> queue.enqueue(alice, clip)).as(state).isInstanceOf(ApiException.class)
                     .extracting(e -> ((ApiException) e).getErrorCode()).isEqualTo(ClipErrorCode.CLIP_NOT_READY);

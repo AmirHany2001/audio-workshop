@@ -118,4 +118,69 @@ class FfmpegEditEngineTest {
         assertThat(e.code()).isEqualTo("EDIT_TIMEOUT");
         assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(20));
     }
+
+    /** A 10 second standard MP3 (what an earlier edit leaves behind), made with FFmpeg itself. */
+    private Path standardTenSeconds() {
+        Path p = dir.resolve("standard.mp3");
+        var made = executor.run(List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                "anoisesrc=d=10:c=pink:r=44100", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "192k",
+                p.toAbsolutePath().toString()), null, Duration.ofSeconds(60), 0);
+        assertThat(made.succeeded()).isTrue();
+        return p;
+    }
+
+    private static boolean containsChunk(byte[] whole, byte[] part, int from, int length) {
+        String haystack = new String(whole, StandardCharsets.ISO_8859_1);
+        String needle = new String(part, from, length, StandardCharsets.ISO_8859_1);
+        return haystack.contains(needle);
+    }
+
+    @Test
+    void aTrimOfAnyUploadGivesTheRequestedLength() throws Exception {
+        var result = engine.render(copy("tone.wav"), dir,
+                new EditPlan(List.of(new Trim(500, 1500)), false));
+
+        MediaInfo info = probe.probe(result.output());
+        assertThat(info.durationMs()).isBetween(900L, 1100L);
+        assertThat(info.codec()).isEqualTo("mp3");
+    }
+
+    @Test
+    void aTrimFromTwoToFiveSecondsGivesAboutThreeSeconds() throws Exception {
+        Path source = standardTenSeconds();
+
+        var result = engine.render(source, dir, new EditPlan(List.of(new Trim(2000, 5000)), false));
+
+        MediaInfo info = probe.probe(result.output());
+        assertThat(info.durationMs()).isBetween(2950L, 3100L);
+        assertThat(info.bitrate()).isBetween(160_000L, 220_000L);
+    }
+
+    @Test
+    void trimmingAStandardResultCutsItWithoutEncodingAgain() throws Exception {
+        Path source = standardTenSeconds();
+        byte[] sourceBytes = Files.readAllBytes(source);
+
+        var result = engine.render(source, dir, new EditPlan(List.of(new Trim(2000, 6000)), true));
+
+        MediaInfo info = probe.probe(result.output());
+        assertThat(info.durationMs()).isBetween(3900L, 4100L);
+        assertThat(info.codec()).isEqualTo("mp3");
+        assertThat(info.sampleRate()).isEqualTo(44100);
+        assertThat(info.channels()).isEqualTo(2);
+        // The proof: the compressed bytes in the middle of the result are found, unchanged, inside the source.
+        byte[] out = Files.readAllBytes(result.output());
+        assertThat(containsChunk(sourceBytes, out, out.length / 2, 4000)).as("bytes are copied, not re-made").isTrue();
+    }
+
+    @Test
+    void theSameTrimWithEncodingDoesNotCopyTheBytes() throws Exception {
+        Path source = standardTenSeconds();
+        byte[] sourceBytes = Files.readAllBytes(source);
+
+        var result = engine.render(source, dir, new EditPlan(List.of(new Trim(2000, 6000)), false));
+
+        byte[] out = Files.readAllBytes(result.output());
+        assertThat(containsChunk(sourceBytes, out, out.length / 2, 4000)).as("a real encode makes new bytes").isFalse();
+    }
 }

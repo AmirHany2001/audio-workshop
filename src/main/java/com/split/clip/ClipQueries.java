@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Reading clips for their owner. Read-only transactions, no lazy loading is needed (the owner is never touched). */
 @Service
-class ClipQueries {
+public class ClipQueries {
 
     /** A hard cap: the list never grows without limit (the quota keeps real accounts far below it). */
     static final int LIST_CAP = 100;
@@ -30,7 +30,7 @@ class ClipQueries {
     }
 
     @Transactional(readOnly = true)
-    ClipResponse get(Long userId, UUID id) {
+    public ClipResponse get(Long userId, UUID id) {
         return clips.findOwned(id, userId).map(ClipResponse::of)
                 .orElseThrow(() -> new ApiException(ClipErrorCode.CLIP_NOT_FOUND));
     }

@@ -6,7 +6,15 @@ import org.springframework.http.HttpStatus;
 /** Errors of the editing feature. The codes are part of the API contract: never reword them. */
 public enum EditingErrorCode implements ErrorCode {
     /** The clip already has a job waiting or running (a double submit). */
-    JOB_ALREADY_ACTIVE(HttpStatus.CONFLICT, "error.jobAlreadyActive");
+    JOB_ALREADY_ACTIVE(HttpStatus.CONFLICT, "error.jobAlreadyActive"),
+    /** More operations than the configured maximum. */
+    EDIT_TOO_MANY_OPERATIONS(HttpStatus.UNPROCESSABLE_CONTENT, "error.editTooManyOperations"),
+    /** The same kind of operation twice in one request (its meaning would be unclear). */
+    EDIT_DUPLICATE_OPERATION(HttpStatus.UNPROCESSABLE_CONTENT, "error.editDuplicateOperation"),
+    /** Start before 0, start not before end, or end past the length of the clip. */
+    EDIT_INVALID_RANGE(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidRange"),
+    /** The result would be shorter than the minimum. */
+    EDIT_TOO_SHORT(HttpStatus.UNPROCESSABLE_CONTENT, "error.editTooShort");
 
     private final HttpStatus status;
     private final String messageKey;

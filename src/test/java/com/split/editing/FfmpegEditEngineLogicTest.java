@@ -150,4 +150,48 @@ class FfmpegEditEngineLogicTest {
         when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 8_999, "mp3", 44100, 2, 1, "mp3"));
         assertThat(failure().code()).isEqualTo("OUTPUT_INVALID");
     }
+
+    @Test
+    void withATrimTheResultIsExpectedToBeAsLongAsTheCut() throws Exception {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        ffmpegWrites();
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 3_020, "mp3", 44100, 2, 1, "mp3"));
+
+        var result = engine.render(source, dir, new EditPlan(java.util.List.of(new Trim(2000, 5000)), false));
+
+        assertThat(result.durationMs()).isEqualTo(3_020);
+    }
+
+    @Test
+    void aTrimThatCameOutAsLongAsTheWholeSourceIsRejected() {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        ffmpegWrites();
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 10_000, "mp3", 44100, 2, 1, "mp3"));
+
+        EngineException e = org.junit.jupiter.api.Assertions.assertThrows(EngineException.class,
+                () -> engine.render(source, dir, new EditPlan(java.util.List.of(new Trim(2000, 5000)), false)));
+
+        assertThat(e.code()).isEqualTo("OUTPUT_INVALID");
+    }
+
+    @Test
+    void copyModeIsUsedOnlyForALoneTrimOfAStandardSource() throws Exception {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        ffmpegWrites();
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 3_000, "mp3", 44100, 2, 1, "mp3"));
+        var captor = org.mockito.ArgumentCaptor.forClass(java.util.List.class);
+        var trim = java.util.List.<Operation>of(new Trim(2000, 5000));
+
+        engine.render(source, dir, new EditPlan(trim, true));
+        engine.render(source, dir, new EditPlan(trim, false));
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(GOOD);   // no trim: as long as the source
+        engine.render(source, dir, new EditPlan(java.util.List.of(), true));
+
+        org.mockito.Mockito.verify(executor, org.mockito.Mockito.times(3)).run(captor.capture(), any(), any(), anyInt());
+        @SuppressWarnings("unchecked")
+        java.util.List<java.util.List<String>> commands = (java.util.List<java.util.List<String>>) (java.util.List<?>) captor.getAllValues();
+        assertThat(commands.get(0)).contains("copy").doesNotContain("libmp3lame");
+        assertThat(commands.get(1)).contains("libmp3lame").doesNotContain("copy");
+        assertThat(commands.get(2)).as("no trim: always a real conversion").contains("libmp3lame");
+    }
 }

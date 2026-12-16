@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
  * held only for this short transaction (never during the file upload), and it only blocks the same user.
  */
 @Service
-class QuotaService {
+public class QuotaService {
 
     private final UserRepository users;
     private final ClipRepository clips;
@@ -51,6 +51,23 @@ class QuotaService {
         }
         // 3. Insert in the same transaction. The commit that follows releases the lock.
         return clips.save(Clip.reserve(user, title, originalFilename, allowed.maxOutputBytes(), clock.instant()));
+    }
+
+    /**
+     * Checks that the account can hold {@code additionalBytes} more, under the same user-row lock as an upload, so two
+     * edits at once cannot both pass. Joins the caller's transaction: the lock is held until that commits.
+     *
+     * @throws ApiException QUOTA_EXCEEDED
+     */
+    @Transactional
+    public void ensureRoomFor(Long userId, long additionalBytes) {
+        User user = users.lockById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("No such user " + userId));
+        EffectiveLimits allowed = limits.forUser(user);
+        QuotaUsage used = clips.usageOf(userId, ClipState.freeOfQuota());
+        if (used.bytes() + additionalBytes > allowed.maxBytes()) {
+            throw new ApiException(ClipErrorCode.QUOTA_EXCEEDED);
+        }
     }
 
     /** What the account occupies now (for the clip list and the "X of Y used" display). */

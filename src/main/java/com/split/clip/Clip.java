@@ -69,6 +69,14 @@ public class Clip {
     private String errorCode;
 
     /** Optimistic locking: two writers of one clip, the second gets an OptimisticLockingFailureException. */
+    /** The operations of the latest edit, as JSON text (jsonb in the table). Read and written as text on purpose. */
+    @org.hibernate.annotations.ColumnTransformer(read = "ops::text", write = "?::jsonb")
+    @Column(name = "ops", columnDefinition = "jsonb")
+    private String ops;
+
+    @Column(name = "ops_version", nullable = false)
+    private int opsVersion = 1;
+
     @Version
     @Column(name = "version", nullable = false)
     private int version;
@@ -114,6 +122,36 @@ public class Clip {
         this.state = ClipState.FAILED;
         this.errorCode = errorCode;
         this.quotaBytes = 0;
+    }
+
+    public String getOps() {
+        return ops;
+    }
+
+    /** Remembers what the edit asked for. A change in the JSON shape means a new opsVersion and a reader for the old one. */
+    public void setOps(String opsJson) {
+        this.ops = opsJson;
+    }
+
+    /**
+     * Starts another edit on a finished clip: its result becomes the source, and stays in place (it is only removed once
+     * the new result exists). The reservation covers the old result plus the room the new one may need.
+     */
+    public void beginReedit(String opsJson, long reservedBytes) {
+        this.sourceKey = this.outputKey;
+        this.sourceSizeBytes = this.outputSizeBytes;
+        this.sourceDurationMs = this.outputDurationMs;
+        this.ops = opsJson;
+        this.quotaBytes = reservedBytes;
+        this.errorCode = null;
+    }
+
+    /** A later edit failed: the clip goes back to its last good result and remembers why the edit did not happen. */
+    public void restoreAfterFailedReedit(String errorCode) {
+        this.state = ClipState.DONE;
+        this.sourceKey = null;
+        this.quotaBytes = this.outputSizeBytes == null ? 0 : this.outputSizeBytes;
+        this.errorCode = errorCode;
     }
 
     public UUID getId() {

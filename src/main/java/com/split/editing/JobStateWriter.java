@@ -5,10 +5,13 @@ import com.split.clip.ClipRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The short database steps at the end of a job. Their own bean so each is a real transaction, and so the handler that
@@ -23,18 +26,29 @@ class JobStateWriter {
     private final ClipRepository clips;
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final ObjectMapper json;
 
-    JobStateWriter(EditJobRepository jobs, ClipRepository clips, JdbcClient jdbc, Clock clock) {
+    JobStateWriter(EditJobRepository jobs, ClipRepository clips, JdbcClient jdbc, Clock clock, ObjectMapper json) {
+        this.json = json;
         this.jobs = jobs;
         this.clips = clips;
         this.jdbc = jdbc;
         this.clock = clock;
     }
 
-    /** Where the source is, read in a short transaction. Empty if the clip is gone. */
+    /** What a run needs to know about its clip, read in a short transaction. */
+    record JobInput(String sourceKey, List<Operation> ops, boolean sourceIsStandardMp3) {
+    }
+
+    /** Null if the clip is gone. The source is a standard MP3 exactly when it is the result of an earlier edit. */
     @Transactional(readOnly = true)
-    String sourceKeyOf(UUID clipId) {
-        return clips.findById(clipId).map(Clip::getSourceKey).orElse(null);
+    JobInput inputOf(UUID clipId) {
+        return clips.findById(clipId).map(clip -> {
+            List<Operation> ops = clip.getOps() == null ? List.of()
+                    : json.readValue(clip.getOps(), new TypeReference<List<Operation>>() { });
+            boolean standard = clip.getSourceKey() != null && clip.getSourceKey().equals(clip.getOutputKey());
+            return new JobInput(clip.getSourceKey(), ops, standard);
+        }).orElse(null);
     }
 
     /** Job DONE and clip DONE together. False = fenced out: nothing changed. */
@@ -57,7 +71,13 @@ class JobStateWriter {
         if (jobs.finishOwned(job.jobId(), workerId, job.attempt(), EditJobState.FAILED.name(), now, shortMessage) != 1) {
             return false;
         }
-        clips.findById(job.clipId()).ifPresent(clip -> clip.markFailed(code));
+        clips.findById(job.clipId()).ifPresent(clip -> {
+            if (clip.getOutputKey() != null) {
+                clip.restoreAfterFailedReedit(code);   // an earlier result exists: keep it, do not lose it
+            } else {
+                clip.markFailed(code);
+            }
+        });
         return true;
     }
 

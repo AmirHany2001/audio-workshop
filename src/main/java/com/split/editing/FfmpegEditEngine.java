@@ -43,13 +43,16 @@ class FfmpegEditEngine implements EditEngine {
     }
 
     @Override
-    public EngineResult render(Path source, Path workDir) throws EngineException {
+    public EngineResult render(Path source, Path workDir, EditPlan plan) throws EngineException {
         MediaInfo sourceInfo = probeOrFail(source, "EDIT_FAILED");
         if (!sourceInfo.hasAudio()) {
             throw new EngineException("EDIT_FAILED", "The source has no audio stream");
         }
         Path output = workDir.resolve("result.mp3");
-        List<String> command = FfmpegCommandBuilder.convert(ffmpegPath, source, output);
+        Trim trim = plan.trim();
+        boolean copy = trim != null && plan.ops().size() == 1 && plan.sourceIsStandardMp3();
+        long expectedMs = trim != null ? trim.endMs() - trim.startMs() : sourceInfo.durationMs();
+        List<String> command = FfmpegCommandBuilder.build(ffmpegPath, source, output, trim, copy);
         ProcessResult result;
         try {
             result = executor.run(command, workDir, timeout, 0);
@@ -64,7 +67,7 @@ class FfmpegEditEngine implements EditEngine {
             throw new EngineException("EDIT_FAILED", "FFmpeg exited with code " + result.exitCode());
         }
         MediaInfo out = probeOrFail(output, "OUTPUT_INVALID");
-        verify(out, sourceInfo);
+        verify(out, expectedMs);
         try {
             return new EngineResult(output, Files.size(output), (int) out.durationMs(), "audio/mpeg");
         } catch (IOException e) {
@@ -80,13 +83,13 @@ class FfmpegEditEngine implements EditEngine {
         }
     }
 
-    private static void verify(MediaInfo out, MediaInfo source) throws EngineException {
+    private static void verify(MediaInfo out, long expectedMs) throws EngineException {
         boolean standard = out.hasAudio() && "mp3".equals(out.codec()) && out.sampleRate() == FfmpegCommandBuilder.SAMPLE_RATE
                 && out.channels() == FfmpegCommandBuilder.CHANNELS;
         if (!standard) {
             throw new EngineException("OUTPUT_INVALID", "The result is not a standard MP3");
         }
-        if (out.durationMs() <= 0 || Math.abs(out.durationMs() - source.durationMs()) > DURATION_TOLERANCE_MS) {
+        if (out.durationMs() <= 0 || Math.abs(out.durationMs() - expectedMs) > DURATION_TOLERANCE_MS) {
             throw new EngineException("OUTPUT_INVALID", "The result has the wrong length");
         }
     }

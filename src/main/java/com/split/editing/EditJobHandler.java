@@ -47,7 +47,8 @@ public class EditJobHandler {
         Path dir = null;
         String outputKey = null;
         try {
-            String sourceKey = writer.sourceKeyOf(job.clipId());
+            JobStateWriter.JobInput input = writer.inputOf(job.clipId());
+            String sourceKey = input == null ? null : input.sourceKey();
             if (sourceKey == null) {
                 finishFailed(job, "SOURCE_MISSING", "The clip has no source");
                 return;
@@ -59,7 +60,7 @@ public class EditJobHandler {
                 Files.copy(in, source, StandardCopyOption.REPLACE_EXISTING);
             }
 
-            EditEngine.EngineResult result = engine.render(source, dir);   // no transaction, no connection
+            EditEngine.EngineResult result = engine.render(source, dir, new EditPlan(input.ops(), input.sourceIsStandardMp3()));   // no transaction, no connection
 
             if (result.sizeBytes() > writer.maxOutputBytes()) {
                 throw new EngineException("OUTPUT_TOO_LARGE", "The result is larger than the allowed size");
