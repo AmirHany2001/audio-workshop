@@ -965,3 +965,45 @@ Many MP3 files do not store a duration in the audio stream, but the container-le
 Tests that need ffprobe are tagged `@Tag("ffmpeg")` and use `Assumptions` so a developer without ffmpeg still gets a green build locally. The danger is a silent skip in CI: the suite looks green while nothing was tested. So the workflow installs ffmpeg and sets `REQUIRE_FFMPEG=true`, and the test turns a missing binary into a failure in that case. The inputs are tiny fixture files (2 seconds each, about 450 KB in total) generated once with ffmpeg and committed; `.gitattributes` marks them binary so Git on Windows never changes their line endings.
 
 **ملاحظة:** الـ skip الصامت في الـ CI خطر، فبنفرض الفشل لو البرنامج مش موجود. والملفات الصغيرة ثابتة ومعلّمة binary عشان git على Windows ما يبوّظهاش.
+
+## Q104. How do you handle a 150 MB upload without loading it in memory?
+
+**Answer:**
+Three things. First, multipart parsing is configured to always spool to disk (`file-size-threshold=0`). Second, the service copies the stream to a work file with a fixed 64 KB buffer and a byte counter that stops at the limit, so memory use does not depend on the file size and an endless body cannot fill the disk. Third, ffprobe and the storage `put` work from the file on disk. I prove it with a real-server test: a 100 MB WAV is streamed (generated on the fly, so the test does not hold it either), and a sampler forces a garbage collection and measures the live heap during the upload; the growth must stay under 50 MB. MockMvc cannot show this, because it keeps the body in memory, so the test starts a real Tomcat.
+
+**ملاحظة:** الملف بيتنسخ على القرص بـ buffer ثابت وعدّاد حد أقصى، فالذاكرة ما بتتأثرش بحجمه. واختبرنا ده بسيرفر حقيقي لأن MockMvc بيحط الـ body في الذاكرة.
+
+## Q105. Why reserve the quota before you receive the file, and how is that possible with multipart?
+
+**Answer:**
+If a user is over the limit, receiving 150 MB just to refuse it wastes bandwidth, disk and time. The authentication filter and the `Content-Length` pre-check use headers only. With `spring.servlet.multipart.resolve-lazily=true` the body is not parsed until the code calls `request.getPart("file")`, so the controller reserves the room first (a short transaction that locks the user row) and only then asks for the part. The trade-off is that the file name lives inside the body, so the clip is created with placeholder names that are replaced when the upload succeeds, and a wrong extension is only noticed after the body arrived.
+
+**ملاحظة:** الـ multipart بيتحلّل متأخر عشان نحجز الحصة الأول. والتنازل إن اسم الملف جوه الـ body، فبنحط اسم مؤقت.
+
+## Q106. An upload fails half way. How do you guarantee nothing leaks?
+
+**Answer:**
+Everything after the reservation is in one try block: any exception releases the reservation (the clip row is deleted in its own short transaction), removes the stored object if it was already written (best effort), and a `finally` deletes the work file. The cases are tested: a bad file, a too-long recording, a file over the limit, a missing part, a storage failure made with a Mockito spy, and a real client that closes the socket in the middle of the body (real Tomcat). If the server itself crashes the code cannot clean up, so an orphan sweep for old PENDING_UPLOAD rows is planned and recorded as a limitation.
+
+**ملاحظة:** أي فشل بيرجّع الحصة ويمسح الملف المؤقت وأي object اتكتب. والانهيار الكامل بيتعالج بكنس لاحقًا.
+
+## Q107. Why check the first bytes of the file as well as the extension and ffprobe?
+
+**Answer:**
+The extension and the Content-Type header are chosen by the client, so they prove nothing. Magic bytes (`ID3` or an MPEG sync for mp3, `RIFF....WAVE`, `ftyp` for mp4/m4a) are a cheap check that the content at least claims to be what the name says, done before starting a process. ffprobe is the final judge: it decides whether there is a real audio stream and gives the duration. Each layer catches different cases: a renamed text file fails on the bytes, a file with a valid header but garbage inside passes the bytes and fails in ffprobe, and a silent video passes both and is refused for having no audio.
+
+**ملاحظة:** الامتداد بيتزوّر، والبايتات الأولى فحص رخيص، وffprobe هو الحكم الأخير.
+
+## Q108. Why return 404 and not 403 for someone else's clip?
+
+**Answer:**
+A 403 tells the caller "this id exists but is not yours", which lets someone probe which ids exist. The repository query looks up the clip by id AND owner id (taken from the token, never from the request), so another user's clip and a missing clip give the same empty result and the same 404 `CLIP_NOT_FOUND`. The ids are random UUIDs as well, so they cannot be guessed in order. A test checks both cases return identical responses.
+
+**ملاحظة:** الاستعلام بيدوّر بالـ id وصاحب الـ clip مع بعض، فالـ clip بتاع غيرك شكله زي clip مش موجود.
+
+## Q109. Why shrink the reservation after the upload, and how big should the estimate be?
+
+**Answer:**
+Before the file is read we only know the worst case (the maximum result size, 30 MB), so that is what is reserved; keeping it would stop a user from having more than about three clips even for 10-second files. After ffprobe gives the real duration, the reservation becomes the expected size of the MP3 result (192 kbps is 24,000 bytes per second) plus 256 KB of headroom, never above the maximum. The estimate is an upper bound for the standard output, so the later edit cannot exceed what was counted. The cost is that the source file is not counted while it waits; that is recorded as a limitation with the sweep that removes unedited uploads.
+
+**ملاحظة:** الحجز الكبير مؤقت. بعد ما نعرف المدة بنصغّره لحجم النتيجة المتوقع، فالمستخدم يقدر يرفع أكتر.

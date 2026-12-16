@@ -58,4 +58,13 @@ class QuotaService {
     QuotaUsage usageOf(Long userId) {
         return clips.usageOf(userId, ClipState.freeOfQuota());
     }
+
+    /** Usage and limits together, for the clip list. */
+    @Transactional(readOnly = true)
+    QuotaView viewOf(Long userId) {
+        User user = users.findById(userId).orElseThrow(() -> new IllegalArgumentException("No such user " + userId));
+        EffectiveLimits allowed = limits.forUser(user);
+        QuotaUsage used = clips.usageOf(userId, ClipState.freeOfQuota());
+        return new QuotaView(used.clips(), allowed.maxClips(), used.bytes(), allowed.maxBytes());
+    }
 }

@@ -7,6 +7,15 @@ spring:
   messages:
     fallback-to-system-locale: false   # an unknown language gets English, not the server's language
 
+  servlet:
+    multipart:
+      # The real upload limit is max_upload_bytes in app_settings (checked while copying). These are only a ceiling
+      # a little above it, so the container itself never accepts more than that.
+      max-file-size: 160MB
+      max-request-size: 161MB
+      file-size-threshold: 0       # always spool to disk, never keep a file in memory
+      resolve-lazily: true         # the body is parsed when the code asks for the part, AFTER the quota is reserved
+
   jpa:
     hibernate:
       ddl-auto: validate      # compare entities with the real schema, never change it
@@ -65,6 +74,9 @@ app:
     ffprobe-path: ${FFPROBE_PATH:ffprobe}         # the Docker image installs both; in dev they come from PATH
     ffmpeg-path: ${FFMPEG_PATH:ffmpeg}
     probe-timeout-seconds: 10
+  upload:
+    # Uploads are copied here, checked, then stored. System temp folder by default (writable for the non-root user).
+    work-dir: ${UPLOAD_WORK_DIR:${java.io.tmpdir}/audio-workshop-work}
   limits:
     cache-seconds: 15        # app_settings limits are cached this long: an admin change shows up within 15 s
   storage:

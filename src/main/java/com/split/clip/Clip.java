@@ -120,6 +120,12 @@ public class Clip {
         return originalFilename;
     }
 
+    /** The upload names the file only after the room was reserved (the body is read later), so the names are set then. */
+    public void setNames(String title, String originalFilename) {
+        this.title = title;
+        this.originalFilename = originalFilename;
+    }
+
     public String getSourceKey() {
         return sourceKey;
     }

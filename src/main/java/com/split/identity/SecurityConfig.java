@@ -58,7 +58,7 @@ class SecurityConfig {
                                 "/api/v1/auth/password-reset/confirm",
                                 "/api/v1/auth/google/invite",
                                 "/actuator/health", "/actuator/health/**").permitAll()
-                        .requestMatchers("/api/v1/me").authenticated()
+                        .requestMatchers("/api/v1/me", "/api/v1/clips", "/api/v1/clips/**").authenticated()
                         // ROLE_ADMIN comes from the database row on every request (JwtAuthenticationFilter).
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())

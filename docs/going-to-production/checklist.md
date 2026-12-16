@@ -66,6 +66,9 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [x] Quota reservation under concurrency: user-row lock, race test (8 threads, room for 3, repeated 20 times, fails without the lock) (S1-12).
 - [ ] **before real users** Quota lock timeout and its error mapping (L34), and the exact counts in the `QUOTA_EXCEEDED` error (L33).
 - [ ] **before real users** After the real files of the group are measured, review the default limits (10 clips, 100 MB) and the 30 MB reservation (L32, ADR-009).
+- [x] Upload endpoint with validation, bounded copy, release on failure; 100 MB streamed with live heap growth under 50 MB; client disconnect leaves nothing (S1-14, 2026-12-16).
+- [ ] **trial** Measure a 100 MB upload on Render Free (time, memory, no restart) and decide the real upload size limit (L40).
+- [ ] **before real users** Rate limit on the upload endpoint per user (L43), sweep of PENDING_UPLOAD and unedited UPLOADED clips (L42, L44).
 - [ ] **frontend** Show "X of Y used" from the clip list and explain `QUOTA_EXCEEDED` (including "wait for uploads in progress to finish").
 
 ## 4b. CI and deploy

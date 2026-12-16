@@ -433,6 +433,8 @@ Upload `POST /clips/uploads` (multipart, bearer token):
 6. `StorageService.put` the work file under a server-made key (`src/<uuid>`). The SDK uploads from the file with no memory buffering.
 7. Transaction 2: set UPLOADED with source key, size, duration, title (sanitized original name, 200 chars). `finally` always deletes the work file. On any failure after step 3: clip marked failed or removed, quota released, storage object removed best-effort.
 
+**S1-14 as built:** `ClipController` (`POST /clips/uploads`, `GET /clips`, `GET /clips/{id}`), `UploadService` (reserve, then ask for the part, copy bounded, `UploadRules` magic bytes, ffprobe, `storage.put`, `ClipWriter.markUploaded`; any failure runs `ClipWriter.abandon`), `ClipQueries`, `ClipResponse`, `QuotaView`. The reservation is made with placeholder names (the file name is inside the body) and the real names are set at the end. Errors: `UPLOAD_LENGTH_REQUIRED` 411, `UPLOAD_TOO_LARGE` 413, `UPLOAD_MISSING_FILE` 400, `UPLOAD_TYPE_UNSUPPORTED` 415, `UPLOAD_NO_AUDIO` and `UPLOAD_TOO_LONG` 422, `CLIP_NOT_FOUND` 404. Settings `spring.servlet.multipart.*` (lazy, spool to disk) and `app.upload.work-dir`.
+
 Other endpoints:
 - List `GET /clips`: newest first, with a hard cap of 100 rows, plus a `quota` object (`clipsUsed`, `clipsMax`, `bytesUsed`, `bytesMax`). Excludes DELETED.
 - Detail `GET /clips/{id}`: owner only. Returns state, `errorCode`, durations, sizes, `expiresAt`, and the latest job's state and attempt. This is what the client polls.
