@@ -45,7 +45,13 @@ public enum AuthErrorCode implements ErrorCode {
     RESET_TOKEN_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "error.resetTokenInvalid"),
 
     /** The Google sign-up step has no valid, unexpired pending cookie (or it was already used). Start again with Google. */
-    GOOGLE_SIGNUP_INVALID(HttpStatus.UNAUTHORIZED, "error.googleSignupInvalid");
+    GOOGLE_SIGNUP_INVALID(HttpStatus.UNAUTHORIZED, "error.googleSignupInvalid"),
+
+    /** Account deletion: the password (or, for a Google-only account, the e-mail address) typed to confirm is wrong. */
+    DELETE_CONFIRMATION_INVALID(HttpStatus.FORBIDDEN, "error.deleteConfirmationInvalid"),
+
+    /** The only administrator cannot delete itself: nobody would be left to run the service. */
+    LAST_ADMIN(HttpStatus.CONFLICT, "error.lastAdmin");
 
     private final HttpStatus status;
     private final String messageKey;

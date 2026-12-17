@@ -117,3 +117,4 @@ test. They become mandatory when strangers can sign up or when money is involved
 - [ ] (S1-23) After a deploy, open the Render log of the first boot and check the app starts from the Docker image without errors (L73).
 - [ ] (S1-24) On a real song apply each operation alone and together (speed 1.25, fade 2 s in and out, volume +6 and -6, normalize). Listen: no clipping, fades smooth, pitch unchanged by speed, length as expected.
 - [ ] (S1-24) Time a 5 minute song with NORMALIZE on Render (the heaviest filter) against the 300 s limit (L58).
+- [ ] (S1-25) Create a test account, upload and edit a clip, delete the account with a wrong then the right password. Afterwards: login fails, the bucket has no object of that account, another account's clip still plays. Repeat with a Google-only test account (type the e-mail).

@@ -512,6 +512,8 @@ Failure policy (`JobFailurePolicy`): permanent (bad input, ffmpeg decode error, 
 
 **S1-24 as built:** sealed `Operation` now has `Trim`, `Speed` (0.5 to 2.0), `Fade` (inMs, outMs), `Volume` (-40 to +20 dB) and `Normalize` (no settings); each at most once, any order in the request. `OperationValidator` checks them in the fixed order and returns the length after trim and speed; fades must fit inside that length. `FfmpegCommandBuilder.filters` writes the chain in the fixed order `atempo, afade in, afade out, volume (+ alimiter 0.95 if the boost is above 0 and there is no normalize), loudnorm I=-16 TP=-1.5 LRA=11`; the trim stays `-ss/-t`. Copy mode is used only for a lone trim of a standard MP3. New error codes `EDIT_INVALID_SPEED`, `EDIT_INVALID_FADE`, `EDIT_INVALID_VOLUME` (422, both languages).
 
+**S1-25 as built:** `DELETE /api/v1/me` with `{"confirmation": ...}` answers 204. An account with a password confirms with the current password (not counted as a failed login, L80); a Google-only account confirms by typing its own e-mail (any case). A last active administrator gets 409 `LAST_ADMIN`. `AccountDeletionSteps.begin` (one transaction, row locked) checks the confirmation, sets the status DELETING (new in V8) and revokes all refresh tokens; then `AccountDeletionService` calls every `AccountDataEraser` (`user` defines it, `clip` implements `ClipAccountEraser`: source and result objects of every clip, including DELETED rows) with no transaction open; then `removeRow` deletes the user and the database cascades. If anything after the first step fails, the account stays DELETING and `AccountDeletionRecovery` (startup and every 15 minutes, deletions older than 10 minutes) finishes it. A job running at that moment is harmless: its completion is fenced out and it deletes its own output (S1-20).
+
 ### G6. Stuck-job recovery
 Scheduled every 5 minutes (config) and at startup: select `PROCESSING` APP jobs with `locked_at` older than the job time limit plus a margin (default 15 minutes). Each is re-queued (if `attempts < max_attempts`) or failed, one transaction per job. The fenced completion handles a thread that was only slow.
 
@@ -691,7 +693,7 @@ Each task is a few hours (the author has about 2 h a day, so most are 2 to 4 day
 | S1-22 | Structured logs, MDC, health indicators, no-secrets test | MDC, Actuator, structured logging | JSON log lines carry the ids in prod profile. The log test passes. |
 | S1-23 | ArchUnit rules, i18n parity, Dockerfile check, deploy | Architecture tests, supply chain basics | The pipeline is green and the deployed app passes a manual end-to-end run. |
 | S1-24 | Speed, fade, volume, normalize operations with the fixed order | FFmpeg filters (`atempo`, `volume`, `loudnorm`) | Each has a fixture test and an order test. |
-| S1-25 (optional) | `DELETE /me` with `AccountDataEraser` | Dependency inversion, ordered deletion | Objects removed first, then rows. Another user's data is untouched. |
+| S1-25 | `DELETE /me` with `AccountDataEraser` | Dependency inversion, ordered deletion | Objects removed first, then rows. Another user's data is untouched. |
 
 Concept ladder (the teaching order in one list): Boot and DI, profiles and properties, JPA and Flyway, validation and exceptions, transactions, Security chain, JWT, cookies and CORS, async and events, OAuth2, ports and adapters, locking, processes and threads, multipart and streaming, scheduling, observability.
 
@@ -713,7 +715,7 @@ Concept ladder (the teaching order in one list): Boot and DI, profiles and prope
 | D8 | Accepted weaker points: suspended users keep a valid access token up to 15 min. A language change applies after the next refresh. Duplicate-email register reveals existence. Refresh reuse has no grace period. | As stated |
 | D9 | Upload idempotence: no key, the UI blocks double clicks | No key |
 | D10 | Poll strategy for Neon: wake-up events plus a 5-minute fallback (retries wait up to 5 min), or poll every few seconds and accept Neon always awake | Wake-up plus 5-minute fallback |
-| D11 | Whether `DELETE /me` is Stage 1 (optional task S1-25) or Stage 2 | Optional at the end of Stage 1 (the legal rule says deletion removes objects) |
+| D11 | Whether `DELETE /me` is Stage 1 (task S1-25) or Stage 2 | Done in Stage 1 (S1-25) (the legal rule says deletion removes objects) |
 | D12 | JWT: HS256 symmetric (default) or RS256 | HS256 |
 | D13 | Cleanup of never-verified accounts (they hold an email and a consumed invite use) | Not removed in Stage 1 |
 

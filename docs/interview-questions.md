@@ -1294,3 +1294,24 @@ Measure the result with a tool that is not your own code. For length: ffprobe. F
 A trim followed by a slow-down returned a result that was too long. The cut was written as output options (`-ss`, `-t` after `-i`), and an output `-t` limits the length AFTER the filters, so with a speed change the cut no longer meant "this part of the source". My earlier test passed by accident: the fixture was short and my tolerance was one second. The fixes: with a filter the cut is moved BEFORE the input so it happens before the filters; the engine's length check is tightened to the larger of 500 ms and 3 percent of the expected length; and two regression tests use a slow-down with a shorter cut, where the wrong command gives half the expected length. Lesson: a loose tolerance hides bugs, and real data finds what small fixtures do not.
 
 **ملاحظة:** التسامح الواسع في الاختبار أخفى الغلطة، والملف الحقيقي هو اللي كشفها.
+
+## Q151. How do you delete a user and all their data when part of it is in object storage?
+
+**Answer:**
+The database cascade (`ON DELETE CASCADE`) removes rows but knows nothing about files, and once the user row is gone the file keys are gone with it. So the order is: (1) close the account in one short transaction (status DELETING, all refresh tokens revoked), (2) delete the files with no transaction open, (3) delete the user row and let the cascade remove the rest. If the server stops between steps, the account stays DELETING and a recovery job finishes it, because every step is safe to repeat (deleting a missing object is not an error). A mutation test that deletes the row first fails, which proves the order matters.
+
+**ملاحظة:** نقفل الحساب، نمسح الملفات، وبعدين الصف. لو وقع النص، الـ recovery يكمّل.
+
+## Q152. Why does the user module define an interface that the clip module implements?
+
+**Answer:**
+The account deletion lives in identity and must erase data that belongs to clips, but identity must not know clip classes (an ArchUnit rule forbids it, and a cycle would appear). So `user` defines `AccountDataEraser`, `clip` implements it as a Spring bean, and the deletion service receives `List<AccountDataEraser>`. A future feature (for example separated stems) adds its own implementation and nothing in identity changes. This is the Dependency Inversion Principle: the arrow in the source code points opposite to the call.
+
+**ملاحظة:** الواجهة في user والتنفيذ في clip، فالـ identity ما تعرفش clip.
+
+## Q153. What confirmation do you ask for a destructive action, and what does it really protect from?
+
+**Answer:**
+For an account with a password: the current password, checked on the server. For a Google-only account (no password here): its e-mail address, which the page shows ready to copy, like GitHub's repository name. The e-mail only protects from a mistaken click: whoever holds the access token can read it. The password protects a stolen token better, but wrong guesses are not rate-limited yet. Both limits are written down (L80, L81). The check is on the server, because a check only in JavaScript is skipped by anyone using curl.
+
+**ملاحظة:** تأكيد الإيميل يحمي من الضغط بالغلط، مش من التوكن المسروق.

@@ -116,3 +116,6 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **trial** Set Render Auto-Deploy to "After CI Checks Pass" (L28): now the `docker` job also gates it.
 - [x] Speed, fade, volume, normalize with the fixed order (S1-24, 2026-12-17).
 - [ ] **trial** Listen to each operation on a real song in the manual test (fade shape, limiter, loudness).
+- [x] Account deletion `DELETE /me` (S1-25, 2026-12-17). V8 migration adds the status DELETING.
+- [ ] **trial** In the manual test: delete a test account that has uploaded and edited clips, then look at the storage bucket (R2) for leftover objects, and check `job_runs` for ACCOUNT_DELETION_RECOVERY.
+- [ ] **before real users** Count failed confirmations or rate limit `DELETE /me` (L80).

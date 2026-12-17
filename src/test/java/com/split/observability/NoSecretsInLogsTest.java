@@ -238,6 +238,32 @@ class NoSecretsInLogsTest {
         }
     }
 
+    @Test
+    void noPasswordEmailTokenOrKeyAppearsInTheLogsOfAnAccountDeletion() throws Exception {
+        String title = "Private Deletion Voice Note 4410";
+        jdbc.sql("INSERT INTO users (email, password_hash, email_verified_at) VALUES (:e, :h, now())")
+                .param("e", "leaving.person@example.com").param("h", encoder.encode(PASSWORD)).update();
+        var login = send("/api/v1/auth/login", "{\"email\":\"leaving.person@example.com\",\"password\":\"%s\"}".formatted(PASSWORD))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String access = json.readTree(login.getContentAsString()).get("accessToken").asText();
+        upload(access, "tone.mp3", title + ".mp3").andExpect(status().isCreated());
+        String sourceKey = jdbc.sql("SELECT source_key FROM clips").query(String.class).single();
+        List<String> secrets = List.of(access, PASSWORD, WRONG_PASSWORD, "leaving.person@example.com", title, sourceKey,
+                login.getCookie("aw_refresh").getValue());
+
+        mvc.perform(delete("/api/v1/me").header("Authorization", "Bearer " + access).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"confirmation\":\"%s\"}".formatted(WRONG_PASSWORD))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/v1/me").header("Authorization", "Bearer " + access).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"confirmation\":\"%s\"}".formatted(PASSWORD))).andExpect(status().isNoContent());
+
+        String logged = everythingLogged();
+        assertThat(logged).as("the deletion was logged").contains("account_deletion_done");
+        for (String secret : secrets) {
+            List<String> offending = logged.lines().filter(l -> l.contains(secret)).toList();
+            assertThat(offending).as("lines that leaked (%s...)", secret.substring(0, 6)).isEmpty();
+        }
+    }
+
     private void awaitDone(String id) throws Exception {
         for (int i = 0; i < 100; i++) {
             String state = jdbc.sql("SELECT state FROM clips WHERE id = :c::uuid").param("c", id).query(String.class).single();

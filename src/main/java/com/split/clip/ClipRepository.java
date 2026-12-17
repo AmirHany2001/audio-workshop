@@ -28,4 +28,12 @@ public interface ClipRepository extends JpaRepository<Clip, UUID> {
             and c.state <> com.split.clip.ClipState.DELETED
             """)
     java.util.Optional<Clip> findOwned(@Param("id") UUID id, @Param("ownerId") Long ownerId);
+
+    /** Every source object key of the user, whatever the clip state (account deletion). */
+    @Query("select c.sourceKey from Clip c where c.owner.id = :ownerId and c.sourceKey is not null")
+    List<String> sourceKeysOf(@Param("ownerId") Long ownerId);
+
+    /** Every result object key of the user, whatever the clip state (account deletion). */
+    @Query("select c.outputKey from Clip c where c.owner.id = :ownerId and c.outputKey is not null")
+    List<String> outputKeysOf(@Param("ownerId") Long ownerId);
 }

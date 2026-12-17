@@ -58,6 +58,9 @@ public class LoginService {
         }
         attempts.recordSuccess(user);
         // Only said after the password is right, so it cannot be used to discover which emails exist.
+        if (user.getStatus() == UserStatus.DELETING) {
+            throw new ApiException(AuthErrorCode.INVALID_CREDENTIALS);   // being deleted: as good as gone
+        }
         if (user.getStatus() != UserStatus.ACTIVE) {
             throw new ApiException(AuthErrorCode.ACCOUNT_SUSPENDED);
         }

@@ -2,6 +2,7 @@ package com.split.user;
 
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -93,4 +94,17 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query(value = "UPDATE users SET email_verified_at = now() WHERE id = :id AND email_verified_at IS NULL",
             nativeQuery = true)
     int markEmailVerified(@Param("id") Long id);
+
+    /** How many accounts can still sign in as this role (the last administrator must not delete itself). */
+    long countByRoleAndStatus(Role role, UserStatus status);
+
+    /** Closes the account for the deletion, in one statement; the timestamp tells the recovery job how old it is. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE users SET status = 'DELETING', updated_at = now() WHERE id = :id", nativeQuery = true)
+    int markDeleting(@Param("id") Long id);
+
+    /** Accounts whose deletion started before the cutoff and did not finish (the server stopped in the middle). */
+    @Query(value = "SELECT id FROM users WHERE status = 'DELETING' AND updated_at < :cutoff", nativeQuery = true)
+    List<Long> deletionsStartedBefore(@Param("cutoff") Instant cutoff);
 }
