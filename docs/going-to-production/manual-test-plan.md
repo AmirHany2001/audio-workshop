@@ -114,3 +114,4 @@ test. They become mandatory when strangers can sign up or when money is involved
 - [ ] (S1-21) Upload and leave a clip unedited: after 24 h it is gone and its file is gone from the bucket.
 - [ ] (S1-22) Open the Render log: one `request` line per call (JSON and `requestId` already confirmed on 2026-12-17); no password, token or e-mail anywhere.
 - [ ] (S1-22) Open `/actuator/health/dependencies` on production: ffmpeg and storage show UP (storage shows UP even with local storage).
+- [ ] (S1-23) After a deploy, open the Render log of the first boot and check the app starts from the Docker image without errors (L73).

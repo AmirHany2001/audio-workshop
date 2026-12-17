@@ -508,6 +508,8 @@ Failure policy (`JobFailurePolicy`): permanent (bad input, ffmpeg decode error, 
 
 **S1-22 as built:** prod profile logs JSON (`logging.structured.format.console=logstash`); `AccessLogFilter` writes one `request method path-template status durationMs userId` line per call (health at DEBUG, query string never); `JwtAuthenticationFilter` puts `userId` in the MDC (removed in `finally`) and in a request attribute; `DependencyHealth` adds `ffmpeg` (checked once) and `storage` (cached 60 s) as DEGRADED-not-DOWN indicators in the group `/actuator/health/dependencies`, so the main health still depends on the database only; `JobRunner` logs `queue_status` on its poll and the handler logs `durationMs` on `job_done`; `org.hibernate.orm.core` pinned to INFO; `NoSecretsInLogsTest`. Metrics are not built (L70).
 
+**S1-23 as built:** `ArchitectureTest` (ArchUnit 1.4.1: no cycles between features; allowed dependencies per feature written in the test; controllers use no repository or entity and are not transactional; only `com.split.clip`, `JobQueue` and `JobStateWriter` use `ClipRepository`; no field injection, standard streams, `java.util.logging` or generic exceptions; found `MeController` using `UserRepository`, fixed with `MeService`), `MessageKeysTest` (placeholders, scripts, duplicates), `DockerfileTest` (static checks), a `docker` CI job (builds the image, runs `ffmpeg` and `ffprobe`, checks the user id).
+
 ### G6. Stuck-job recovery
 Scheduled every 5 minutes (config) and at startup: select `PROCESSING` APP jobs with `locked_at` older than the job time limit plus a margin (default 15 minutes). Each is re-queued (if `attempts < max_attempts`) or failed, one transaction per job. The fenced completion handles a thread that was only slow.
 

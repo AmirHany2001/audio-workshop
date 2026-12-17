@@ -1245,3 +1245,24 @@ Not the main one. The platform restarts a service whose liveness check fails, an
 By a test, not by reading code once. Run the real flows (register, verify, login with a right and a wrong password, refresh and refresh reuse, a broken bearer token, password reset) with every logger at DEBUG, capture all events including exception messages and MDC, and assert that none of a list of known secret values (passwords, access and refresh tokens, mail tokens, the e-mail address) appears. This test found a real leak: Hibernate at DEBUG prints entities with the password hash. The fix is to pin that logger at INFO, and the test keeps guarding it.
 
 **ملاحظة:** الاختبار لقى تسريب فعلي: Hibernate على DEBUG بيطبع الـ password hash.
+
+## Q144. What do you use ArchUnit for, and what did it find?
+
+**Answer:**
+ArchUnit turns architecture decisions into unit tests that read the compiled classes: which package may depend on which, no cycles between features, controllers never touch repositories or entities, only the clip feature and the job code may use the clip repository (the guard against loading another user's clip by id), no field injection, no `System.out`. A broken rule fails the build and names the class. The first run found a real violation: `MeController` used `UserRepository` directly, so I added a `MeService`. Rules protect the structure after the people who agreed on it forget it.
+
+**ملاحظة:** القواعد المعمارية بتتحوّل لاختبارات، وأول تشغيل لقى `MeController` بيكلّم الـ repository مباشرة.
+
+## Q145. What do you check in a Dockerfile, and how?
+
+**Answer:**
+Two levels. Static checks as a unit test on the text: explicit non-`latest` tags, a JRE runtime image (no compiler), a non-root `USER` before `ENTRYPOINT`, no secret names in `ENV` or `ARG`, exec-form entrypoint (so the JVM gets the stop signal), a bounded heap for a small host, and a `.dockerignore` that keeps `.env` and `.git` out of the build context. And a real build in CI that runs `ffmpeg -version` and checks the user id inside the image. Static checks are fast and catch the silent mistakes; the build catches what only a build can.
+
+**ملاحظة:** فحص نصّي سريع للأخطاء الصامتة، وبناء حقيقي في الـ CI لباقي المشاكل.
+
+## Q146. Why must both language files have the same placeholders?
+
+**Answer:**
+A message such as "Must be at least {0} characters" is filled with a value at run time. If the Arabic text lost or misnumbered a placeholder, the user would see a message without the number, and no exception would warn anyone. A test compares the placeholder sets key by key, also checks that Arabic values contain Arabic letters and English ones do not (a copy-paste of the wrong language), and that no key is defined twice (a duplicate silently wins).
+
+**ملاحظة:** الرسالة الناقصة ما بترميش exception، فالاختبار هو اللي بيكشفها.

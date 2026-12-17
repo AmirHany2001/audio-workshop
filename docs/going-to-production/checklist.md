@@ -112,3 +112,5 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Accessibility and mobile check of the frontend, and Arabic right-to-left review with a native reader.
 - [x] Structured logs, access log line, userId in MDC, health dependencies group, no-secrets test (S1-22, 2026-12-17).
 - [ ] **before real users** Metrics (L70).
+- [x] Architecture rules (ArchUnit), message parity tests, Dockerfile checks, CI image build with ffmpeg and non-root check (S1-23, 2026-12-17).
+- [ ] **trial** Set Render Auto-Deploy to "After CI Checks Pass" (L28): now the `docker` job also gates it.

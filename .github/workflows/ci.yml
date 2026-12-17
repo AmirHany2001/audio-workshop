@@ -54,3 +54,20 @@ jobs:
           name: surefire-reports
           path: target/surefire-reports
           retention-days: 7
+
+  # Builds the real image and runs ffmpeg inside it, so a broken Dockerfile is found here and not by Render's deploy.
+  # A separate job: a Docker Hub hiccup while pulling the base image must not turn the test result red.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t audio-workshop:ci .
+
+      - name: The image runs as a normal user and has ffmpeg and ffprobe
+        run: |
+          test "$(docker run --rm --entrypoint id audio-workshop:ci -u)" != "0"
+          docker run --rm --entrypoint ffmpeg audio-workshop:ci -version | head -1
+          docker run --rm --entrypoint ffprobe audio-workshop:ci -version | head -1

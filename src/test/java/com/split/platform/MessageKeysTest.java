@@ -55,4 +55,44 @@ class MessageKeysTest {
             load(file).forEach((key, value) -> assertThat(value.toString()).as(file + " " + key).isNotBlank());
         }
     }
+
+    @Test
+    void bothLanguagesUseTheSamePlaceholders() throws IOException {
+        Properties en = load("/messages.properties");
+        Properties ar = load("/messages_ar.properties");
+        java.util.regex.Pattern placeholder = java.util.regex.Pattern.compile("\\{\\d+}");
+
+        for (String key : en.stringPropertyNames()) {
+            List<String> inEnglish = placeholder.matcher(en.getProperty(key)).results().map(r -> r.group()).sorted().toList();
+            List<String> inArabic = placeholder.matcher(ar.getProperty(key)).results().map(r -> r.group()).sorted().toList();
+            assertThat(inArabic).as("placeholders of " + key).isEqualTo(inEnglish);
+        }
+    }
+
+    @Test
+    void everyArabicMessageIsReallyArabic() throws IOException {
+        Properties ar = load("/messages_ar.properties");
+
+        ar.forEach((key, value) -> assertThat(value.toString()).as("ar " + key + " has Arabic letters")
+                .containsPattern("[\\u0600-\\u06FF]"));
+    }
+
+    @Test
+    void theEnglishMessagesAreNotArabic() throws IOException {
+        Properties en = load("/messages.properties");
+
+        en.forEach((key, value) -> assertThat(value.toString()).as("en " + key).doesNotContainPattern("[\\u0600-\\u06FF]"));
+    }
+
+    @Test
+    void noFileHasAKeyTwice() throws IOException {
+        for (String file : new String[] {"/messages.properties", "/messages_ar.properties"}) {
+            try (InputStream in = MessageKeysTest.class.getResourceAsStream(file)) {
+                List<String> keys = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines()
+                        .filter(l -> !l.isBlank() && !l.startsWith("#") && l.contains("="))
+                        .map(l -> l.substring(0, l.indexOf('=')).trim()).toList();
+                assertThat(keys).as("duplicate keys in " + file).doesNotHaveDuplicates();
+            }
+        }
+    }
 }
