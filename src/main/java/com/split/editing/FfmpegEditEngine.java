@@ -24,7 +24,9 @@ import org.springframework.stereotype.Component;
 class FfmpegEditEngine implements EditEngine {
 
     /** The result may differ from the source by at most this much (a cut-off decode would be far shorter). */
-    static final long DURATION_TOLERANCE_MS = 1000;
+    static final long DURATION_TOLERANCE_MS = 500;
+    /** Longer results may differ by this share of their length (encoder padding, filter delay). */
+    static final double DURATION_TOLERANCE_SHARE = 0.03;
 
     private static final Logger log = LoggerFactory.getLogger(FfmpegEditEngine.class);
 
@@ -94,7 +96,7 @@ class FfmpegEditEngine implements EditEngine {
         if (!standard) {
             throw new EngineException("OUTPUT_INVALID", "The result is not a standard MP3");
         }
-        if (out.durationMs() <= 0 || Math.abs(out.durationMs() - expectedMs) > DURATION_TOLERANCE_MS) {
+        if (out.durationMs() <= 0 || Math.abs(out.durationMs() - expectedMs) > Math.max(DURATION_TOLERANCE_MS, expectedMs * DURATION_TOLERANCE_SHARE)) {
             throw new EngineException("OUTPUT_INVALID", "The result has the wrong length");
         }
     }

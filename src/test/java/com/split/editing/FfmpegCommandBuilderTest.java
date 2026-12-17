@@ -130,7 +130,9 @@ class FfmpegCommandBuilderTest {
     void theFilterChainGoesInAfterTheInputAndNeverInCopyMode() {
         List<String> cmd = FfmpegCommandBuilder.build("ffmpeg", source, output, new Trim(0, 4000), false, "atempo=2.000000");
 
-        assertThat(cmd).containsSequence("-ss", "0.000", "-t", "4.000", "-af", "atempo=2.000000", "-vn");
+        // the cut comes BEFORE the input, so it happens before the filters (a speed change must not shorten the cut)
+        assertThat(cmd).containsSequence("-ss", "0.000", "-t", "4.000", "-i", source.toAbsolutePath().toString(),
+                "-af", "atempo=2.000000", "-vn");
         org.assertj.core.api.Assertions.assertThatThrownBy(
                 () -> FfmpegCommandBuilder.build("ffmpeg", source, output, new Trim(0, 4000), true, "atempo=2.000000"))
                 .isInstanceOf(IllegalArgumentException.class);

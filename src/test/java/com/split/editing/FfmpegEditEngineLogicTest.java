@@ -151,13 +151,13 @@ class FfmpegEditEngineLogicTest {
     }
 
     @Test
-    void theToleranceIsOneSecond() throws Exception {
+    void theToleranceIsHalfASecondOrThreePercentWhicheverIsLarger() throws Exception {
         when(probe.probe(source)).thenReturn(SOURCE);
         ffmpegWrites();
-        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 9_000, "mp3", 44100, 2, 1, "mp3"));
-        assertThat(engine.render(source, dir).durationMs()).isEqualTo(9_000);
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 9_500, "mp3", 44100, 2, 1, "mp3"));
+        assertThat(engine.render(source, dir).durationMs()).isEqualTo(9_500);
 
-        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 8_999, "mp3", 44100, 2, 1, "mp3"));
+        when(probe.probe(dir.resolve("result.mp3"))).thenReturn(new MediaInfo(true, 9_499, "mp3", 44100, 2, 1, "mp3"));
         assertThat(failure().code()).isEqualTo("OUTPUT_INVALID");
     }
 

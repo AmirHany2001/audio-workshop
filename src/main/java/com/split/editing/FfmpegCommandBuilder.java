@@ -51,10 +51,18 @@ final class FfmpegCommandBuilder {
                     "-t", seconds(trim.endMs() - trim.startMs()),
                     "-vn", "-map", "0:a:0", "-map_metadata", "-1", "-c:a", "copy"));
         } else {
-            cmd.addAll(List.of("-i", source.toAbsolutePath().toString()));
-            if (trim != null) {
-                // After the input: FFmpeg decodes up to the start, so the cut is exact (we encode anyway).
-                cmd.addAll(List.of("-ss", seconds(trim.startMs()), "-t", seconds(trim.endMs() - trim.startMs())));
+            if (trim != null && audioFilter != null) {
+                // Before the input: the cut is made BEFORE the filters. (As output options, -t would limit the length
+                // AFTER a speed change, and a slowed clip would be cut short.) FFmpeg still decodes up to the start
+                // when it transcodes, so the cut is exact.
+                cmd.addAll(List.of("-ss", seconds(trim.startMs()), "-t", seconds(trim.endMs() - trim.startMs()),
+                        "-i", source.toAbsolutePath().toString()));
+            } else {
+                cmd.addAll(List.of("-i", source.toAbsolutePath().toString()));
+                if (trim != null) {
+                    // After the input: FFmpeg decodes up to the start, so the cut is exact (we encode anyway).
+                    cmd.addAll(List.of("-ss", seconds(trim.startMs()), "-t", seconds(trim.endMs() - trim.startMs())));
+                }
             }
             if (audioFilter != null) {
                 cmd.addAll(List.of("-af", audioFilter));

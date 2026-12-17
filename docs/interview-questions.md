@@ -1287,3 +1287,10 @@ The request is a closed (sealed) set of record types, picked by a JSON `type`; a
 Measure the result with a tool that is not your own code. For length: ffprobe. For level: FFmpeg's `volumedetect` on a time slice. A fade-in is tested by comparing the first 150 ms of the result with the same part of an unfaded render (at least 10 dB quieter) while the middle stays within 2 dB. Volume +6 dB should move the mean level by about 6. Speed 2.0 should halve the length. These are tolerance checks, because encoders are not exact. What the tests cannot judge (does it sound good) is left to a listening step in the manual test plan.
 
 **ملاحظة:** بنقيس النتيجة بأداة تانية (ffprobe وvolumedetect)، والسمع الحقيقي في الاختبار اليدوي.
+
+## Q150. A bug your tests missed was found by running real audio. What was it, and what did you change?
+
+**Answer:**
+A trim followed by a slow-down returned a result that was too long. The cut was written as output options (`-ss`, `-t` after `-i`), and an output `-t` limits the length AFTER the filters, so with a speed change the cut no longer meant "this part of the source". My earlier test passed by accident: the fixture was short and my tolerance was one second. The fixes: with a filter the cut is moved BEFORE the input so it happens before the filters; the engine's length check is tightened to the larger of 500 ms and 3 percent of the expected length; and two regression tests use a slow-down with a shorter cut, where the wrong command gives half the expected length. Lesson: a loose tolerance hides bugs, and real data finds what small fixtures do not.
+
+**ملاحظة:** التسامح الواسع في الاختبار أخفى الغلطة، والملف الحقيقي هو اللي كشفها.

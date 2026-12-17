@@ -271,4 +271,21 @@ class FfmpegEditEngineTest {
         double plain = meanVolume(again, 0.2, 1.0);
         assertThat(meanVolume(result.output(), 0.2, 1.0)).as("the volume was applied").isLessThan(plain - 9);
     }
+
+    @Test
+    void aTrimIsAppliedBeforeASlowDownSoTheCutIsNotShortened() throws Exception {
+        // 1 s cut of the 2 s tone, at half speed: the result is 2 s. If the cut limited the OUTPUT it would be 1 s.
+        var result = render(new Trim(0, 1000), new Speed(0.5));
+
+        assertThat((double) result.durationMs()).isBetween(1850.0, 2150.0);
+    }
+
+    @Test
+    void theResultLengthMustMatchWhatTheOperationsPromise() throws Exception {
+        var plan = new EditPlan(List.of(new Trim(0, 1500), new Speed(1.25), new Fade(200, 200), new Normalize()), false);
+
+        var result = engine.render(copy("tone.mp3"), dir, plan);
+
+        assertThat((double) result.durationMs()).isBetween(1100.0, 1300.0);   // 1500 / 1.25 = 1200
+    }
 }
