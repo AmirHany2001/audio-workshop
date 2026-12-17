@@ -236,4 +236,18 @@ class JobRunnerRetryTest {
         assertThat(jdbc.sql("SELECT output_key FROM clips WHERE id = :c").param("c", clip).query(String.class).single())
                 .isEqualTo("out/x");
     }
+
+    @Test
+    void whenTheSourceCannotBeDeletedAfterSuccessItsKeyStaysAsTheMarkerForTheSweep() throws Exception {
+        UUID clip = queuedClip();
+        String key = jdbc.sql("SELECT source_key FROM clips WHERE id = :c").param("c", clip).query(String.class).single();
+        doThrow(new StorageException("cannot delete", null)).when(storage).delete(key);
+
+        attempt(clip, 1);
+        JobRunnerTest.awaitTrue("DONE", () -> "DONE".equals(clipState(clip)));
+
+        assertThat(jdbc.sql("SELECT source_key FROM clips WHERE id = :c").param("c", clip).query(String.class).single())
+                .isEqualTo(key);
+        assertThat(storage.exists(key)).isTrue();
+    }
 }

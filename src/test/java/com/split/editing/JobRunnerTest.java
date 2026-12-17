@@ -99,6 +99,8 @@ class JobRunnerTest {
         assertThat(runner.drain()).isEqualTo(1);
         awaitTrue("job DONE", () -> "DONE".equals(jobState(clip)));
 
+        awaitTrue("source key cleared", () -> jdbc.sql("SELECT source_key FROM clips WHERE id = :c").param("c", clip)
+                .query(String.class).optional().isEmpty());
         var row = jdbc.sql("""
                 SELECT state, output_key, output_size_bytes, output_duration_ms, quota_bytes, source_key,
                        expires_at = done_at + interval '30 days' AS expiry_ok
@@ -285,6 +287,8 @@ class JobRunnerTest {
         awaitTrue("new result", () -> "DONE".equals(clipState(clip)) && !oldKey.equals(
                 jdbc.sql("SELECT output_key FROM clips WHERE id = :c").param("c", clip).query(String.class).single()));
 
+        awaitTrue("source key cleared", () -> jdbc.sql("SELECT source_key FROM clips WHERE id = :c").param("c", clip)
+                .query(String.class).optional().isEmpty());
         var row = jdbc.sql("SELECT output_key, source_key, quota_bytes, output_size_bytes FROM clips WHERE id = :c")
                 .param("c", clip).query((rs, n) -> new Object[] {rs.getString(1), rs.getString(2), rs.getLong(3),
                         rs.getLong(4)}).single();

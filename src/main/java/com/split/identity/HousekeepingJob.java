@@ -17,18 +17,16 @@ class HousekeepingJob {
     private static final Logger log = LoggerFactory.getLogger(HousekeepingJob.class);
 
     private final JdbcClient jdbc;
+    private final com.split.platform.JobRunRecorder recorder;
 
-    HousekeepingJob(JdbcClient jdbc) {
+    HousekeepingJob(JdbcClient jdbc, com.split.platform.JobRunRecorder recorder) {
         this.jdbc = jdbc;
+        this.recorder = recorder;
     }
 
     @Scheduled(initialDelayString = "PT2M", fixedDelayString = "PT6H")
     void scheduled() {
-        try {
-            run();
-        } catch (RuntimeException e) {
-            log.warn("Housekeeping failed: {}", e.getClass().getSimpleName());
-        }
+        recorder.run("HOUSEKEEPING", () -> "deleted=" + run());
     }
 
     /** @return how many rows were deleted */

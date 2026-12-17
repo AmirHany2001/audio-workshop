@@ -111,10 +111,17 @@ public class Clip {
         this.outputSizeBytes = sizeBytes;
         this.outputDurationMs = durationMs;
         this.quotaBytes = sizeBytes;   // the reservation becomes the real size
-        this.sourceKey = null;         // the source is not kept after a successful edit
+        // sourceKey stays until the source object is really deleted: it is the marker the sweep uses if the delete fails
         this.doneAt = now;
         this.expiresAt = expiresAt;
         this.errorCode = null;
+    }
+
+    /** The source object is gone: forget its key (only if it is still the one that was deleted). */
+    public void clearSourceKey(String deletedKey) {
+        if (deletedKey != null && deletedKey.equals(this.sourceKey)) {
+            this.sourceKey = null;
+        }
     }
 
     /** The job failed for good: the space is free again at once (quota 0). */

@@ -1190,3 +1190,30 @@ A failed clip counts 0 bytes, so its space was released. Between the failure and
 
 **ملاحظة:** الـ clip الفاشل حصته صفر، فلازم نفحص الحصة من جديد قبل ما نرجّعه للطابور.
 
+## Q136. How do you make a scheduled task safe after the server was down?
+
+**Answer:**
+Every query says "everything that is due" (older than a limit, in a given state), never "since the last run". A late or skipped run then gives the same result as an on-time one, and a run at startup catches up. Each item is handled in its own transaction, batches are limited, and an exception in one item or one task is caught and recorded (`job_runs`) so it cannot stop the others. On a free host that sleeps this is not an edge case but the normal case.
+
+**ملاحظة:** الاستعلام "كل اللي استحق" مش "من آخر مرة"، فالتأخير ما يفرقش.
+
+## Q137. How do you recover a job whose worker died?
+
+**Answer:**
+Two signals. At startup, a PROCESSING job locked by a different boot id cannot be running (assuming one instance), so it is re-queued at once. While running, a job locked for longer than the time limit plus a margin is treated as lost. Recovery goes through the same failure policy as any failure, with a lost run counted as an attempt, so a job that kills the process every time ends FAILED instead of looping (a poison pill). The update is fenced by lock holder and attempt number, so a slow job that finishes later cannot overwrite the decision.
+
+**ملاحظة:** الـ job الضايع بيتحسب محاولة، فالـ job اللي بيقتل التطبيق كل مرة بينتهي FAILED.
+
+## Q138. How do you delete files and rows safely when a crash can happen between the two steps?
+
+**Answer:**
+Order and markers. First a guarded UPDATE moves the row to DELETED (`WHERE state = expected`), so a user action that changed the state first wins and nothing is deleted. Then the objects are deleted (a missing one is fine), then the row. A crash or a storage error leaves a DELETED row with keys, which the next sweep finishes. The same idea for the source file after a successful edit: its key stays on the row until the object is really deleted, so the key is the marker for the retry. No database transaction spans the storage call.
+
+**ملاحظة:** الصف هو العلامة: بنمسح الملف الأول وبعدين الصف، وأي توقف بينهم بيكمّله الـ sweep.
+
+## Q139. Why record each scheduled task's last result in a table?
+
+**Answer:**
+"Did it run while the host was asleep?" must have an answer without reading logs. `job_runs` has one row per task, overwritten with an upsert: last run time, OK or FAILED, a short detail (counts or an exception class, never user data). The recorder also catches the task's exception, so one failing task cannot kill the scheduler thread or the others.
+
+**ملاحظة:** جدول صغير بيجاوب "اشتغلت ولا لأ" من غير ما نفتح اللوج.

@@ -74,7 +74,9 @@ public class EditJobHandler {
             storage.put(outputKey, result.output(), result.contentType());
             if (writer.complete(job, worker.id(), outputKey, result.sizeBytes(), result.durationMs())) {
                 log.info("job_done attempt={}", job.attempt());
-                deleteQuietly(sourceKey);
+                if (deleteQuietly(sourceKey)) {
+                    clearSourceKeyQuietly(job, sourceKey);
+                }   // otherwise the key stays on the clip and the sweep deletes the object later
             } else {
                 log.warn("job_completion_fenced attempt={}: another run owns the job, the result is discarded",
                         job.attempt());
@@ -123,11 +125,21 @@ public class EditJobHandler {
         }
     }
 
-    private void deleteQuietly(String key) {
+    private boolean deleteQuietly(String key) {
         try {
             storage.delete(key);
+            return true;
         } catch (RuntimeException e) {
             log.warn("storage_delete_failed key={}", key, e);
+            return false;
+        }
+    }
+
+    private void clearSourceKeyQuietly(JobQueue.ClaimedJob job, String key) {
+        try {
+            writer.clearSourceKey(job.clipId(), key);
+        } catch (RuntimeException e) {
+            log.warn("source_key_not_cleared jobId={}", job.jobId(), e);   // the sweep finds it again and does nothing harmful
         }
     }
 

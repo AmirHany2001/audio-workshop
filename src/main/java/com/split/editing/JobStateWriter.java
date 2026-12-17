@@ -66,6 +66,12 @@ class JobStateWriter {
         return true;
     }
 
+    /** The source object was deleted after a successful edit: forget its key. */
+    @Transactional
+    void clearSourceKey(UUID clipId, String deletedKey) {
+        clips.findById(clipId).ifPresent(clip -> clip.clearSourceKey(deletedKey));
+    }
+
     /** What {@link #fail} did. */
     enum Outcome {
         /** Another run owns the job now: nothing changed. */
