@@ -1266,3 +1266,24 @@ Two levels. Static checks as a unit test on the text: explicit non-`latest` tags
 A message such as "Must be at least {0} characters" is filled with a value at run time. If the Arabic text lost or misnumbered a placeholder, the user would see a message without the number, and no exception would warn anyone. A test compares the placeholder sets key by key, also checks that Arabic values contain Arabic letters and English ones do not (a copy-paste of the wrong language), and that no key is defined twice (a duplicate silently wins).
 
 **ملاحظة:** الرسالة الناقصة ما بترميش exception، فالاختبار هو اللي بيكشفها.
+
+## Q147. The user sends several audio operations in any order. How do you apply them?
+
+**Answer:**
+In one fixed order that the server owns (trim, speed, fade, volume, normalize), whatever order the request had. The result must not depend on how the client built the list, and the order matters in audio: a fade-out time counts from the end of the result AFTER the speed change; a volume boost before a loudness normalize is pointless. The validation uses the same order, so the length it computes (trim, then speed) is the length the fade is checked against. A unit test builds the filter chain from a list and from its reverse and asserts the same string. Each kind may appear once, to avoid unclear meaning.
+
+**ملاحظة:** الترتيب بيحدده السيرفر مش المستخدم، وكل عملية بتتحسب على ناتج اللي قبلها.
+
+## Q148. How do you stop a user from sending arbitrary FFmpeg options?
+
+**Answer:**
+The request is a closed (sealed) set of record types, picked by a JSON `type`; anything else is a 400. Only numbers reach FFmpeg, and each number is validated (finite, inside a range) and written by the server with a fixed format and no locale, as one argument per list entry, never through a shell. No text from the user (title, file name) is ever put in the command. The command builder is a pure function, so a unit test checks the exact arguments, including that numbers are formatted with a dot under an Arabic locale.
+
+**ملاحظة:** المستخدم بيبعت أرقام بس، والسيرفر هو اللي بيكتب الأمر.
+
+## Q149. How do you test audio effects without listening to them?
+
+**Answer:**
+Measure the result with a tool that is not your own code. For length: ffprobe. For level: FFmpeg's `volumedetect` on a time slice. A fade-in is tested by comparing the first 150 ms of the result with the same part of an unfaded render (at least 10 dB quieter) while the middle stays within 2 dB. Volume +6 dB should move the mean level by about 6. Speed 2.0 should halve the length. These are tolerance checks, because encoders are not exact. What the tests cannot judge (does it sound good) is left to a listening step in the manual test plan.
+
+**ملاحظة:** بنقيس النتيجة بأداة تانية (ffprobe وvolumedetect)، والسمع الحقيقي في الاختبار اليدوي.

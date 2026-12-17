@@ -183,4 +183,92 @@ class FfmpegEditEngineTest {
         byte[] out = Files.readAllBytes(result.output());
         assertThat(containsChunk(sourceBytes, out, out.length / 2, 4000)).as("a real encode makes new bytes").isFalse();
     }
+
+    // ---- speed, fade, volume, normalize (measured with ffmpeg's own volumedetect and ffprobe) ------------------------
+
+    private double meanVolume(Path file, double startSeconds, double seconds) throws Exception {
+        var r = executor.run(List.of("ffmpeg", "-hide_banner", "-nostdin", "-ss", String.valueOf(startSeconds), "-t",
+                String.valueOf(seconds), "-i", file.toString(), "-af", "volumedetect", "-f", "null", "-"), null,
+                Duration.ofSeconds(30), 1 << 16);
+        var m = java.util.regex.Pattern.compile("mean_volume: (-?[0-9.]+) dB").matcher(r.stderrTail());
+        assertThat(m.find()).as("volumedetect output: " + r.stderrTail()).isTrue();
+        return Double.parseDouble(m.group(1));
+    }
+
+    private EditEngine.EngineResult render(Operation... ops) throws Exception {
+        return engine.render(copy("tone.mp3"), dir, new EditPlan(List.of(ops), false));
+    }
+
+    @Test
+    void doubleSpeedHalvesTheLengthAndHalfSpeedDoublesIt() throws Exception {
+        assertThat((double) render(new Speed(2.0)).durationMs()).isBetween(900.0, 1150.0);
+        Files.delete(dir.resolve("source"));
+        assertThat((double) render(new Speed(0.5)).durationMs()).isBetween(3900.0, 4150.0);
+    }
+
+    @Test
+    void aFadeInMakesTheStartQuietAndLeavesTheMiddleAlone() throws Exception {
+        double plain = meanVolume(render().output(), 0.9, 0.2);
+        Files.delete(dir.resolve("source"));
+        var faded = render(new Fade(1000, 0)).output();
+
+        assertThat(meanVolume(faded, 0.0, 0.15)).as("start of a 1 s fade in").isLessThan(plain - 10);
+        assertThat(meanVolume(faded, 1.2, 0.5)).as("after the fade").isBetween(plain - 2, plain + 2);
+    }
+
+    @Test
+    void aFadeOutMakesTheEndQuiet() throws Exception {
+        double plain = meanVolume(render().output(), 0.2, 0.3);
+        Files.delete(dir.resolve("source"));
+        var faded = render(new Fade(0, 1000)).output();
+
+        assertThat(meanVolume(faded, 1.85, 0.1)).as("end of a 1 s fade out").isLessThan(plain - 10);
+        assertThat(meanVolume(faded, 0.2, 0.3)).as("before the fade").isBetween(plain - 2, plain + 2);
+    }
+
+    @Test
+    void volumeMovesTheLevelByTheGivenDecibels() throws Exception {
+        double plain = meanVolume(render().output(), 0.2, 1.0);
+        Files.delete(dir.resolve("source"));
+        double louder = meanVolume(render(new Volume(6)).output(), 0.2, 1.0);
+        Files.delete(dir.resolve("source"));
+        double quieter = meanVolume(render(new Volume(-12)).output(), 0.2, 1.0);
+
+        assertThat(louder - plain).isBetween(4.5, 7.5);
+        assertThat(plain - quieter).isBetween(10.5, 13.5);
+    }
+
+    @Test
+    void normalizeRaisesAQuietClipTowardsTheTarget() throws Exception {
+        double plain = meanVolume(render().output(), 0.2, 1.5);   // the fixture is quiet (about -24 dB)
+        Files.delete(dir.resolve("source"));
+        double normalized = meanVolume(render(new Normalize()).output(), 0.2, 1.5);
+
+        assertThat(normalized).isGreaterThan(plain + 3);
+    }
+
+    @Test
+    void everyOperationTogetherStillGivesAStandardMp3OfTheExpectedLength() throws Exception {
+        var result = render(new Trim(0, 1800), new Speed(1.2), new Fade(200, 200), new Volume(3), new Normalize());
+
+        MediaInfo info = probe.probe(result.output());
+        assertThat(info.codec()).isEqualTo("mp3");
+        assertThat(info.sampleRate()).isEqualTo(44100);
+        assertThat(info.channels()).isEqualTo(2);
+        assertThat((double) info.durationMs()).isBetween(1300.0, 1700.0);   // 1800 / 1.2 = 1500
+    }
+
+    @Test
+    void aTrimWithAFilterIsNotCutInCopyMode() throws Exception {
+        // a standard source and a trim would be copied, but a volume change needs the audio decoded
+        Path standard = copy("tone.mp3");
+        var firstPass = engine.render(standard, dir);
+        Path again = dir.resolve("again");
+        Files.copy(firstPass.output(), again);
+
+        var result = engine.render(again, dir, new EditPlan(List.of(new Trim(0, 1500), new Volume(-12)), true));
+
+        double plain = meanVolume(again, 0.2, 1.0);
+        assertThat(meanVolume(result.output(), 0.2, 1.0)).as("the volume was applied").isLessThan(plain - 9);
+    }
 }

@@ -51,8 +51,10 @@ class FfmpegEditEngine implements EditEngine {
         Path output = workDir.resolve("result.mp3");
         Trim trim = plan.trim();
         boolean copy = trim != null && plan.ops().size() == 1 && plan.sourceIsStandardMp3();
-        long expectedMs = trim != null ? trim.endMs() - trim.startMs() : sourceInfo.durationMs();
-        List<String> command = FfmpegCommandBuilder.build(ffmpegPath, source, output, trim, copy);
+        long afterTrimMs = trim != null ? trim.endMs() - trim.startMs() : sourceInfo.durationMs();
+        long expectedMs = plan.resultLengthMs(afterTrimMs);
+        String filters = FfmpegCommandBuilder.filters(plan, afterTrimMs);
+        List<String> command = FfmpegCommandBuilder.build(ffmpegPath, source, output, trim, copy, filters);
         ProcessResult result;
         try {
             result = executor.run(command, workDir, timeout, 0);

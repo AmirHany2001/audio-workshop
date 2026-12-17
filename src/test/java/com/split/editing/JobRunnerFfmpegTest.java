@@ -117,4 +117,25 @@ class JobRunnerFfmpegTest {
                 .single()).isEqualTo("OUTPUT_TOO_LARGE");
         assertThat(Instant.now()).isNotNull();
     }
+
+    @Test
+    void theNewOperationsGoThroughTheQueueTheRealEngineAndEndAsAnMp3OfTheRightLength() throws Exception {
+        long owner = JobTestSupport.user(jdbc, "effects@example.com");
+        UUID clip = uploadedClip(owner, "tone.mp3");   // 2 s
+
+        queue.enqueue(owner, clip, java.util.List.of(new Normalize(), new Fade(200, 200), new Speed(2.0), new Volume(-3)));
+        runner.drain();
+        awaitClip(clip, "DONE");
+
+        var row = jdbc.sql("SELECT output_key, output_duration_ms FROM clips WHERE id = :c").param("c", clip)
+                .query((rs, n) -> new Object[] {rs.getString(1), rs.getInt(2)}).single();
+        Path downloaded = Files.createTempFile("fx", ".mp3");
+        try (InputStream in = storage.open((String) row[0])) {
+            Files.copy(in, downloaded, StandardCopyOption.REPLACE_EXISTING);
+        }
+        var info = probe.probe(downloaded);
+        assertThat(info.codec()).isEqualTo("mp3");
+        assertThat((double) info.durationMs()).as("2 s at double speed").isBetween(800.0, 1200.0);
+        assertThat((int) row[1]).isEqualTo((int) info.durationMs());
+    }
 }

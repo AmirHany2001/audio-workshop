@@ -115,3 +115,5 @@ test. They become mandatory when strangers can sign up or when money is involved
 - [ ] (S1-22) Open the Render log: one `request` line per call (JSON and `requestId` already confirmed on 2026-12-17); no password, token or e-mail anywhere.
 - [ ] (S1-22) Open `/actuator/health/dependencies` on production: ffmpeg and storage show UP (storage shows UP even with local storage).
 - [ ] (S1-23) After a deploy, open the Render log of the first boot and check the app starts from the Docker image without errors (L73).
+- [ ] (S1-24) On a real song apply each operation alone and together (speed 1.25, fade 2 s in and out, volume +6 and -6, normalize). Listen: no clipping, fades smooth, pitch unchanged by speed, length as expected.
+- [ ] (S1-24) Time a 5 minute song with NORMALIZE on Render (the heaviest filter) against the 300 s limit (L58).

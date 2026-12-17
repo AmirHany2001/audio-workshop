@@ -193,7 +193,7 @@ class EditEndpointTest {
         UUID clip = uploaded();
         for (String body : new String[] {
                 "", "not json", "{}", "{\"ops\":null}", "{\"ops\":[null]}",
-                "{\"ops\":[{\"type\":\"SPEED\",\"factor\":2}]}",
+                "{\"ops\":[{\"type\":\"REVERSE\"}]}",
                 "{\"ops\":[{\"startMs\":0,\"endMs\":2000}]}",
                 "{\"ops\":[{\"type\":\"TRIM\",\"startMs\":\"abc\",\"endMs\":2000}]}",
                 "{\"ops\":[{\"type\":\"TRIM\",\"startMs\":0,\"endMs\":99999999999999999999999}]}"}) {
@@ -274,6 +274,53 @@ class EditEndpointTest {
 
         assertThat(jdbc.sql("SELECT state FROM clips WHERE id = :c").param("c", clip).query(String.class).single())
                 .isEqualTo("FAILED");
+        assertThat(jobs()).isZero();
+    }
+
+    // ---- speed, fade, volume, normalize ----------------------------------------------------------------------------
+
+    private static String ops(String... items) {
+        return "{\"ops\":[" + String.join(",", items) + "]}";
+    }
+
+    @Test
+    void everyOperationKindIsAcceptedAndStoredWithItsType() throws Exception {
+        UUID clip = uploaded();   // 10 s
+
+        edit(alice, clip, ops("{\"type\":\"NORMALIZE\"}", "{\"type\":\"VOLUME\",\"db\":-3.5}",
+                "{\"type\":\"FADE\",\"inMs\":500,\"outMs\":1000}", "{\"type\":\"SPEED\",\"factor\":1.25}",
+                "{\"type\":\"TRIM\",\"startMs\":1000,\"endMs\":9000}")).andExpect(status().isAccepted());
+
+        String stored = jdbc.sql("SELECT ops::text FROM clips WHERE id = :c").param("c", clip).query(String.class).single();
+        assertThat(stored).contains("\"NORMALIZE\"", "\"VOLUME\"", "\"FADE\"", "\"SPEED\"", "\"TRIM\"", "1.25", "-3.5");
+    }
+
+    @Test
+    void badNewOperationsAreRefusedWithTheRuleNamed() throws Exception {
+        UUID clip = uploaded();
+        record Case(String body, String code) {
+        }
+        for (Case c : new Case[] {
+                new Case(ops("{\"type\":\"SPEED\",\"factor\":2.5}"), "EDIT_INVALID_SPEED"),
+                new Case(ops("{\"type\":\"SPEED\",\"factor\":0.1}"), "EDIT_INVALID_SPEED"),
+                new Case(ops("{\"type\":\"FADE\",\"inMs\":0,\"outMs\":0}"), "EDIT_INVALID_FADE"),
+                new Case(ops("{\"type\":\"FADE\",\"inMs\":6000,\"outMs\":6000}"), "EDIT_INVALID_FADE"),
+                new Case(ops("{\"type\":\"VOLUME\",\"db\":25}"), "EDIT_INVALID_VOLUME"),
+                new Case(ops("{\"type\":\"SPEED\",\"factor\":1.2}", "{\"type\":\"SPEED\",\"factor\":1.5}"),
+                        "EDIT_DUPLICATE_OPERATION")}) {
+            edit(alice, clip, c.body()).andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value(c.code()));
+        }
+        assertThat(jobs()).isZero();
+    }
+
+    @Test
+    void anUnknownKindOrAWrongTypeOfNumberIsA400() throws Exception {
+        UUID clip = uploaded();
+
+        edit(alice, clip, ops("{\"type\":\"REVERSE\"}")).andExpect(status().isBadRequest());
+        edit(alice, clip, ops("{\"type\":\"SPEED\",\"factor\":\"fast\"}")).andExpect(status().isBadRequest());
+        edit(alice, clip, ops("{\"type\":\"SPEED\"}")).andExpect(status().isBadRequest());   // the number is missing
         assertThat(jobs()).isZero();
     }
 }

@@ -14,7 +14,13 @@ public enum EditingErrorCode implements ErrorCode {
     /** Start before 0, start not before end, or end past the length of the clip. */
     EDIT_INVALID_RANGE(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidRange"),
     /** The result would be shorter than the minimum. */
-    EDIT_TOO_SHORT(HttpStatus.UNPROCESSABLE_CONTENT, "error.editTooShort");
+    EDIT_TOO_SHORT(HttpStatus.UNPROCESSABLE_CONTENT, "error.editTooShort"),
+    /** Speed outside 0.5 to 2.0, or not a number. */
+    EDIT_INVALID_SPEED(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidSpeed"),
+    /** A negative fade, both fades zero, or fades longer than the result. */
+    EDIT_INVALID_FADE(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidFade"),
+    /** Volume change outside -40 to +20 dB, or not a number. */
+    EDIT_INVALID_VOLUME(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidVolume");
 
     private final HttpStatus status;
     private final String messageKey;

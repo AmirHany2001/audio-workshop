@@ -3,6 +3,7 @@ package com.split.editing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -75,6 +76,75 @@ class FfmpegCommandBuilderTest {
             assertThat(FfmpegCommandBuilder.seconds(61_250)).isEqualTo("61.250");
         } finally {
             java.util.Locale.setDefault(old);
+        }
+    }
+
+    // ---- the filter chain -----------------------------------------------------------------------------------------
+
+    private static EditPlan plan(Operation... ops) {
+        return new EditPlan(List.of(ops), false);
+    }
+
+    @Test
+    void noFilterOperationMeansNoFilterChain() {
+        assertThat(FfmpegCommandBuilder.filters(plan(), 10_000)).isNull();
+        assertThat(FfmpegCommandBuilder.filters(plan(new Trim(0, 2000)), 2000)).isNull();
+    }
+
+    @Test
+    void eachFilterIsWrittenWithFixedNumbers() {
+        assertThat(FfmpegCommandBuilder.filters(plan(new Speed(1.25)), 10_000)).isEqualTo("atempo=1.250000");
+        assertThat(FfmpegCommandBuilder.filters(plan(new Volume(-6.5)), 10_000)).isEqualTo("volume=-6.50dB");
+        assertThat(FfmpegCommandBuilder.filters(plan(new Normalize()), 10_000)).isEqualTo("loudnorm=I=-16:TP=-1.5:LRA=11");
+        assertThat(FfmpegCommandBuilder.filters(plan(new Fade(1500, 0)), 10_000)).isEqualTo("afade=t=in:st=0:d=1.500");
+        assertThat(FfmpegCommandBuilder.filters(plan(new Fade(0, 2000)), 10_000)).isEqualTo("afade=t=out:st=8.000:d=2.000");
+    }
+
+    @Test
+    void theFadeOutStartsCountedFromTheEndOfTheResultAfterTheSpeedChange() {
+        // 10 s at double speed is a 5 s result: a 1 s fade out starts at 4 s
+        assertThat(FfmpegCommandBuilder.filters(plan(new Speed(2.0), new Fade(0, 1000)), 10_000))
+                .isEqualTo("atempo=2.000000,afade=t=out:st=4.000:d=1.000");
+    }
+
+    @Test
+    void theOrderIsAlwaysSpeedFadeVolumeNormalizeWhateverOrderTheRequestHad() {
+        List<Operation> forward = List.of(new Speed(1.5), new Fade(500, 500), new Volume(3), new Normalize());
+        List<Operation> backward = new ArrayList<>(forward);
+        java.util.Collections.reverse(backward);
+
+        String expected = "atempo=1.500000,afade=t=in:st=0:d=0.500,afade=t=out:st=6.167:d=0.500,volume=3.00dB,"
+                + "loudnorm=I=-16:TP=-1.5:LRA=11";
+        assertThat(FfmpegCommandBuilder.filters(new EditPlan(forward, false), 10_000)).isEqualTo(expected);
+        assertThat(FfmpegCommandBuilder.filters(new EditPlan(backward, false), 10_000)).isEqualTo(expected);
+    }
+
+    @Test
+    void aBoostGetsALimiterButANormalizedBoostDoesNot() {
+        assertThat(FfmpegCommandBuilder.filters(plan(new Volume(6)), 10_000)).isEqualTo("volume=6.00dB,alimiter=limit=0.95");
+        assertThat(FfmpegCommandBuilder.filters(plan(new Volume(-6)), 10_000)).doesNotContain("alimiter");
+        assertThat(FfmpegCommandBuilder.filters(plan(new Volume(6), new Normalize()), 10_000)).doesNotContain("alimiter");
+    }
+
+    @Test
+    void theFilterChainGoesInAfterTheInputAndNeverInCopyMode() {
+        List<String> cmd = FfmpegCommandBuilder.build("ffmpeg", source, output, new Trim(0, 4000), false, "atempo=2.000000");
+
+        assertThat(cmd).containsSequence("-ss", "0.000", "-t", "4.000", "-af", "atempo=2.000000", "-vn");
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> FfmpegCommandBuilder.build("ffmpeg", source, output, new Trim(0, 4000), true, "atempo=2.000000"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void theNumbersDoNotDependOnTheLocale() {
+        java.util.Locale before = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("ar-EG"));
+            assertThat(FfmpegCommandBuilder.filters(plan(new Speed(1.5), new Volume(2.5)), 10_000))
+                    .isEqualTo("atempo=1.500000,volume=2.50dB,alimiter=limit=0.95");
+        } finally {
+            java.util.Locale.setDefault(before);
         }
     }
 }

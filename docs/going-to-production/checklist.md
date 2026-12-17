@@ -114,3 +114,5 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Metrics (L70).
 - [x] Architecture rules (ArchUnit), message parity tests, Dockerfile checks, CI image build with ffmpeg and non-root check (S1-23, 2026-12-17).
 - [ ] **trial** Set Render Auto-Deploy to "After CI Checks Pass" (L28): now the `docker` job also gates it.
+- [x] Speed, fade, volume, normalize with the fixed order (S1-24, 2026-12-17).
+- [ ] **trial** Listen to each operation on a real song in the manual test (fade shape, limiter, loudness).
