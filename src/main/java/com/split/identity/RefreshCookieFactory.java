@@ -23,7 +23,8 @@ class RefreshCookieFactory {
     }
 
     String issue(IssuedRefresh refresh) {
-        return base(refresh.value(), refresh.maxAge());
+        // A session cookie has no Max-Age: the browser forgets it when it closes. The database lifetime is the cap.
+        return base(refresh.value(), refresh.persistent() ? refresh.maxAge() : null);
     }
 
     /** Same name and path with Max-Age=0: the browser deletes the cookie. */
@@ -32,13 +33,14 @@ class RefreshCookieFactory {
     }
 
     private String base(String value, Duration maxAge) {
-        return ResponseCookie.from(NAME, value)
+        ResponseCookie.ResponseCookieBuilder cookie = ResponseCookie.from(NAME, value)
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite("Lax")
-                .path(PATH)
-                .maxAge(maxAge)
-                .build()
-                .toString();
+                .path(PATH);
+        if (maxAge != null) {
+            cookie.maxAge(maxAge);
+        }
+        return cookie.build().toString();
     }
 }

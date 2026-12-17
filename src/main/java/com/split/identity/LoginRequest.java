@@ -14,10 +14,18 @@ public record LoginRequest(
 
         @NotBlank(message = "validation.required")
         @Size(max = 200, message = "validation.max-length")
-        String password) {
+        String password,
+        /** True: stay signed in for 14 days. False or missing: the login ends when the browser closes. */
+        Boolean rememberMe) {
+
+    /** A missing field means a session login (the safe default). */
+    boolean remember() {
+        return Boolean.TRUE.equals(rememberMe);
+    }
+
 
     @Override
     public String toString() {
-        return "LoginRequest[email=***, password=***]";
+        return "LoginRequest[email=***, password=***, rememberMe=" + rememberMe + "]";
     }
 }

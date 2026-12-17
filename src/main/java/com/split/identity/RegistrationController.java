@@ -14,9 +14,11 @@ import org.springframework.web.bind.annotation.RestController;
 class RegistrationController {
 
     private final RegistrationService registration;
+    private final RegistrationSettings settings;
 
-    RegistrationController(RegistrationService registration) {
+    RegistrationController(RegistrationService registration, RegistrationSettings settings) {
         this.registration = registration;
+        this.settings = settings;
     }
 
     /** The Locale was chosen by ApiLocaleResolver (ar or en); it becomes the user's saved language. */
@@ -25,5 +27,11 @@ class RegistrationController {
     RegisterResponse register(@Valid @RequestBody RegisterRequest request, Locale locale) {
         String language = "ar".equals(locale.getLanguage()) ? "ar" : "en";
         return registration.register(request, language);
+    }
+
+    /** Public on purpose: the sign-up page shows the invite step only while the mode is INVITE_ONLY. */
+    @org.springframework.web.bind.annotation.GetMapping("/registration-mode")
+    RegistrationModeResponse mode() {
+        return new RegistrationModeResponse(settings.current());
     }
 }

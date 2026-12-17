@@ -67,7 +67,7 @@ public class LoginService {
         if (user.getEmailVerifiedAt() == null) {
             throw new ApiException(AuthErrorCode.EMAIL_NOT_VERIFIED);
         }
-        return new LoginResult(TokenResponse.bearer(tokens.issue(user)), refreshTokens.start(user));
+        return new LoginResult(TokenResponse.bearer(tokens.issue(user)), refreshTokens.start(user, request.remember()));
     }
 
     /**

@@ -44,14 +44,23 @@ class RefreshToken {
     @Column(name = "created_at", insertable = false, updatable = false)
     private Instant createdAt;
 
+    /** True: "remember me" (14 days, survives closing the browser). False: a session login (shorter, cookie without Max-Age). */
+    @Column(name = "persistent", nullable = false, updatable = false)
+    private boolean persistent = true;
+
     protected RefreshToken() {
     }
 
-    RefreshToken(Long userId, String tokenHash, UUID familyId, Instant expiresAt) {
+    RefreshToken(Long userId, String tokenHash, UUID familyId, Instant expiresAt, boolean persistent) {
         this.userId = userId;
         this.tokenHash = tokenHash;
         this.familyId = familyId;
         this.expiresAt = expiresAt;
+        this.persistent = persistent;
+    }
+
+    boolean isPersistent() {
+        return persistent;
     }
 
     Long getId() {

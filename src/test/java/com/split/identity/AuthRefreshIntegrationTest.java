@@ -59,7 +59,7 @@ class AuthRefreshIntegrationTest {
     }
 
     private ResultActions login() throws Exception {
-        String body = "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(EMAIL, PASSWORD);
+        String body = "{\"email\":\"%s\",\"password\":\"%s\",\"rememberMe\":true}".formatted(EMAIL, PASSWORD);
         return mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
@@ -108,7 +108,7 @@ class AuthRefreshIntegrationTest {
         String raw = cookieValue(result);
 
         assertThat(setCookie).contains("HttpOnly").contains("SameSite=Lax").contains("Path=/api/v1/auth")
-                .contains("Max-Age=1209600");   // 14 days; Secure is off in the dev profile used by tests
+                .contains("Max-Age=1209600");   // 14 days (remember me); Secure is off in the dev profile used by tests
         assertThat(result.getResponse().getContentAsString()).doesNotContain(raw);   // never in the body
 
         assertThat(jdbc.sql("SELECT count(*) FROM refresh_tokens WHERE token_hash = :h")

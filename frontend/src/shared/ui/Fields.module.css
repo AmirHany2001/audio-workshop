@@ -1,0 +1,73 @@
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.field label {
+  font-size: 0.9rem;
+  color: var(--heading);
+}
+
+.input {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--heading);
+  font: inherit;
+  transition: border-color 0.15s ease;
+}
+
+.input:focus-visible {
+  border-color: var(--mint);
+}
+
+.invalid {
+  border-color: var(--danger);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
+
+.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.check input {
+  margin-block-start: 0.2rem;
+  accent-color: var(--pine);
+}
+
+.message {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.messageError {
+  background: rgba(255, 138, 122, 0.1);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+.messageInfo {
+  background: rgba(41, 115, 115, 0.2);
+  border: 1px solid var(--pine);
+  color: var(--heading);
+}

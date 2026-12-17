@@ -50,6 +50,7 @@ app:
     access-ttl-minutes: 15
   refresh:
     ttl-days: 14             # sliding: every refresh gives a new 14 days
+    session-hours: 12        # a login without "remember me": the database cap, in case a browser restores the session cookie
     grace-seconds: 10        # a just-used token may be replayed this long (two tabs at once)
     cookie-secure: true      # HTTPS only; application-dev.yml turns it off for http://localhost
   lockout:

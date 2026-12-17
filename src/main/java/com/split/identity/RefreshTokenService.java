@@ -31,21 +31,30 @@ public class RefreshTokenService {
     private final SecureTokenGenerator generator;
     private final AppProperties.Refresh settings;
     private final Clock clock;
+    private final int sessionHours;
 
     RefreshTokenService(RefreshTokenRepository repository, UserRepository users, AccessTokenService accessTokens,
-            SecureTokenGenerator generator, AppProperties properties, Clock clock) {
+            SecureTokenGenerator generator, AppProperties properties, Clock clock,
+            @org.springframework.beans.factory.annotation.Value("${app.refresh.session-hours:12}") int sessionHours) {
         this.repository = repository;
         this.users = users;
         this.accessTokens = accessTokens;
         this.generator = generator;
         this.settings = properties.refresh();
         this.clock = clock;
+        this.sessionHours = sessionHours;
     }
 
-    /** First token of a new login: starts a new family. */
+    /** First token of a new login: starts a new family. A persistent login ("remember me", Google). */
     @Transactional
     public IssuedRefresh start(User user) {
-        return issue(user.getId(), UUID.randomUUID());
+        return start(user, true);
+    }
+
+    /** First token of a new login. persistent=false is a session login: it ends when the browser closes, and in 12 hours at the latest. */
+    @Transactional
+    public IssuedRefresh start(User user, boolean persistent) {
+        return issue(user.getId(), UUID.randomUUID(), persistent);
     }
 
     /** Exchanges a refresh token for a new access token and a new refresh token. */
@@ -80,7 +89,7 @@ public class RefreshTokenService {
         } else {
             token.markRotated(now);
         }
-        IssuedRefresh next = issue(user.getId(), token.getFamilyId());
+        IssuedRefresh next = issue(user.getId(), token.getFamilyId(), token.isPersistent());   // the choice follows the login
         return new RefreshResult.Rotated(accessTokens.issue(user), next);
     }
 
@@ -94,11 +103,11 @@ public class RefreshTokenService {
                 .ifPresent(token -> repository.revokeFamily(token.getFamilyId(), clock.instant()));
     }
 
-    private IssuedRefresh issue(Long userId, UUID familyId) {
+    private IssuedRefresh issue(Long userId, UUID familyId, boolean persistent) {
         String raw = generator.next();
-        Duration ttl = Duration.ofDays(settings.ttlDays());
-        repository.save(new RefreshToken(userId, TokenHasher.sha256Hex(raw), familyId, clock.instant().plus(ttl)));
-        return new IssuedRefresh(raw, ttl);
+        Duration ttl = persistent ? Duration.ofDays(settings.ttlDays()) : Duration.ofHours(sessionHours);
+        repository.save(new RefreshToken(userId, TokenHasher.sha256Hex(raw), familyId, clock.instant().plus(ttl), persistent));
+        return new IssuedRefresh(raw, ttl, persistent);
     }
 
     private static RefreshResult reject(RefreshResult.Reason reason) {

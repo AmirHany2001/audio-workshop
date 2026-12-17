@@ -21,3 +21,12 @@ Home (done), sign in and register, clips and upload, editor, account and delete 
 - Show the server's translated message; use the `code` only for special cases.
 - Render may need up to two minutes to wake: show a waking-up state with motion, not a blank page.
 - Play downloads from a blob (L47).
+
+## Sign in and register (S1-26)
+
+- **Libraries:** `react-hook-form` with `zod` for forms (rules in one schema per form; messages are translation keys), TanStack Query for server data (`registration-mode` now, clips later).
+- **API client** (`shared/api/client.ts`): one place for every request. Adds `Authorization`, `Accept-Language` and the `X-Requested-With` marker; on 401 renews once (single flight) and repeats once; reads the error envelope into `ApiError` (`code`, translated `message`, `fieldErrors`, `retryAfter`). The access token is in memory only (`tokenStore.ts`).
+- **Session** (`shared/auth/`): `AuthProvider` restores the session with `POST /auth/refresh` at load, shows a "waking the server" message after 4 seconds, guards routes (`RequireAuth`, `RedirectIfSignedIn`), returns to the page the person wanted (`safeRedirect`: inside paths only), and signs out of every tab of the browser through a `BroadcastChannel`.
+- **Registration:** two steps (e-mail and password, then invite code and terms). The invite field follows `GET /auth/registration-mode` (`INVITE_ONLY` shows it, `OPEN` hides it, `CLOSED` shows a closed page). To open sign-up later: change `registration_mode` in `app_settings`, no deploy.
+- **Remember me:** a checkbox on sign in; see L93 and Q161. Google sign-in is always 14 days (L95).
+- **E-mail links:** `/verify-email#token=...` and `/reset-password#token=...`, read once, removed from the address bar.

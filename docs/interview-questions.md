@@ -1336,3 +1336,46 @@ Features are vertical slices (landing, auth, clips). A feature may use `shared/`
 Animate only `transform` and `opacity` (the browser does them on the graphics card without re-layout), keep the number of moving elements small, and honour `prefers-reduced-motion`: a global CSS rule shortens all animations and the motion components render plainly when the media query matches. Decorative animation is hidden from screen readers (`aria-hidden`), and the animated brand word has one `aria-label`. What I did not do is measure on a weak phone, and that is written down as a limitation.
 
 **ملاحظة:** الحركة بـ transform وopacity بس، ومع احترام إعداد تقليل الحركة.
+
+## Q157. Where do you keep the access token in a single-page app, and how does the user stay signed in after a reload?
+
+**Answer:**
+The access token (short lived, 15 minutes) stays in a JavaScript variable only, never in `localStorage` or a readable cookie, so injected script cannot read it later. The long-lived refresh token is an `HttpOnly` cookie that script cannot read at all. On page load the app calls `POST /auth/refresh`: the browser sends the cookie, and the answer carries a new access token. The cost is one extra request at load; the gain is that XSS cannot steal a stored token.
+
+**ملاحظة:** الـ access token في متغير في الذاكرة بس، والـ refresh في كوكي HttpOnly، وعند فتح الصفحة بنجدد.
+
+## Q158. What is a single-flight refresh and why does rotation need it?
+
+**Answer:**
+When several requests fail with 401 at the same moment, they must share one refresh call. With rotation every refresh invalidates the old refresh token, so a second parallel refresh would present a token that was just used, which the server reads as theft and revokes the whole session. The client keeps one in-flight promise and every waiting request awaits it, then repeats once with the new token. It also repeats only once, so a request that is still 401 does not loop.
+
+**ملاحظة:** طلبات كتير فشلت مع بعض تستنى تجديد واحد، وإلا السيرفر يفتكرها سرقة.
+
+## Q159. What is an open redirect and how do you prevent it after sign-in?
+
+**Answer:**
+If the page sends the user to a "from" address taken from the request, an attacker can craft a link that signs the victim in and then sends them to a phishing site. Accept only paths inside your own site: it must start with `/`, but not `//` (a protocol-relative address) and not contain a backslash or control characters, otherwise use a fixed default. Test it with `//evil.com`, `/\evil.com`, `https://evil.com` and `javascript:`.
+
+**ملاحظة:** نقبل مسار داخلي بس، ونرفض `//` والرابط الكامل.
+
+## Q160. Why put a one-time token after `#` in an e-mailed link instead of `?token=`?
+
+**Answer:**
+The part after `#` (the fragment) is never sent to the server, so it does not appear in access logs, proxy logs or the `Referer` header. The page reads it with JavaScript, sends it in a POST body, and removes it from the address bar with `history.replaceState`. A single-use link also must not be consumed twice: in development React runs effects twice, so the call is guarded with a ref.
+
+**ملاحظة:** الـ fragment ما بيروحش للسيرفر ولا اللوج، والصفحة بتقراه وتشيله.
+
+## Q161. How does "remember me" work with a refresh-token cookie?
+
+**Answer:**
+Checked: the cookie has `Max-Age=14 days` and the database row expires in 14 days. Not checked: the cookie has no `Max-Age` (a session cookie, dropped when the browser closes) and the database row expires in 12 hours, because some browsers restore session cookies. The choice is stored on the token (a `persistent` column) and every rotation keeps it. A missing field means "not remembered", the safer default.
+
+**ملاحظة:** من غير تذكّرني الكوكي بيروح مع المتصفح، وفي سقف 12 ساعة في الداتابيز.
+
+## Q162. Why is the sign-up answer the same for a new e-mail and an existing one, and what does the form do with it?
+
+**Answer:**
+A different answer would tell anyone which e-mail addresses have accounts (account enumeration). The API answers `VERIFICATION_PENDING` in both cases and tells the real owner by e-mail. The form therefore always shows "check your e-mail" and never says "this address is taken". Login does the same with one message for a wrong e-mail or a wrong password.
+
+**ملاحظة:** نفس الرد دايمًا عشان محدش يعرف مين مسجّل.
+

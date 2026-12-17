@@ -2,10 +2,15 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { Providers } from './Providers'
 import { routes } from './routes'
 
 function renderAt(path: string) {
-  render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
+  render(
+    <Providers>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+    </Providers>,
+  )
 }
 
 describe('the home page', () => {
@@ -54,11 +59,6 @@ describe('the home page', () => {
 })
 
 describe('the other routes', () => {
-  it('sign in and register are placeholders until the next steps', () => {
-    renderAt('/login')
-    expect(screen.getByRole('heading', { name: 'This page is coming next' })).toBeInTheDocument()
-  })
-
   it('an unknown address shows page not found with a way back', () => {
     renderAt('/nope/nothing')
     const main = screen.getByRole('main')

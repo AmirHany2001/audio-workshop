@@ -17,13 +17,16 @@
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@hookform/resolvers": "^7.0.22",
     "@tanstack/react-query": "^5.108.8",
     "i18next": "^27.2.13",
     "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
     "react-i18next": "^18.0.3",
-    "react-router": "^8.5.5"
+    "react-router": "^8.5.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@swc/core": "^1.16.31",

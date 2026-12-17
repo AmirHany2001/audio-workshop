@@ -4,6 +4,10 @@ import styles from './Button.module.css'
 
 type Variant = 'primary' | 'secondary' | 'ghost'
 
+export function buttonClass(variant: Variant, className?: string) {
+  return classes(variant, className)
+}
+
 function classes(variant: Variant, className?: string) {
   return `${styles.button} ${styles[variant]} ${className ?? ''}`
 }
