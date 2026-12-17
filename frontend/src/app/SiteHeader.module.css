@@ -1,0 +1,31 @@
+.header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: 1.1rem 1.25rem;
+}
+
+.logo {
+  color: var(--heading);
+  font-weight: 500;
+  font-size: 1.1rem;
+  letter-spacing: 0.16em;
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+@media (max-width: 520px) {
+  .nav a:last-child {
+    display: none; /* on a phone the hero button already says "start" */
+  }
+}

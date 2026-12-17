@@ -1,0 +1,30 @@
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 72px;
+  direction: ltr; /* a waveform runs left to right in time, in every language */
+}
+
+.wave i {
+  flex: 1;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--pine);
+  transform: scaleY(0.2);
+  animation: bar 1.6s ease-in-out infinite;
+}
+
+.wave i.lit {
+  background: var(--mint);
+}
+
+@keyframes bar {
+  0%,
+  100% {
+    transform: scaleY(0.15);
+  }
+  50% {
+    transform: scaleY(var(--h));
+  }
+}

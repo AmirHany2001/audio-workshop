@@ -1,0 +1,73 @@
+/* One place for the look. Components read these variables and never write a colour of their own. */
+:root {
+  --bg: #0e1b1b;
+  --surface: #16302f;
+  --pine: #297373;
+  --mint: #cedfd9;
+  --heading: #ebfcfb;
+  --text: #cedfd9;
+  --text-muted: #8fb0aa;
+  --mauve: #673c4f;
+  --scarlet: #ff3a20; /* rare on purpose: the cut, the playhead, the main button */
+  --on-scarlet: #0e1b1b;
+  --line: rgba(206, 223, 217, 0.14);
+  --danger: #ff8a7a;
+  --radius: 12px;
+  --font: 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--heading);
+  font-weight: 500;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+/* People who ask their system for less motion get none (the motion components check this too). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

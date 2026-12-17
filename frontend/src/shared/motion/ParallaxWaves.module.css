@@ -1,0 +1,30 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.one,
+.two {
+  position: absolute;
+  inset-inline: -5%;
+  width: 110%;
+  height: 220px;
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.one {
+  top: 18%;
+  stroke: var(--pine);
+  opacity: 0.35;
+}
+
+.two {
+  top: 55%;
+  stroke: var(--mint);
+  opacity: 0.1;
+}

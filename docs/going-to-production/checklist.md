@@ -119,3 +119,6 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [x] Account deletion `DELETE /me` (S1-25, 2026-12-17). V8 migration adds the status DELETING.
 - [ ] **trial** In the manual test: delete a test account that has uploaded and edited clips, then look at the storage bucket (R2) for leftover objects, and check `job_runs` for ACCOUNT_DELETION_RECOVERY.
 - [ ] **before real users** Count failed confirmations or rate limit `DELETE /me` (L80).
+- [x] Frontend scaffold and home page: React, TypeScript, Vite, router, i18n (English default, Arabic RTL), IBM Plex fonts, motion, boundaries rule, `frontend.yml` CI (2026-12-17).
+- [ ] **trial** After the first deploy: open https://audio-workshop-frontend.vercel.app, a deep link like `/login` after refresh, and `/api/v1/ping` (L86, L87).
+- [ ] **trial** Look at the home page on a real phone and in Arabic (L88).

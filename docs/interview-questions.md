@@ -1315,3 +1315,24 @@ The account deletion lives in identity and must erase data that belongs to clips
 For an account with a password: the current password, checked on the server. For a Google-only account (no password here): its e-mail address, which the page shows ready to copy, like GitHub's repository name. The e-mail only protects from a mistaken click: whoever holds the access token can read it. The password protects a stolen token better, but wrong guesses are not rate-limited yet. Both limits are written down (L80, L81). The check is on the server, because a check only in JavaScript is skipped by anyone using curl.
 
 **ملاحظة:** تأكيد الإيميل يحمي من الضغط بالغلط، مش من التوكن المسروق.
+
+## Q154. How do you support right-to-left languages without a second stylesheet?
+
+**Answer:**
+Put the language and the direction on the `<html>` element (`lang` and `dir`) and write CSS with logical properties (`margin-inline-start`, `inset-inline`, `text-align: start`) instead of left and right. The browser then mirrors the layout by itself. Exceptions are decided on purpose: a waveform and a brand word stay left to right because time and a name do not mirror. A test switches the language and checks `dir`, the translated text and the saved choice.
+
+**ملاحظة:** نكتب CSS بخصائص منطقية (start/end) فالمتصفح يعكس لوحده.
+
+## Q155. What belongs in `shared/` and what in a feature?
+
+**Answer:**
+Features are vertical slices (landing, auth, clips). A feature may use `shared/` but not another feature, and `shared/` knows nobody above it. If two features need the same thing, it moves down to `shared/`. The rule is not left to discipline: dependency-cruiser fails the build on a feature importing a feature, on `shared` importing a feature, and on cycles. I proved the rule by planting both violations and seeing the build fail.
+
+**ملاحظة:** الميزة تستخدم shared بس، والقاعدة بتتفحص آليًا.
+
+## Q156. How do you keep animations from hurting accessibility and performance?
+
+**Answer:**
+Animate only `transform` and `opacity` (the browser does them on the graphics card without re-layout), keep the number of moving elements small, and honour `prefers-reduced-motion`: a global CSS rule shortens all animations and the motion components render plainly when the media query matches. Decorative animation is hidden from screen readers (`aria-hidden`), and the animated brand word has one `aria-label`. What I did not do is measure on a weak phone, and that is written down as a limitation.
+
+**ملاحظة:** الحركة بـ transform وopacity بس، ومع احترام إعداد تقليل الحركة.
