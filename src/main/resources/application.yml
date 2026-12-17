@@ -114,3 +114,23 @@ management:
       show-details: never
       probes:
         enabled: true
+      # DEGRADED (ffmpeg or storage trouble) ranks below UP here, so only the database can turn the main answer DOWN.
+      status:
+        order: down,out-of-service,up,degraded,unknown
+        http-mapping:
+          DEGRADED: 200
+      group:
+        dependencies:
+          include: ffmpeg,storage
+          show-components: always     # names and statuses only, no details
+          show-details: never
+          status:
+            order: down,out-of-service,degraded,up,unknown
+            http-mapping:
+              DEGRADED: 200
+
+logging:
+  level:
+    # Hibernate at DEBUG prints whole entities, including a user's password hash and e-mail address. Pinned here so a
+    # root DEBUG (or a copied dev setting) can never turn it on. NoSecretsInLogsTest runs with the root at DEBUG.
+    org.hibernate.orm.core: INFO

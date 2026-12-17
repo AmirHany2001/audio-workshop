@@ -110,3 +110,5 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Admin tools: list and suspend users, create invites (S1-8 has the first endpoints).
 - [ ] **before real users** Support contact and a short status page or message for downtime and cold starts.
 - [ ] **before real users** Accessibility and mobile check of the frontend, and Arabic right-to-left review with a native reader.
+- [x] Structured logs, access log line, userId in MDC, health dependencies group, no-secrets test (S1-22, 2026-12-17).
+- [ ] **before real users** Metrics (L70).

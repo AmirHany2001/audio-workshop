@@ -8,5 +8,8 @@ spring:
       maximum-pool-size: 5
 
 logging:
+  structured:
+    format:
+      console: logstash   # one JSON object per line, with the MDC ids (requestId, userId, jobId, clipId)
   level:
     com.split: INFO

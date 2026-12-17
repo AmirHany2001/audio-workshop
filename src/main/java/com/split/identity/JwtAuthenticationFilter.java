@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -34,6 +35,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
+
+    static final String USER_ID = "userId";
+    /** The request attribute the access log filter reads; the same number as the MDC key. */
+    public static final String USER_ID_ATTRIBUTE = "aw.userId";
     private static final String BEARER = "Bearer ";
 
     private final JwtDecoder decoder;
@@ -61,7 +66,16 @@ class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith(BEARER)) {
             authenticate(header.substring(BEARER.length()).trim());
         }
-        chain.doFilter(request, response);
+        try {
+            if (SecurityContextHolder.getContext().getAuthentication() != null
+                    && SecurityContextHolder.getContext().getAuthentication().getPrincipal() instanceof AuthUser user) {
+                MDC.put(USER_ID, String.valueOf(user.id()));
+                request.setAttribute(USER_ID_ATTRIBUTE, user.id());   // the access log reads it after this filter is done
+            }
+            chain.doFilter(request, response);
+        } finally {
+            MDC.remove(USER_ID);
+        }
     }
 
     private void authenticate(String token) {

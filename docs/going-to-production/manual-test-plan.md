@@ -112,3 +112,5 @@ test. They become mandatory when strangers can sign up or when money is involved
 - [ ] (S1-20) Read the Render log of the first real failure and confirm `job_retry_scheduled` / `job_failed` lines carry the job id (L65).
 - [ ] (S1-21) Start an edit on a big file, restart the Render service while it runs, and check the clip ends DONE (re-queued) and `job_runs` has rows for STUCK_JOBS_STARTUP, STUCK_JOBS, ORPHAN_SWEEP, HOUSEKEEPING.
 - [ ] (S1-21) Upload and leave a clip unedited: after 24 h it is gone and its file is gone from the bucket.
+- [ ] (S1-22) Open the Render log: lines are JSON with `requestId`; one `request` line per call; no password, token or e-mail anywhere (L71).
+- [ ] (S1-22) Open `/actuator/health/dependencies` on production: ffmpeg and storage show UP (storage shows UP even with local storage).

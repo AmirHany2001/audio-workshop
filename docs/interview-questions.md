@@ -1217,3 +1217,31 @@ Order and markers. First a guarded UPDATE moves the row to DELETED (`WHERE state
 "Did it run while the host was asleep?" must have an answer without reading logs. `job_runs` has one row per task, overwritten with an upsert: last run time, OK or FAILED, a short detail (counts or an exception class, never user data). The recorder also catches the task's exception, so one failing task cannot kill the scheduler thread or the others.
 
 **ملاحظة:** جدول صغير بيجاوب "اشتغلت ولا لأ" من غير ما نفتح اللوج.
+
+## Q140. What is MDC and why must it be cleaned in a `finally`?
+
+**Answer:**
+MDC (mapped diagnostic context) is a per-thread map that the logging framework adds to every log line, so `requestId`, `userId` or `jobId` appear without being passed to each `log` call. Servers reuse threads, so a value left in the map would appear in the next request's lines (a wrong user id in a log is worse than none). Put the value in, run the work in `try`, remove it in `finally`. For work moved to another thread the values must be copied, or set again there.
+
+**ملاحظة:** الـ MDC بيعيش على الـ thread، والـ threads بتتعاد استخدامها، فلازم نمسحه في `finally`.
+
+## Q141. Why log JSON in production and text in development?
+
+**Answer:**
+A log service searches fields (`jobId=12`, `status>=500`), not sentences. One JSON object per line gives fields, keeps a stack trace in one field instead of many lines, and carries the MDC ids. A person reading a terminal in development prefers plain text. Spring Boot's structured logging switches format by one property per profile, with no custom encoder.
+
+**ملاحظة:** JSON للسيرفر (بحث بالحقول)، ونص عادي للمطوّر.
+
+## Q142. Should a failing storage make the health check DOWN?
+
+**Answer:**
+Not the main one. The platform restarts a service whose liveness check fails, and a storage outage is not fixed by a restart: it would only add downtime. So the main health depends on what a restart can fix (the database connection here), while ffmpeg and storage report a separate DEGRADED status in their own group that ranks below UP in the main aggregation and is read by a person or a monitor. Also cache expensive checks (storage for 60 s, ffmpeg once), because every R2 call is counted and the keep-alive pings often.
+
+**ملاحظة:** الـ health الأساسي بيعتمد على اللي الـ restart يصلحه بس.
+
+## Q143. How do you prove that logs contain no secrets?
+
+**Answer:**
+By a test, not by reading code once. Run the real flows (register, verify, login with a right and a wrong password, refresh and refresh reuse, a broken bearer token, password reset) with every logger at DEBUG, capture all events including exception messages and MDC, and assert that none of a list of known secret values (passwords, access and refresh tokens, mail tokens, the e-mail address) appears. This test found a real leak: Hibernate at DEBUG prints entities with the password hash. The fix is to pin that logger at INFO, and the test keeps guarding it.
+
+**ملاحظة:** الاختبار لقى تسريب فعلي: Hibernate على DEBUG بيطبع الـ password hash.

@@ -138,4 +138,17 @@ public class JobQueue {
             return Optional.of(new ClaimedJob(job.getId(), clip.getId(), job.getOwner().getId(), job.getAttempts()));
         }
     }
+
+    /** How many jobs wait and for how long the oldest has waited. Empty when nothing waits. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<QueueStatus> status() {
+        return jdbc.sql("""
+                SELECT count(*) AS n, COALESCE(extract(epoch FROM now() - min(run_after))::bigint, 0) AS age
+                FROM edit_jobs WHERE state = 'QUEUED' AND runner = 'APP' AND type = 'EDIT'
+                """).query((rs, i) -> new QueueStatus(rs.getLong("n"), Math.max(0, rs.getLong("age")))).optional()
+                .filter(s -> s.queued() > 0);
+    }
+
+    public record QueueStatus(long queued, long oldestWaitingSeconds) {
+    }
 }

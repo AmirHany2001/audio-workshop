@@ -97,7 +97,17 @@ public class JobRunner {
 
     @Scheduled(initialDelayString = "PT15S", fixedDelayString = "${app.jobs.poll-interval:PT5M}")
     void safetyPoll() {
+        logQueueStatus();
         wake();
+    }
+
+    /** The queue's size and the age of its oldest waiting job, in the log: the poor man's metric (L70). */
+    private void logQueueStatus() {
+        try {
+            queue.status().ifPresent(s -> log.info("queue_status queued={} oldestWaitingSeconds={}", s.queued(), s.oldestWaitingSeconds()));
+        } catch (RuntimeException e) {
+            log.warn("queue_status_failed error={}", e.getClass().getSimpleName());
+        }
     }
 
     private void wake() {

@@ -47,6 +47,7 @@ public class EditJobHandler {
 
     /** Never throws: whatever goes wrong ends the job FAILED (or, if recovery took it, is discarded). */
     public void run(JobQueue.ClaimedJob job) {
+        long startedNs = System.nanoTime();
         MDC.put("jobId", String.valueOf(job.jobId()));
         MDC.put("clipId", job.clipId().toString());
         Path dir = null;
@@ -73,7 +74,7 @@ public class EditJobHandler {
             outputKey = "out/" + UUID.randomUUID();
             storage.put(outputKey, result.output(), result.contentType());
             if (writer.complete(job, worker.id(), outputKey, result.sizeBytes(), result.durationMs())) {
-                log.info("job_done attempt={}", job.attempt());
+                log.info("job_done attempt={} durationMs={}", job.attempt(), (System.nanoTime() - startedNs) / 1_000_000);
                 if (deleteQuietly(sourceKey)) {
                     clearSourceKeyQuietly(job, sourceKey);
                 }   // otherwise the key stays on the clip and the sweep deletes the object later
