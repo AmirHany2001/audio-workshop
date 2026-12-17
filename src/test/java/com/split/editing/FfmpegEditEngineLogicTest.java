@@ -118,6 +118,16 @@ class FfmpegEditEngineLogicTest {
     }
 
     @Test
+    void aProcessKilledBySignalIsACrashNotADamagedFile() {
+        when(probe.probe(source)).thenReturn(SOURCE);
+        when(executor.run(anyList(), any(), any(), anyInt())).thenReturn(exit(137, false));
+        assertThat(failure().code()).isEqualTo("EDIT_CRASHED");
+
+        when(executor.run(anyList(), any(), any(), anyInt())).thenReturn(exit(1, false));
+        assertThat(failure().code()).isEqualTo("EDIT_FAILED");
+    }
+
+    @Test
     void anOutputThatIsNotAStandardMp3IsRejected() {
         when(probe.probe(source)).thenReturn(SOURCE);
         ffmpegWrites();

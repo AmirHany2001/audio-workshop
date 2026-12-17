@@ -2,13 +2,17 @@ package com.split.editing;
 
 import jakarta.annotation.PreDestroy;
 import java.util.Optional;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -31,14 +35,19 @@ public class JobRunner {
     private final Semaphore permits;
     private final ThreadPoolExecutor jobExecutor;
     private final ThreadPoolExecutor wakeExecutor;
+    private final ScheduledThreadPoolExecutor delayedWake;
+    private final Clock clock;
     private volatile boolean stopping;
 
     JobRunner(JobQueue queue, EditJobHandler handler, WorkerIdentity worker,
-            @Value("${app.jobs.threads:1}") int threads, @Value("${app.jobs.auto-run:true}") boolean autoRun) {
+            Clock clock, @Value("${app.jobs.threads:1}") int threads, @Value("${app.jobs.auto-run:true}") boolean autoRun) {
         this.queue = queue;
         this.handler = handler;
         this.worker = worker;
         this.autoRun = autoRun;
+        this.clock = clock;
+        this.delayedWake = new ScheduledThreadPoolExecutor(1, named("job-retry-"));
+        this.delayedWake.setRemoveOnCancelPolicy(true);
         this.permits = new Semaphore(threads);
         // The permits are the bound: a job is only claimed while a permit is free, so at most `threads` tasks exist and
         // this queue never holds more than the few that a finishing thread has not yet picked up. (A SynchronousQueue
@@ -67,6 +76,23 @@ public class JobRunner {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void onJobQueued(JobQueued event) {
         wake();
+    }
+
+    /**
+     * A failed job waits until its back-off ends. The slow safety poll would notice it late (minutes), so wake up at its
+     * due time. The timer lives in memory: after a restart the startup poll finds the job instead.
+     */
+    @EventListener
+    void onJobRescheduled(JobRescheduled event) {
+        if (!autoRun || stopping) {
+            return;
+        }
+        long delayMs = Math.max(0, Duration.between(clock.instant(), event.runAfter()).toMillis()) + 50;
+        try {
+            delayedWake.schedule(this::wake, delayMs, TimeUnit.MILLISECONDS);
+        } catch (RejectedExecutionException e) {
+            // shutting down
+        }
     }
 
     @Scheduled(initialDelayString = "PT15S", fixedDelayString = "${app.jobs.poll-interval:PT5M}")
@@ -126,6 +152,7 @@ public class JobRunner {
     void stop() {
         stopping = true;
         wakeExecutor.shutdownNow();
+        delayedWake.shutdownNow();
         jobExecutor.shutdown();
         try {
             if (!jobExecutor.awaitTermination(20, TimeUnit.SECONDS)) {

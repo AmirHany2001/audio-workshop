@@ -19,6 +19,8 @@ class ControllableEngine {
         volatile CountDownLatch entered = new CountDownLatch(1);
         volatile CountDownLatch release = new CountDownLatch(0);   // 0 = does not wait
         volatile Throwable failWith;
+        final java.util.concurrent.atomic.AtomicInteger failuresLeft = new java.util.concurrent.atomic.AtomicInteger(Integer.MAX_VALUE);
+        final java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
         final AtomicReference<String> jobIdSeenInMdc = new AtomicReference<>();
         final AtomicReference<EditPlan> lastPlan = new AtomicReference<>();
 
@@ -26,6 +28,8 @@ class ControllableEngine {
             entered = new CountDownLatch(1);
             release = new CountDownLatch(0);
             failWith = null;
+            failuresLeft.set(Integer.MAX_VALUE);
+            calls.set(0);
             jobIdSeenInMdc.set(null);
             lastPlan.set(null);
         }
@@ -37,13 +41,14 @@ class ControllableEngine {
         @Override
         public EngineResult render(Path source, Path workDir, EditPlan plan) throws EngineException {
             lastPlan.set(plan);
+            calls.incrementAndGet();
             jobIdSeenInMdc.set(MDC.get("jobId"));
             entered.countDown();
             try {
                 if (!release.await(30, TimeUnit.SECONDS)) {
                     throw new EngineException("TEST_TIMEOUT", "the test never released the engine");
                 }
-                Throwable t = failWith;
+                Throwable t = failuresLeft.getAndDecrement() > 0 ? failWith : null;
                 if (t instanceof EngineException e) {
                     throw e;
                 }

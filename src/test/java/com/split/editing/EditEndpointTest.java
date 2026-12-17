@@ -137,8 +137,8 @@ class EditEndpointTest {
     }
 
     @Test
-    void aClipThatIsStillWorkingOrFailedCannotBeEdited() throws Exception {
-        for (String state : new String[] {"PENDING_UPLOAD", "PROCESSING", "FAILED"}) {
+    void aClipThatIsStillWorkingCannotBeEdited() throws Exception {
+        for (String state : new String[] {"PENDING_UPLOAD", "PROCESSING", "QUEUED"}) {
             UUID clip = JobTestSupport.clip(jdbc, aliceId, state);
             edit(alice, clip, "{\"ops\":[]}").andExpect(status().isConflict());
         }
@@ -239,5 +239,41 @@ class EditEndpointTest {
 
         mvc.perform(get("/api/v1/clips/" + clip).header(HttpHeaders.AUTHORIZATION, "Bearer " + alice))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.state").value("QUEUED"));
+    }
+
+    @Test
+    void aFailedClipCanBeRetriedFromItsKeptSource() throws Exception {
+        UUID clip = JobTestSupport.clip(jdbc, aliceId, "FAILED");
+        jdbc.sql("UPDATE clips SET quota_bytes = 0, error_code = 'EDIT_FAILED' WHERE id = :c").param("c", clip).update();
+
+        edit(alice, clip, trim(1000, 4000)).andExpect(status().isAccepted()).andExpect(jsonPath("$.state").value("QUEUED"))
+                .andExpect(jsonPath("$.errorCode").doesNotExist());
+
+        var row = jdbc.sql("SELECT quota_bytes, error_code FROM clips WHERE id = :c").param("c", clip)
+                .query((rs, n) -> rs.getLong(1) + "|" + rs.getString(2)).single();
+        assertThat(Long.parseLong(row.split("\\|")[0])).as("room is reserved again").isGreaterThan(0);
+        assertThat(jobs()).isEqualTo(1);
+    }
+
+    @Test
+    void aFailedClipWhoseSourceIsGoneCannotBeRetried() throws Exception {
+        UUID clip = JobTestSupport.clip(jdbc, aliceId, "FAILED");
+        jdbc.sql("UPDATE clips SET source_key = NULL WHERE id = :c").param("c", clip).update();
+
+        edit(alice, clip, "{\"ops\":[]}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CLIP_NOT_READY"));
+        assertThat(jobs()).isZero();
+    }
+
+    @Test
+    void retryingAFailedClipNeedsRoomInTheQuotaAgain() throws Exception {
+        UUID clip = JobTestSupport.clip(jdbc, aliceId, "FAILED");
+        jdbc.sql("UPDATE clips SET quota_bytes = 0 WHERE id = :c").param("c", clip).update();
+        jdbc.sql("UPDATE users SET max_bytes_override = 100 WHERE id = :u").param("u", aliceId).update();
+
+        edit(alice, clip, "{\"ops\":[]}").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUOTA_EXCEEDED"));
+
+        assertThat(jdbc.sql("SELECT state FROM clips WHERE id = :c").param("c", clip).query(String.class).single())
+                .isEqualTo("FAILED");
+        assertThat(jobs()).isZero();
     }
 }

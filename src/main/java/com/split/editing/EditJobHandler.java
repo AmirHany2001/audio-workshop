@@ -1,5 +1,7 @@
 package com.split.editing;
 
+import com.split.storage.StorageException;
+import com.split.storage.StorageNotFoundException;
 import com.split.storage.StorageService;
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /**
@@ -30,9 +33,11 @@ public class EditJobHandler {
     private final EditEngine engine;
     private final WorkerIdentity worker;
     private final Path workRoot;
+    private final ApplicationEventPublisher events;
 
     EditJobHandler(JobStateWriter writer, StorageService storage, EditEngine engine, WorkerIdentity worker,
-            @Value("${app.upload.work-dir}") String workDir) {
+            ApplicationEventPublisher events, @Value("${app.upload.work-dir}") String workDir) {
+        this.events = events;
         this.writer = writer;
         this.storage = storage;
         this.engine = engine;
@@ -78,6 +83,13 @@ public class EditJobHandler {
         } catch (EngineException e) {
             discardOutput(outputKey);
             finishFailed(job, e.code(), e.getMessage());
+        } catch (StorageNotFoundException e) {
+            discardOutput(outputKey);
+            finishFailed(job, "SOURCE_MISSING", "The source file is not in storage");
+        } catch (StorageException e) {
+            log.warn("job_storage_error", e);
+            discardOutput(outputKey);
+            finishFailed(job, "STORAGE_ERROR", "Storage failed");
         } catch (Exception e) {
             log.error("job_unexpected_error", e);
             discardOutput(outputKey);
@@ -91,10 +103,14 @@ public class EditJobHandler {
 
     private void finishFailed(JobQueue.ClaimedJob job, String code, String message) {
         try {
-            if (writer.fail(job, worker.id(), code, message)) {
-                log.warn("job_failed code={}", code);
-            } else {
-                log.warn("job_failure_fenced code={}: another run owns the job", code);
+            JobStateWriter.FailResult result = writer.fail(job, worker.id(), code, message);
+            switch (result.outcome()) {
+                case RETRY -> {
+                    log.warn("job_retry_scheduled code={} attempt={} at={}", code, job.attempt(), result.runAfter());
+                    events.publishEvent(new JobRescheduled(result.runAfter()));
+                }
+                case FAILED -> log.warn("job_failed code={} attempt={}", code, job.attempt());
+                case FENCED -> log.warn("job_failure_fenced code={}: another run owns the job", code);
             }
         } catch (RuntimeException e) {
             log.error("job_failure_not_recorded", e);   // the job stays PROCESSING; recovery (S1-21) handles it

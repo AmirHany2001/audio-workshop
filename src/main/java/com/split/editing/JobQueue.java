@@ -73,8 +73,9 @@ public class JobQueue {
     public Long enqueue(Long ownerId, UUID clipId, List<Operation> ops) {
         Clip clip = clips.findOwned(clipId, ownerId).orElseThrow(() -> new ApiException(ClipErrorCode.CLIP_NOT_FOUND));
         ClipState from = clip.getState();
-        if (from != ClipState.UPLOADED && from != ClipState.DONE) {
-            throw new ApiException(ClipErrorCode.CLIP_NOT_READY);
+        boolean retry = from == ClipState.FAILED;
+        if (from != ClipState.UPLOADED && from != ClipState.DONE && !(retry && clip.getSourceKey() != null)) {
+            throw new ApiException(ClipErrorCode.CLIP_NOT_READY);   // FAILED clips whose source is gone cannot retry
         }
         boolean again = from == ClipState.DONE;
         Integer length = again ? clip.getOutputDurationMs() : clip.getSourceDurationMs();
@@ -89,6 +90,11 @@ public class JobQueue {
                 long room = Math.min(maxOutputBytes(), Math.max(resultMs, 0) / 1000 * 24_000 + 256 * 1024);
                 quota.ensureRoomFor(ownerId, room);
                 clip.beginReedit(opsJson, clip.getOutputSizeBytes() + room);
+            } else if (retry) {
+                // A failed clip counts 0 in the quota, so its room must be checked again like a new upload.
+                long room = Math.min(maxOutputBytes(), Math.max(resultMs, 0) / 1000 * 24_000 + 256 * 1024);
+                quota.ensureRoomFor(ownerId, room);
+                clip.beginRetry(opsJson, room);
             } else {
                 clip.setOps(opsJson);
             }

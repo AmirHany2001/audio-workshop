@@ -108,4 +108,6 @@ test. They become mandatory when strangers can sign up or when money is involved
 - [ ] (S1-19) On production: upload, trim 2 s to 5 s, wait for DONE, download and play: about 3 s long. Then trim the result again (copy mode) and check the quality is unchanged by ear.
 - [ ] (S1-19) Try to edit a clip twice at the same moment from two tabs: one must get 409.
 - [ ] (S1-19) Make the second edit fail (e.g. a range past the end) and check the first result is still downloadable.
+- [ ] (S1-20) Upload a corrupt file, edit it, and check the clip ends FAILED at once (no retries in the log). Then edit the same clip again after fixing nothing: it is refused or fails again with a clear code.
+- [ ] (S1-20) Read the Render log of the first real failure and confirm `job_retry_scheduled` / `job_failed` lines carry the job id (L65).
 

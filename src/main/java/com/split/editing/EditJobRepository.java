@@ -34,4 +34,14 @@ public interface EditJobRepository extends JpaRepository<EditJob, Long> {
             """, nativeQuery = true)
     int finishOwned(@Param("id") Long id, @Param("lockedBy") String lockedBy, @Param("attempt") int attempt,
             @Param("state") String state, @Param("now") Instant now, @Param("error") String error);
+
+    /** The fenced retry: back to QUEUED, due at {@code runAfter}, unlocked. 0 rows means someone else owns the job. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(value = """
+            UPDATE edit_jobs SET state = 'QUEUED', run_after = :runAfter, locked_at = NULL, locked_by = NULL,
+                                 started_at = NULL, error = :error
+            WHERE id = :id AND state = 'PROCESSING' AND locked_by = :lockedBy AND attempts = :attempt
+            """, nativeQuery = true)
+    int requeueOwned(@Param("id") Long id, @Param("lockedBy") String lockedBy, @Param("attempt") int attempt,
+            @Param("runAfter") Instant runAfter, @Param("error") String error);
 }

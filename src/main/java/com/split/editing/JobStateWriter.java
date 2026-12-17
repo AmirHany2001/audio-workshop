@@ -27,8 +27,11 @@ class JobStateWriter {
     private final JdbcClient jdbc;
     private final Clock clock;
     private final ObjectMapper json;
+    private final JobFailurePolicy policy;
 
-    JobStateWriter(EditJobRepository jobs, ClipRepository clips, JdbcClient jdbc, Clock clock, ObjectMapper json) {
+    JobStateWriter(EditJobRepository jobs, ClipRepository clips, JdbcClient jdbc, Clock clock, ObjectMapper json,
+            JobFailurePolicy policy) {
+        this.policy = policy;
         this.json = json;
         this.jobs = jobs;
         this.clips = clips;
@@ -63,13 +66,40 @@ class JobStateWriter {
         return true;
     }
 
-    /** Job FAILED and clip FAILED together (the space is freed). False = fenced out. */
+    /** What {@link #fail} did. */
+    enum Outcome {
+        /** Another run owns the job now: nothing changed. */
+        FENCED,
+        /** Put back in the queue, due at {@code runAfter}. */
+        RETRY,
+        /** Job FAILED and the clip with it (or back to its earlier result). */
+        FAILED
+    }
+
+    record FailResult(Outcome outcome, Instant runAfter) {
+    }
+
+    /**
+     * Records a failure: either a retry later (job and clip QUEUED again) or the end (job FAILED, space freed). One
+     * transaction, fenced: it only touches a job this run still owns.
+     */
     @Transactional
-    boolean fail(JobQueue.ClaimedJob job, String workerId, String code, String message) {
+    FailResult fail(JobQueue.ClaimedJob job, String workerId, String code, String message) {
         Instant now = clock.instant();
         String shortMessage = message == null ? code : (message.length() > 500 ? message.substring(0, 500) : message);
+        EditJob row = jobs.findById(job.jobId()).orElse(null);
+        int maxAttempts = row == null ? job.attempt() : row.getMaxAttempts();
+        JobFailurePolicy.Decision decision = policy.decide(code, job.attempt(), maxAttempts);
+        if (decision.retry()) {
+            Instant runAfter = now.plus(decision.delay());
+            if (jobs.requeueOwned(job.jobId(), workerId, job.attempt(), runAfter, shortMessage) != 1) {
+                return new FailResult(Outcome.FENCED, null);
+            }
+            clips.findById(job.clipId()).ifPresent(clip -> clip.setState(com.split.clip.ClipState.QUEUED));
+            return new FailResult(Outcome.RETRY, runAfter);
+        }
         if (jobs.finishOwned(job.jobId(), workerId, job.attempt(), EditJobState.FAILED.name(), now, shortMessage) != 1) {
-            return false;
+            return new FailResult(Outcome.FENCED, null);
         }
         clips.findById(job.clipId()).ifPresent(clip -> {
             if (clip.getOutputKey() != null) {
@@ -78,7 +108,7 @@ class JobStateWriter {
                 clip.markFailed(code);
             }
         });
-        return true;
+        return new FailResult(Outcome.FAILED, null);
     }
 
     /** The largest result a clip may have (app_settings.max_output_bytes). */

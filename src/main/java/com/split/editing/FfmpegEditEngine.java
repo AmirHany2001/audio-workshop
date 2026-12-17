@@ -64,7 +64,10 @@ class FfmpegEditEngine implements EditEngine {
         }
         if (result.exitCode() != 0) {
             log.warn("ffmpeg_failed exit={} stderr={}", result.exitCode(), result.stderrTail());
-            throw new EngineException("EDIT_FAILED", "FFmpeg exited with code " + result.exitCode());
+            // 128 and above: the system killed it with a signal (most often out of memory). That can pass on a retry,
+            // unlike a damaged file, which exits with a small code every time.
+            String code = result.exitCode() >= 128 ? "EDIT_CRASHED" : "EDIT_FAILED";
+            throw new EngineException(code, "FFmpeg exited with code " + result.exitCode());
         }
         MediaInfo out = probeOrFail(output, "OUTPUT_INVALID");
         verify(out, expectedMs);

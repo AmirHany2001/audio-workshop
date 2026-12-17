@@ -176,30 +176,31 @@ class JobRunnerTest {
     @Test
     void anEngineFailureEndsTheJobAndFreesTheSpace() throws Exception {
         UUID clip = queuedClipWithSource();
-        engine.failWith = new EngineException("BAD_INPUT", "cannot decode this");
+        engine.failWith = new EngineException("EDIT_FAILED", "cannot decode this");
 
         runner.drain();
         awaitTrue("job FAILED", () -> "FAILED".equals(jobState(clip)));
 
         var row = jdbc.sql("SELECT state, error_code, quota_bytes FROM clips WHERE id = :c").param("c", clip)
                 .query((rs, n) -> rs.getString(1) + "/" + rs.getString(2) + "/" + rs.getLong(3)).single();
-        assertThat(row).isEqualTo("FAILED/BAD_INPUT/0");
+        assertThat(row).isEqualTo("FAILED/EDIT_FAILED/0");
         assertThat(jdbc.sql("SELECT error FROM edit_jobs WHERE clip_id = :c").param("c", clip).query(String.class)
                 .single()).isEqualTo("cannot decode this");
         awaitTrue("work folder removed", () -> jobDirs() == 0);
     }
 
     @Test
-    void anUnexpectedExceptionAlsoEndsTheJobInsteadOfLeavingItStuck() throws Exception {
+    void anUnexpectedExceptionIsRecordedAndRetriedInsteadOfLeavingTheJobStuck() throws Exception {
         UUID clip = queuedClipWithSource();
         engine.failWith = new IllegalStateException("boom");
 
         runner.drain();
-        awaitTrue("job FAILED", () -> "FAILED".equals(jobState(clip)));
+        awaitTrue("job back in the queue", () -> "QUEUED".equals(jobState(clip))
+                && jdbc.sql("SELECT attempts FROM edit_jobs WHERE clip_id = :c").param("c", clip).query(Integer.class)
+                        .single() == 1);
 
-        assertThat(jdbc.sql("SELECT error_code FROM clips WHERE id = :c").param("c", clip).query(String.class)
-                .single()).isEqualTo("JOB_ERROR");
-        assertThat(runner.running()).isLessThanOrEqualTo(1);
+        assertThat(jdbc.sql("SELECT error FROM edit_jobs WHERE clip_id = :c").param("c", clip).query(String.class)
+                .single()).isEqualTo("IllegalStateException");
     }
 
     @Test

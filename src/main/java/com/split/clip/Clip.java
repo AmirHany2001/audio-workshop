@@ -146,6 +146,13 @@ public class Clip {
         this.errorCode = null;
     }
 
+    /** The user tries again after a failure: the kept source is used again, and room is reserved for the result. */
+    public void beginRetry(String opsJson, long reservedBytes) {
+        this.ops = opsJson;
+        this.quotaBytes = reservedBytes;
+        this.errorCode = null;
+    }
+
     /** A later edit failed: the clip goes back to its last good result and remembers why the edit did not happen. */
     public void restoreAfterFailedReedit(String errorCode) {
         this.state = ClipState.DONE;

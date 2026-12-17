@@ -83,7 +83,8 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [x] V6 applied to Neon production (S1-16 deploy log, 2026-12-16).
 - [x] FFmpeg engine, convert-only, verified with ffprobe, tested on real fixtures and end to end (S1-18, 2026-12-17).
 - [x] Edit endpoint with Trim, validator, re-edit of a finished clip, lossless copy-mode trim (S1-19, 2026-12-17).
-- [ ] **before real users** Stuck-job recovery (S1-21) and the failure policy (S1-20): the edit endpoint is now live in production code (L51).
+- [x] Failure policy: permanent and transient errors, back-off 30 s / 2 min / 10 min, timeout twice, retry from FAILED with the quota checked again (S1-20, 2026-12-17).
+- [ ] **before real users** Stuck-job recovery (S1-21): the edit endpoint is live in production code (L51).
 - [ ] **before real users** Rate limit on upload and edit paths (L43, L59).
 - [ ] **trial** Check ffmpeg and ffprobe at startup (readiness) so a broken image is seen at once (L36).
 - [ ] **before real users** Dependabot for Maven and GitHub Actions versions, plus a dependency vulnerability scan in CI.

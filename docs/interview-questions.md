@@ -1162,3 +1162,31 @@ In a pure `OperationValidator` called inside the enqueue transaction, against th
 
 **ملاحظة:** نرفض الطلب الغلط فورًا بدل ما نكتشفه بعد دقايق في الـ job.
 
+## Q132. How do you decide whether a failed job should be retried?
+
+**Answer:**
+By classifying the error, not the exception type. A permanent error (damaged input, a wrong result, a missing source) gives the same outcome every time, so retrying only wastes CPU: FAILED at once. A transient error (storage hiccup, process killed for memory, unknown) can pass later: retry with back-off up to `max_attempts`. A timeout is a middle case: one retry, because the same file will probably be slow again. Unclassified codes default to transient, because a wasted retry is cheap and a wrongly final failure loses the user's work. The decision is a pure class (`JobFailurePolicy`) with a table test, separate from the code that touches the database.
+
+**ملاحظة:** الخطأ الدايم مفيش فايدة من إعادته، والمؤقت نعيده بتأخير. وأي كود مش متصنّف نعامله كمؤقت.
+
+## Q133. Why exponential back-off, and how do you test it without waiting?
+
+**Answer:**
+Retrying immediately hits a struggling dependency again at once, and on a 0.1 CPU host it competes with real work. Growing delays (30 s, 2 min, 10 min) give transient problems time to clear. The due time is stored in the row (`run_after`) and the claim query only takes rows whose `run_after <= now`, with the time from an injectable clock. A test asserts the stored delay, then moves `run_after` into the past with SQL and runs the next attempt, so no test sleeps. One test with 1-second delays proves that the runner wakes up at the due time by itself.
+
+**ملاحظة:** التأخير متخزّن في الداتابيز، والاختبار بيحرّكه بـ SQL بدل ما ينام.
+
+## Q134. A retry timer is in memory. What if the application restarts?
+
+**Answer:**
+The row is the source of truth: the job is QUEUED with a `run_after`. The in-memory timer only makes the wake-up exact. After a restart there is no timer, but the runner polls once at startup and on a slow safety poll, and finds every due job. So a restart can delay a retry, never lose it. This is a general rule: use memory for speed and the database for correctness.
+
+**ملاحظة:** الـ timer في الذاكرة بس لتسريع الإيقاظ، والحقيقة كلها في الداتابيز.
+
+## Q135. Why re-check the quota when a user retries a FAILED clip?
+
+**Answer:**
+A failed clip counts 0 bytes, so its space was released. Between the failure and the retry the user may have uploaded other files and used the room. Retrying without a check would let the account pass its limit. So the retry reserves room again under the same user-row lock as an upload, and answers 409 `QUOTA_EXCEEDED` if there is none; the clip stays FAILED. A test mutation that removes the check makes this test fail.
+
+**ملاحظة:** الـ clip الفاشل حصته صفر، فلازم نفحص الحصة من جديد قبل ما نرجّعه للطابور.
+
