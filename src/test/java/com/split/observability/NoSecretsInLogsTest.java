@@ -1,7 +1,9 @@
 package com.split.observability;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -10,11 +12,15 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import tools.jackson.databind.ObjectMapper;
+import com.split.editing.JobRunner;
 import com.split.identity.AccountMailDispatcher;
+import com.split.storage.StorageService;
 import com.split.support.PostgresTestConfig;
 import com.split.support.RecordingMailConfig;
 import com.split.support.RecordingMailSender;
 import jakarta.servlet.http.Cookie;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -29,6 +35,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mock.web.MockPart;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -59,6 +67,12 @@ class NoSecretsInLogsTest {
     RecordingMailSender mailSender;
     @Autowired
     ObjectMapper json;
+    @Autowired
+    JobRunner runner;
+    @Autowired
+    StorageService storage;
+    @Autowired
+    PasswordEncoder encoder;
 
     private ListAppender<ILoggingEvent> appender;
     private Level before;
@@ -158,5 +172,80 @@ class NoSecretsInLogsTest {
             List<String> offending = logged.lines().filter(l -> l.contains(secret)).toList();
             assertThat(offending).as("lines that leaked a secret (%s...)", secret.substring(0, 6)).isEmpty();
         }
+    }
+
+    private ResultActions upload(String token, String fixture, String uploadedName) throws Exception {
+        byte[] bytes = Files.readAllBytes(Path.of("src/test/resources/fixtures/audio").resolve(fixture));
+        MockPart part = new MockPart("file", uploadedName, bytes);
+        part.getHeaders().setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        var request = multipart("/api/v1/clips/uploads").part(part).header("Authorization", "Bearer " + token);
+        request.with(r -> {
+            var spy = org.mockito.Mockito.spy(r);
+            org.mockito.Mockito.doReturn((long) bytes.length + 400).when(spy).getContentLengthLong();
+            return spy;
+        });
+        return mvc.perform(request);
+    }
+
+    /** The clip paths: upload, a rejected upload, list, detail, edit, a failed job, download and delete. */
+    @Test
+    void noFileNameTokenOrStoredKeyAppearsInTheLogsOfTheClipFlows() throws Exception {
+        String goodName = "Confidential Diary Voice Note 7731";
+        String brokenName = "Hidden Broken Recording 5520";
+        String thirdName = "Missing Source Memo 8842";
+        jdbc.sql("INSERT INTO users (email, password_hash, email_verified_at) VALUES (:e, :h, now())")
+                .param("e", "clips.person@example.com").param("h", encoder.encode(PASSWORD)).update();
+        var login = send("/api/v1/auth/login", "{\"email\":\"clips.person@example.com\",\"password\":\"%s\"}".formatted(PASSWORD))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String access = json.readTree(login.getContentAsString()).get("accessToken").asText();
+        List<String> secrets = new ArrayList<>(List.of(access, PASSWORD, "clips.person@example.com", goodName,
+                brokenName, thirdName, login.getCookie("aw_refresh").getValue()));
+
+        String id = json.readTree(upload(access, "tone.mp3", goodName + ".mp3").andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+        upload(access, "corrupt.mp3", brokenName + ".mp3");   // refused: the log of a refusal must be clean too
+        String third = json.readTree(upload(access, "tone.mp3", thirdName + ".mp3").andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+        mvc.perform(get("/api/v1/clips").header("Authorization", "Bearer " + access)).andExpect(status().isOk());
+        mvc.perform(get("/api/v1/clips/" + id).header("Authorization", "Bearer " + access)).andExpect(status().isOk());
+
+        String edit = "{\"ops\":[{\"type\":\"TRIM\",\"startMs\":0,\"endMs\":1500}]}";
+        mvc.perform(post("/api/v1/clips/" + id + "/edits").header("Authorization", "Bearer " + access)
+                .contentType(MediaType.APPLICATION_JSON).content(edit)).andExpect(status().isAccepted());
+        runner.drain();
+        awaitDone(id);
+        mvc.perform(get("/api/v1/clips/" + id + "/download").header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk());
+
+        // a job whose source file has vanished: the failure path logs the storage key, which must stay out of the log
+        String sourceKey = jdbc.sql("SELECT source_key FROM clips WHERE id = :c::uuid").param("c", third)
+                .query(String.class).single();
+        secrets.add(sourceKey);
+        storage.delete(sourceKey);
+        mvc.perform(post("/api/v1/clips/" + third + "/edits").header("Authorization", "Bearer " + access)
+                .contentType(MediaType.APPLICATION_JSON).content(edit)).andExpect(status().isAccepted());
+        runner.drain();
+        Thread.sleep(1500);
+
+        mvc.perform(delete("/api/v1/clips/" + id).header("Authorization", "Bearer " + access)).andExpect(status().isOk());
+
+        String logged = everythingLogged();
+        assertThat(logged).as("captured the job lines").contains("job_");
+        assertThat(logged).contains("request method=POST path=/api/v1/clips/{id}/edits");
+        for (String secret : secrets) {
+            List<String> offending = logged.lines().filter(l -> l.contains(secret)).toList();
+            assertThat(offending).as("lines that leaked (%s...)", secret.substring(0, 6)).isEmpty();
+        }
+    }
+
+    private void awaitDone(String id) throws Exception {
+        for (int i = 0; i < 100; i++) {
+            String state = jdbc.sql("SELECT state FROM clips WHERE id = :c::uuid").param("c", id).query(String.class).single();
+            if ("DONE".equals(state)) {
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("the edit did not finish");
     }
 }

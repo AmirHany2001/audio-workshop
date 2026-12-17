@@ -134,3 +134,5 @@ logging:
     # Hibernate at DEBUG prints whole entities, including a user's password hash and e-mail address. Pinned here so a
     # root DEBUG (or a copied dev setting) can never turn it on. NoSecretsInLogsTest runs with the root at DEBUG.
     org.hibernate.orm.core: INFO
+    # Spring MVC at DEBUG prints every response object ("Writing [ClipResponse[title=...]]") and request bodies.
+    org.springframework.web: INFO
