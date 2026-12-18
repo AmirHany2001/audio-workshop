@@ -186,7 +186,7 @@ class RegistrationIntegrationTest {
     @Test
     void weakOrInvalidInputIsRejectedPerField() throws Exception {
         createInvite(CODE, 5);
-        String arabicTooLong = "Aa1" + "ا".repeat(40);   // 83 bytes in UTF-8: over the 72-byte BCrypt limit (and otherwise strong)
+        String arabicTooLong = "Aa1!" + "x".repeat(70);   // 74 characters: over the 72-byte BCrypt limit (and otherwise strong)
 
         registerBody(json("not-an-email", "short", CODE, false), null)
                 .andExpect(status().isBadRequest())
@@ -215,6 +215,19 @@ class RegistrationIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='password')].message").value(
                         "يجب أن تحتوي كلمة المرور على حرف كبير وحرف صغير ورقم ورمز خاص."));
+        assertThat(count("SELECT count(*) FROM users")).isZero();
+    }
+
+    @Test
+    void aPasswordMustBeEnglishLettersDigitsAndSymbols() throws Exception {
+        createInvite(CODE, 5);
+        for (String foreign : new String[] {"Aa1!كلمةالمرورطويلة", "Aa1!passwörd-ok", "Aa1!pass\u00A0word-x"}) {
+            registerBody(json("f@example.com", foreign, CODE, true), "ar")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[?(@.field=='password')].code").value("validation.password-english"))
+                    .andExpect(jsonPath("$.fieldErrors[?(@.field=='password')].message").value(
+                            "استخدم حروفًا إنجليزية وأرقامًا ورموزًا فقط."));
+        }
         assertThat(count("SELECT count(*) FROM users")).isZero();
     }
 

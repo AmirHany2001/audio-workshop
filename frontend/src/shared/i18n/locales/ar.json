@@ -48,7 +48,7 @@
   "validation.email": "اكتب بريدًا إلكترونيًا صحيحًا.",
   "validation.max-length": "النص طويل جدًا.",
   "validation.min-length": "استخدم {{min}} أحرف على الأقل.",
-  "validation.password-too-long": "كلمة المرور طويلة جدًا: الحد الأقصى {{max}} بايت (الحرف العربي يأخذ 2).",
+  "validation.password-too-long": "كلمة المرور طويلة جدًا: {{max}} حرفًا على الأكثر.",
   "validation.consent-required": "يجب الموافقة على الشروط للمتابعة.",
   "validation.mismatch": "كلمتا المرور غير متطابقتين.",
   "login.title": "تسجيل الدخول",
@@ -149,8 +149,10 @@
   "rules.lower": "حرف صغير (a-z)",
   "rules.digit": "رقم (0-9)",
   "rules.special": "رمز خاص (مثل ! @ # - _ أو مسافة)",
-  "rules.bytes": "{{max}} بايت على الأكثر (الحرف العربي يأخذ 2)",
   "rules.met": "تم",
   "rules.notYet": "لم يتحقق بعد",
-  "validation.password-weak": "كلمة المرور لا تحقق كل الشروط الموضحة."
+  "validation.password-weak": "كلمة المرور لا تحقق كل الشروط الموضحة.",
+  "rules.english": "حروف إنجليزية وأرقام ورموز فقط",
+  "rules.max": "{{max}} حرفًا على الأكثر",
+  "validation.password-english": "استخدم حروفًا إنجليزية وأرقامًا ورموزًا فقط."
 }

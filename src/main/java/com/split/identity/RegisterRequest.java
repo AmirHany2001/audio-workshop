@@ -5,6 +5,7 @@ import com.split.platform.Utf8MaxBytes;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -20,6 +21,7 @@ public record RegisterRequest(
         @NotBlank(message = "validation.required")
         @Size(min = 10, message = "validation.min-length")
         @Utf8MaxBytes(value = 72, message = "validation.password-too-long")
+        @Pattern(regexp = "^[\\x20-\\x7E]*$", message = "validation.password-english")
         @PasswordComplexity
         String password,
 

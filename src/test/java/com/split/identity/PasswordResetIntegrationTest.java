@@ -172,7 +172,9 @@ class PasswordResetIntegrationTest {
 
         confirm(token, "short").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='newPassword')]").exists());
-        confirm(token, "Aa1" + "ا".repeat(40)).andExpect(status().isBadRequest());   // 80 bytes: over the BCrypt limit
+        confirm(token, "Aa1!" + "x".repeat(70)).andExpect(status().isBadRequest());   // 74 characters: over the BCrypt limit
+        confirm(token, "Aa1!كلمةالمرور-طويلة").andExpect(status().isBadRequest())   // not English
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='newPassword')].code").value("validation.password-english"));
 
         confirm(token, NEW_PASSWORD).andExpect(status().isNoContent());
         login("weak@example.com", OLD_PASSWORD).andExpect(status().isUnauthorized());

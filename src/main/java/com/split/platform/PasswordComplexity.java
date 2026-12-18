@@ -14,7 +14,8 @@ import java.lang.annotation.Target;
 
 /**
  * A new password must contain an upper-case letter (A-Z), a lower-case letter (a-z), a digit (0-9) and a special
- * character (anything that is not one of those, so a space, a symbol or an Arabic letter counts). The same four
+ * character (any other printable ASCII character: a space or a symbol). Letters of other alphabets are refused by a separate
+ * rule (see @Pattern on the request classes): a password is always English letters, digits and symbols. The same four
  * rules are shown live on the sign-up page, so the two lists must stay identical. Not applied to login: an old
  * password must still work.
  */

@@ -214,12 +214,26 @@ describe('register', () => {
     expect(screen.getByText('Step 1 of 2')).toBeInTheDocument()
   })
 
-  it('counts bytes, not letters: an Arabic password is twice as long as it looks', async () => {
+  it('refuses a password that is not English and says why', async () => {
     renderAt('/register')
     await userEvent.type(await screen.findByLabelText('E-mail'), 'new@b.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'Aa1!' + 'ك'.repeat(36)) // 36 Arabic letters = 72 bytes, plus 4: over the limit
+    await userEvent.type(screen.getByLabelText('Password'), 'Aa1!كلمةالمرور')
+    expect(screen.getByText(/English letters, digits and symbols only/).closest('li')).toHaveTextContent(
+      'not yet',
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/at most 72 bytes/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Use English letters, digits and symbols only.',
+    )
+    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument()
+  })
+
+  it('refuses a password longer than 72 characters', async () => {
+    renderAt('/register')
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'new@b.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'Aa1!' + 'x'.repeat(69))
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/at most 72 characters/)
   })
 
   it('lists the password rules and ticks each one as it is met', async () => {
@@ -241,7 +255,8 @@ describe('register', () => {
       /lower-case/,
       /A digit/,
       /special character/,
-      /At most 72 bytes/,
+      /At most 72 characters/,
+      /English letters/,
     ]) {
       expect(rule(name)).toHaveTextContent('done')
     }

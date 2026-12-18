@@ -48,7 +48,7 @@
   "validation.email": "Enter a valid e-mail address.",
   "validation.max-length": "This is too long.",
   "validation.min-length": "Use at least {{min}} characters.",
-  "validation.password-too-long": "The password is too long: at most {{max}} bytes (an Arabic letter takes 2).",
+  "validation.password-too-long": "The password is too long: at most {{max}} characters.",
   "validation.consent-required": "You need to accept the terms to continue.",
   "validation.mismatch": "The two passwords are not the same.",
   "login.title": "Sign in",
@@ -149,8 +149,10 @@
   "rules.lower": "A lower-case letter (a-z)",
   "rules.digit": "A digit (0-9)",
   "rules.special": "A special character (for example ! @ # - _ or a space)",
-  "rules.bytes": "At most {{max}} bytes (an Arabic letter takes 2)",
   "rules.met": "done",
   "rules.notYet": "not yet",
-  "validation.password-weak": "The password does not meet all the rules below."
+  "validation.password-weak": "The password does not meet all the rules below.",
+  "rules.english": "English letters, digits and symbols only",
+  "rules.max": "At most {{max}} characters",
+  "validation.password-english": "Use English letters, digits and symbols only."
 }
