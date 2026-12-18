@@ -14,11 +14,26 @@ const email = z
   .max(254, 'validation.max-length')
   .refine((v) => v === '' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), 'validation.email')
 
+/**
+ * The rules for a NEW password, the same as the server's (length, bytes, and four kinds of character). The sign-up
+ * page lists them and ticks each one as it is met, and the schema below uses the same list. Upper and lower mean
+ * A-Z and a-z; anything that is not A-Z, a-z or 0-9 counts as special (a space, a symbol, an Arabic letter).
+ */
+export const PASSWORD_RULES = [
+  { id: 'length', test: (v: string) => v.length >= PASSWORD_MIN },
+  { id: 'upper', test: (v: string) => /[A-Z]/.test(v) },
+  { id: 'lower', test: (v: string) => /[a-z]/.test(v) },
+  { id: 'digit', test: (v: string) => /[0-9]/.test(v) },
+  { id: 'special', test: (v: string) => /[^A-Za-z0-9]/.test(v) },
+  { id: 'bytes', test: (v: string) => v.length > 0 && utf8Bytes(v) <= PASSWORD_MAX_BYTES },
+] as const
+
 const newPassword = z
   .string()
   .min(1, 'validation.required')
   .min(PASSWORD_MIN, 'validation.min-length')
   .refine((v) => utf8Bytes(v) <= PASSWORD_MAX_BYTES, 'validation.password-too-long')
+  .refine((v) => PASSWORD_RULES.every((rule) => rule.test(v)), 'validation.password-weak')
 
 export const loginSchema = z.object({
   email,

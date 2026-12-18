@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { ApiError } from '../../shared/api/ApiError'
@@ -12,6 +12,7 @@ import { AuthCard } from './AuthCard'
 import styles from '../../shared/ui/Card.module.css'
 import { authApi } from './authApi'
 import { takeHashToken } from './hashToken'
+import { PasswordRules } from './PasswordRules'
 import { resetSchema, RULE_VALUES, type ResetValues } from './schemas'
 
 export function ResetPasswordPage() {
@@ -23,11 +24,14 @@ export function ResetPasswordPage() {
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<ResetValues>({
     resolver: zodResolver(resetSchema),
     defaultValues: { newPassword: '', confirm: '' },
   })
+
+  const newPassword = useWatch({ control, name: 'newPassword' }) ?? ''
 
   async function onSubmit(values: ResetValues) {
     if (!token) return
@@ -59,10 +63,10 @@ export function ResetPasswordPage() {
           type="password"
           autoComplete="new-password"
           ltr
-          hint={t('register.passwordHint', RULE_VALUES)}
           error={fieldMessage(errors, 'newPassword', t, RULE_VALUES)}
           {...register('newPassword')}
         />
+        <PasswordRules value={newPassword} />
         <TextField
           label={t('field.confirmPassword')}
           type="password"

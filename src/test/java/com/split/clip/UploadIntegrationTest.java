@@ -45,7 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(PostgresTestConfig.class)
 class UploadIntegrationTest {
 
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
     private static final Path FIXTURES = Paths.get("src/test/resources/fixtures/audio");
 
     @Autowired

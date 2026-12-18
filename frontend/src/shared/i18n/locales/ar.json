@@ -65,8 +65,6 @@
   "register.next": "متابعة",
   "register.back": "رجوع",
   "register.submit": "إنشاء الحساب",
-  "register.passwordHint": "{{min}} أحرف على الأقل، و{{max}} بايت على الأكثر.",
-  "register.passwordBytes": "استخدمت {{used}} من {{max}} بايت. الحرف العربي يأخذ 2 بايت.",
   "register.inviteHint": "SPLIT للمدعوّين فقط. اكتب الكود الذي أُعطي لك.",
   "register.terms": "أوافق على شروط الاستخدام وإشعار الخصوصية.",
   "register.toLogin": "لدي حساب بالفعل",
@@ -144,5 +142,15 @@
   "clip.error.OUTPUT_INVALID": "الناتج ليس ملف صوت صالحًا.",
   "clip.error.OUTPUT_TOO_LARGE": "الناتج كبير جدًا.",
   "clip.error.SOURCE_MISSING": "الملف الأصلي مفقود.",
-  "clip.error.UNKNOWN": "حدث خطأ في هذا المقطع."
+  "clip.error.UNKNOWN": "حدث خطأ في هذا المقطع.",
+  "rules.title": "كلمة المرور تحتاج:",
+  "rules.length": "{{min}} أحرف على الأقل",
+  "rules.upper": "حرف كبير (A-Z)",
+  "rules.lower": "حرف صغير (a-z)",
+  "rules.digit": "رقم (0-9)",
+  "rules.special": "رمز خاص (مثل ! @ # - _ أو مسافة)",
+  "rules.bytes": "{{max}} بايت على الأكثر (الحرف العربي يأخذ 2)",
+  "rules.met": "تم",
+  "rules.notYet": "لم يتحقق بعد",
+  "validation.password-weak": "كلمة المرور لا تحقق كل الشروط الموضحة."
 }

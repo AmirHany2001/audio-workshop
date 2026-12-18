@@ -33,7 +33,7 @@ import tools.jackson.databind.ObjectMapper;
 @Import(PostgresTestConfig.class)
 class AdminAndMeIntegrationTest {
 
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
     private static final Pattern CODE_FORMAT =
             Pattern.compile("[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}");
 

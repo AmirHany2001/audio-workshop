@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class RegistrationIntegrationTest {
 
     private static final String CODE = "test-invite-code-1";
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
 
     @Autowired
     MockMvc mvc;
@@ -186,7 +186,7 @@ class RegistrationIntegrationTest {
     @Test
     void weakOrInvalidInputIsRejectedPerField() throws Exception {
         createInvite(CODE, 5);
-        String arabicTooLong = "ا".repeat(40);   // 40 letters, 80 bytes in UTF-8: over the 72-byte BCrypt limit
+        String arabicTooLong = "Aa1" + "ا".repeat(40);   // 83 bytes in UTF-8: over the 72-byte BCrypt limit (and otherwise strong)
 
         registerBody(json("not-an-email", "short", CODE, false), null)
                 .andExpect(status().isBadRequest())
@@ -200,6 +200,21 @@ class RegistrationIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='password')].code").value("validation.password-too-long"));
 
+        assertThat(count("SELECT count(*) FROM users")).isZero();
+    }
+
+    @Test
+    void aPasswordMissingOneOfTheFourKindsIsRefusedWithTheRuleThatFailed() throws Exception {
+        createInvite(CODE, 5);
+        for (String weak : new String[] {"alllowercase-1234!", "ALLUPPERCASE-1234!", "NoDigitsHere-Abc!", "NoSpecial1234Abcd"}) {
+            registerBody(json("w@example.com", weak, CODE, true), null)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[?(@.field=='password')].code").value("validation.password-weak"));
+        }
+        registerBody(json("w@example.com", "alllowercase-1234!", CODE, true), "ar")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors[?(@.field=='password')].message").value(
+                        "يجب أن تحتوي كلمة المرور على حرف كبير وحرف صغير ورقم ورمز خاص."));
         assertThat(count("SELECT count(*) FROM users")).isZero();
     }
 

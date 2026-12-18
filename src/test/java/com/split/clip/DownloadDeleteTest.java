@@ -45,7 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(PostgresTestConfig.class)
 class DownloadDeleteTest {
 
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
     private static final int SIZE = 5 * 1024 * 1024;
 
     @LocalServerPort

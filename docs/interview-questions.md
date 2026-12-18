@@ -1414,3 +1414,10 @@ The server reserves room when the upload starts, so the quota counts uploads tha
 
 **ملاحظة:** السيرفر بيحجز المساحة وقت الرفع، والواجهة بتحدّث الأرقام بعد الفشل.
 
+## Q168. Do password composition rules make passwords safer?
+
+**Answer:**
+Partly. They block the weakest choices, but people satisfy them predictably (`Password1!`), and NIST SP 800-63B recommends length, a check against leaked-password lists and no forced composition. We use both: a minimum length of 10 and four character kinds (the owner's choice), shown live on the page with a tick per rule so the user always knows what is missing, and the server enforces the same rules because the browser check can be skipped. Checking against breached passwords is a later improvement.
+
+**ملاحظة:** الشروط بتمنع الأضعف بس، والسيرفر لازم يفرضها هو كمان مش الواجهة بس.
+

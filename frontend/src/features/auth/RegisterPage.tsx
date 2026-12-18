@@ -14,7 +14,8 @@ import { AuthCard } from './AuthCard'
 import styles from '../../shared/ui/Card.module.css'
 import { authApi } from './authApi'
 import { GoogleButton } from './GoogleButton'
-import { PASSWORD_MAX_BYTES, registerSchema, RULE_VALUES, utf8Bytes, type RegisterValues } from './schemas'
+import { PasswordRules } from './PasswordRules'
+import { registerSchema, RULE_VALUES, type RegisterValues } from './schemas'
 
 const STEP_ONE_FIELDS = ['email', 'password'] as const
 
@@ -36,7 +37,6 @@ export function RegisterPage() {
     defaultValues: { email: '', password: '', inviteCode: '', acceptTerms: false },
   })
   const password = useWatch({ control, name: 'password' })
-  const bytes = utf8Bytes(password ?? '')
 
   // If the mode could not be read, the invite field is shown: the server decides in the end.
   const mustHaveInvite = mode.data?.mode !== 'OPEN'
@@ -103,14 +103,10 @@ export function RegisterPage() {
             type="password"
             autoComplete="new-password"
             ltr
-            hint={
-              bytes >= 60
-                ? t('register.passwordBytes', { used: bytes, max: PASSWORD_MAX_BYTES })
-                : t('register.passwordHint', RULE_VALUES)
-            }
             error={fieldMessage(errors, 'password', t, RULE_VALUES)}
             {...register('password')}
           />
+          <PasswordRules value={password ?? ''} />
           <Button variant="primary" onClick={next}>
             {t('register.next')}
           </Button>

@@ -39,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import(PostgresTestConfig.class)
 class UploadRealServerTest {
 
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
     private static final String BOUNDARY = "----aw-test-boundary";
 
     @LocalServerPort

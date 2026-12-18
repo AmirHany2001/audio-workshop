@@ -52,8 +52,8 @@ import org.springframework.test.web.servlet.ResultActions;
 class NoSecretsInLogsTest {
 
     private static final String EMAIL = "secret.person@example.com";
-    private static final String PASSWORD = "very secret passphrase 1";
-    private static final String NEW_PASSWORD = "another secret passphrase 2";
+    private static final String PASSWORD = "Very-secret-passphrase-1";
+    private static final String NEW_PASSWORD = "Another-secret-passphrase-2";
     private static final String WRONG_PASSWORD = "definitely wrong passphrase";
     private static final Pattern TOKEN = Pattern.compile("#token=([A-Za-z0-9_-]+)");
 

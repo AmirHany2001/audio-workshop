@@ -41,7 +41,7 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 class AuthSecurityIntegrationTest {
 
     private static final String EMAIL = "alice@example.com";
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
 
     @Autowired
     MockMvc mvc;

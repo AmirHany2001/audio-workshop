@@ -36,7 +36,7 @@ import org.springframework.test.web.servlet.ResultActions;
 @Import({PostgresTestConfig.class, RecordingMailConfig.class})
 class EmailVerificationIntegrationTest {
 
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
     private static final Pattern TOKEN = Pattern.compile("#token=([A-Za-z0-9_-]+)");
 
     @Autowired

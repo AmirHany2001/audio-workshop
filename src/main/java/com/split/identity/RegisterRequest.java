@@ -1,5 +1,6 @@
 package com.split.identity;
 
+import com.split.platform.PasswordComplexity;
 import com.split.platform.Utf8MaxBytes;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
@@ -19,6 +20,7 @@ public record RegisterRequest(
         @NotBlank(message = "validation.required")
         @Size(min = 10, message = "validation.min-length")
         @Utf8MaxBytes(value = 72, message = "validation.password-too-long")
+        @PasswordComplexity
         String password,
 
         @Size(max = 100, message = "validation.max-length")

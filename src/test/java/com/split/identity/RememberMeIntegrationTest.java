@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.MvcResult;
 class RememberMeIntegrationTest {
 
     private static final String EMAIL = "rita@example.com";
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
 
     @Autowired
     MockMvc mvc;

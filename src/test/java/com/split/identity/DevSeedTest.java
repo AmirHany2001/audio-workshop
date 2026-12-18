@@ -32,7 +32,7 @@ class DevSeedTest {
                 .andExpect(status().isOk());
 
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"dev-friend@example.test\",\"password\":\"correct horse battery\","
+                        .content("{\"email\":\"dev-friend@example.test\",\"password\":\"Correct-Horse-9-Battery\","
                                 + "\"inviteCode\":\"DEVX-0000-0000\",\"acceptTerms\":true}"))
                 .andExpect(status().isAccepted());
         assertThat(jdbc.sql("SELECT role FROM users WHERE email = 'admin@example.test'")

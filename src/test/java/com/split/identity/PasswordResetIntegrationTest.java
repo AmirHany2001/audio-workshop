@@ -36,8 +36,8 @@ import org.springframework.test.web.servlet.ResultActions;
 @Import({PostgresTestConfig.class, RecordingMailConfig.class})
 class PasswordResetIntegrationTest {
 
-    private static final String OLD_PASSWORD = "correct horse battery";
-    private static final String NEW_PASSWORD = "a brand new passphrase";
+    private static final String OLD_PASSWORD = "Correct-Horse-9-Battery";
+    private static final String NEW_PASSWORD = "A-brand-new-passphrase-7";
     private static final Pattern TOKEN = Pattern.compile("#token=([A-Za-z0-9_-]+)");
 
     @Autowired
@@ -153,7 +153,7 @@ class PasswordResetIntegrationTest {
         String token = resetTokenFor("once@example.com");
         confirm(token, NEW_PASSWORD).andExpect(status().isNoContent());
 
-        confirm(token, "another long passphrase").andExpect(status().isUnprocessableContent())
+        confirm(token, "Another-long-passphrase-3").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
         confirm("not-a-real-token", NEW_PASSWORD).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
@@ -172,7 +172,7 @@ class PasswordResetIntegrationTest {
 
         confirm(token, "short").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors[?(@.field=='newPassword')]").exists());
-        confirm(token, "ا".repeat(40)).andExpect(status().isBadRequest());   // 80 bytes: over the BCrypt limit
+        confirm(token, "Aa1" + "ا".repeat(40)).andExpect(status().isBadRequest());   // 80 bytes: over the BCrypt limit
 
         confirm(token, NEW_PASSWORD).andExpect(status().isNoContent());
         login("weak@example.com", OLD_PASSWORD).andExpect(status().isUnauthorized());
@@ -249,7 +249,7 @@ class PasswordResetIntegrationTest {
         List<Future<Integer>> results = new ArrayList<>();
         try {
             for (int i = 0; i < attempts; i++) {
-                String password = "racing passphrase " + i;
+                String password = "Racing-passphrase-" + i + "!";
                 results.add(pool.submit(() -> {
                     go.await();
                     return confirm(token, password).andReturn().getResponse().getStatus();

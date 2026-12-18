@@ -65,8 +65,6 @@
   "register.next": "Continue",
   "register.back": "Back",
   "register.submit": "Create account",
-  "register.passwordHint": "At least {{min}} characters, at most {{max}} bytes.",
-  "register.passwordBytes": "{{used}} of {{max}} bytes used. An Arabic letter takes 2 bytes.",
   "register.inviteHint": "SPLIT is for invited people. Type the code you were given.",
   "register.terms": "I accept the terms of use and the privacy notice.",
   "register.toLogin": "I already have an account",
@@ -144,5 +142,15 @@
   "clip.error.OUTPUT_INVALID": "The result was not a valid audio file.",
   "clip.error.OUTPUT_TOO_LARGE": "The result is too large.",
   "clip.error.SOURCE_MISSING": "The original file is missing.",
-  "clip.error.UNKNOWN": "Something went wrong with this clip."
+  "clip.error.UNKNOWN": "Something went wrong with this clip.",
+  "rules.title": "Your password needs:",
+  "rules.length": "At least {{min}} characters",
+  "rules.upper": "An upper-case letter (A-Z)",
+  "rules.lower": "A lower-case letter (a-z)",
+  "rules.digit": "A digit (0-9)",
+  "rules.special": "A special character (for example ! @ # - _ or a space)",
+  "rules.bytes": "At most {{max}} bytes (an Arabic letter takes 2)",
+  "rules.met": "done",
+  "rules.notYet": "not yet",
+  "validation.password-weak": "The password does not meet all the rules below."
 }

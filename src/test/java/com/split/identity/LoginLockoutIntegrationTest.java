@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class LoginLockoutIntegrationTest {
 
     private static final String EMAIL = "lock-alice@example.com";
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
 
     @Autowired
     MockMvc mvc;

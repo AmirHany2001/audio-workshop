@@ -36,7 +36,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class AuthRefreshIntegrationTest {
 
     private static final String EMAIL = "alice@example.com";
-    private static final String PASSWORD = "correct horse battery";
+    private static final String PASSWORD = "Correct-Horse-9-Battery";
     private static final String MARKER = "X-Requested-With";
     private static final String MARKER_VALUE = "audio-workshop";
     private static final String ORIGIN = "https://audio-workshop-frontend.vercel.app";

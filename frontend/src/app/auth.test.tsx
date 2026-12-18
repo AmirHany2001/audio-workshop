@@ -194,7 +194,7 @@ describe('sign out', () => {
 })
 
 describe('register', () => {
-  async function stepOne(email = 'new@b.com', password = 'a-long-enough-password') {
+  async function stepOne(email = 'new@b.com', password = 'A-long-enough-pass-1') {
     await userEvent.type(await screen.findByLabelText('E-mail'), email)
     await userEvent.type(screen.getByLabelText('Password'), password)
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
@@ -217,9 +217,41 @@ describe('register', () => {
   it('counts bytes, not letters: an Arabic password is twice as long as it looks', async () => {
     renderAt('/register')
     await userEvent.type(await screen.findByLabelText('E-mail'), 'new@b.com')
-    await userEvent.type(screen.getByLabelText('Password'), 'ك'.repeat(37)) // 37 letters = 74 bytes
+    await userEvent.type(screen.getByLabelText('Password'), 'Aa1!' + 'ك'.repeat(36)) // 36 Arabic letters = 72 bytes, plus 4: over the limit
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(await screen.findByText(/at most 72 bytes/)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/at most 72 bytes/)
+  })
+
+  it('lists the password rules and ticks each one as it is met', async () => {
+    renderAt('/register')
+    const field = await screen.findByLabelText('Password')
+    const rule = (name: RegExp) => screen.getByText(name).closest('li')!
+    expect(rule(/At least 10 characters/)).toHaveTextContent('not yet')
+
+    await userEvent.type(field, 'abc')
+    expect(rule(/lower-case letter/)).toHaveTextContent('done')
+    expect(rule(/upper-case letter/)).toHaveTextContent('not yet')
+    expect(rule(/A digit/)).toHaveTextContent('not yet')
+    expect(rule(/special character/)).toHaveTextContent('not yet')
+
+    await userEvent.type(field, 'DEF1-ghijk')
+    for (const name of [
+      /At least 10/,
+      /upper-case/,
+      /lower-case/,
+      /A digit/,
+      /special character/,
+      /At most 72 bytes/,
+    ]) {
+      expect(rule(name)).toHaveTextContent('done')
+    }
+  })
+
+  it('does not go on with a password that has all the length but not all the kinds', async () => {
+    renderAt('/register')
+    await stepOne('new@b.com', 'alllowercasepassword')
+    expect(await screen.findByText('The password does not meet all the rules below.')).toBeInTheDocument()
+    expect(screen.getByText('Step 1 of 2')).toBeInTheDocument()
   })
 
   it('hides the invite code when registration is open', async () => {
@@ -251,7 +283,7 @@ describe('register', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByRole('heading', { name: 'Check your e-mail' })).toBeInTheDocument()
     expect(bodies).toEqual([
-      { email: 'new@b.com', password: 'a-long-enough-password', inviteCode: 'CODE-1', acceptTerms: true },
+      { email: 'new@b.com', password: 'A-long-enough-pass-1', inviteCode: 'CODE-1', acceptTerms: true },
     ])
   })
 
@@ -335,18 +367,19 @@ describe('e-mail confirmation and password reset', () => {
     )
     window.history.replaceState(null, '', '/reset-password#token=tok')
     const router = renderAt('/reset-password')
-    await userEvent.type(await screen.findByLabelText('Password'), 'brand-new-password')
+    await userEvent.type(await screen.findByLabelText('Password'), 'Brand-new-password-1')
+    expect(screen.getByText(/An upper-case letter/).closest('li')).toHaveTextContent('done')
     await userEvent.type(screen.getByLabelText('Repeat the password'), 'different-password')
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
     expect(await screen.findByText('The two passwords are not the same.')).toBeInTheDocument()
 
     await userEvent.clear(screen.getByLabelText('Repeat the password'))
-    await userEvent.type(screen.getByLabelText('Repeat the password'), 'brand-new-password')
+    await userEvent.type(screen.getByLabelText('Repeat the password'), 'Brand-new-password-1')
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
     expect(
       await screen.findByText('Your password was changed. Sign in with the new one.'),
     ).toBeInTheDocument()
-    expect(body).toEqual({ token: 'tok', newPassword: 'brand-new-password' })
+    expect(body).toEqual({ token: 'tok', newPassword: 'Brand-new-password-1' })
     expect(router.state.location.pathname).toBe('/login')
     window.history.replaceState(null, '', '/')
   })
@@ -362,8 +395,8 @@ describe('e-mail confirmation and password reset', () => {
     )
     window.history.replaceState(null, '', '/reset-password#token=dead')
     renderAt('/reset-password')
-    await userEvent.type(await screen.findByLabelText('Password'), 'brand-new-password')
-    await userEvent.type(screen.getByLabelText('Repeat the password'), 'brand-new-password')
+    await userEvent.type(await screen.findByLabelText('Password'), 'Brand-new-password-1')
+    await userEvent.type(screen.getByLabelText('Repeat the password'), 'Brand-new-password-1')
     await userEvent.click(screen.getByRole('button', { name: 'Change password' }))
     expect(await screen.findByRole('link', { name: 'Ask for a new link' })).toBeInTheDocument()
     window.history.replaceState(null, '', '/')
