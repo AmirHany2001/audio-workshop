@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ApiError } from '../../shared/api/ApiError'
-import { Button } from '../../shared/ui/Button'
+import { Button, LinkButton } from '../../shared/ui/Button'
 import { FormMessage } from '../../shared/ui/FormMessage'
 import { TextField } from '../../shared/ui/TextField'
 import { applyServerFieldErrors, fieldMessage } from '../../shared/ui/formErrors'
@@ -51,7 +51,9 @@ export function ResetPasswordPage() {
     return (
       <AuthCard title={t('reset.title')}>
         <FormMessage kind="error">{failure?.message ?? t('reset.missing')}</FormMessage>
-        <Link to="/forgot-password">{t('reset.askAgain')}</Link>
+        <LinkButton to="/forgot-password" variant="ghost" small>
+          {t('reset.askAgain')}
+        </LinkButton>
       </AuthCard>
     )
   }
@@ -81,7 +83,9 @@ export function ResetPasswordPage() {
         </Button>
       </form>
       <div className={styles.links}>
-        <Link to="/login">{t('register.toLogin')}</Link>
+        <LinkButton to="/login" variant="ghost" small>
+          {t('register.toLogin')}
+        </LinkButton>
       </div>
     </AuthCard>
   )

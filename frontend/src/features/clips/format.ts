@@ -3,6 +3,7 @@ import i18n from '../../shared/i18n'
 const locale = () => (i18n.language === 'ar' ? 'ar-EG-u-nu-latn' : 'en')
 
 export function formatBytes(bytes: number): string {
+  if (bytes <= 0) return '0 KB'
   const mb = bytes / (1024 * 1024)
   const format = new Intl.NumberFormat(locale(), { maximumFractionDigits: mb < 10 ? 1 : 0 })
   if (mb < 1) return `${format.format(Math.max(1, Math.round(bytes / 1024)))} KB`

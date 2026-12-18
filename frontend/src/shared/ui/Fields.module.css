@@ -71,3 +71,37 @@
   border: 1px solid var(--pine);
   color: var(--heading);
 }
+
+.inputWrap {
+  position: relative;
+}
+
+.withToggle {
+  padding-right: 3rem; /* always the right side: passwords are typed left to right, even on the Arabic page */
+}
+
+.toggle {
+  position: absolute;
+  inset-block: 0;
+  right: 0.35rem;
+  margin-block: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.toggle:hover {
+  color: var(--heading);
+  background: rgba(206, 223, 217, 0.12);
+}

@@ -3,9 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import { ApiError } from '../../shared/api/ApiError'
-import { Button } from '../../shared/ui/Button'
+import { Button, LinkButton } from '../../shared/ui/Button'
 import { CheckboxField } from '../../shared/ui/CheckboxField'
 import { FormMessage } from '../../shared/ui/FormMessage'
 import { TextField } from '../../shared/ui/TextField'
@@ -68,7 +67,9 @@ export function RegisterPage() {
     return (
       <AuthCard title={t('register.closedTitle')}>
         <FormMessage kind="info">{t('register.closedText')}</FormMessage>
-        <Link to="/login">{t('register.toLogin')}</Link>
+        <LinkButton to="/login" variant="ghost" small>
+          {t('register.toLogin')}
+        </LinkButton>
       </AuthCard>
     )
   }
@@ -139,7 +140,9 @@ export function RegisterPage() {
         </div>
       </form>
       <div className={styles.links}>
-        <Link to="/login">{t('register.toLogin')}</Link>
+        <LinkButton to="/login" variant="ghost" small>
+          {t('register.toLogin')}
+        </LinkButton>
       </div>
     </AuthCard>
   )
@@ -165,7 +168,9 @@ function CheckEmail({ email }: { email: string }) {
       <Button variant="secondary" onClick={resend}>
         {t('login.resend')}
       </Button>
-      <Link to="/login">{t('register.toLogin')}</Link>
+      <LinkButton to="/login" variant="ghost" small>
+        {t('register.toLogin')}
+      </LinkButton>
     </AuthCard>
   )
 }

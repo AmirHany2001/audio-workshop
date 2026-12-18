@@ -60,6 +60,29 @@ describe('the clip list', () => {
     expect(screen.getByText('Space: 5 MB of 500 MB')).toBeInTheDocument()
   })
 
+  it('an uploaded clip waits for the person: no busy animation and no polling', async () => {
+    let calls = 0
+    server.use(
+      http.post(`${URL}/auth/refresh`, () => HttpResponse.json(TOKEN)),
+      http.get(`${URL}/clips`, () => {
+        calls++
+        return HttpResponse.json({
+          clips: [clip({ state: 'UPLOADED', outputDurationMs: null, outputSizeBytes: null })],
+          quota: QUOTA,
+        })
+      }),
+    )
+    render(
+      <Providers>
+        <RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/clips'] })} />
+      </Providers>,
+    )
+    expect(await screen.findByText('Uploaded, ready to edit')).toBeInTheDocument()
+    expect(screen.queryByTestId('waveform')).not.toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    expect(calls).toBe(1)
+  }, 10000)
+
   it('says so when there are no clips', async () => {
     open([])
     expect(await screen.findByText(/You have no clips yet/)).toBeInTheDocument()

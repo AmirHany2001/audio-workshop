@@ -1,4 +1,6 @@
 {
+  "password.show": "إظهار",
+  "password.hide": "إخفاء",
   "nav.signIn": "تسجيل الدخول",
   "nav.getStarted": "ابدأ الآن",
   "nav.language": "English",
@@ -121,8 +123,8 @@
   "upload.unsupported": "نوع الملف غير مدعوم. استخدم {{extensions}}.",
   "upload.tooLarge": "الملف كبير جدًا (150 ميجا كحد أقصى).",
   "upload.empty": "الملف فارغ.",
-  "clip.state.PENDING_UPLOAD": "في الانتظار",
-  "clip.state.UPLOADED": "في الانتظار",
+  "clip.state.PENDING_UPLOAD": "جارٍ الرفع",
+  "clip.state.UPLOADED": "تم الرفع، جاهز للتعديل",
   "clip.state.QUEUED": "في الطابور",
   "clip.state.PROCESSING": "قيد المعالجة",
   "clip.state.DONE": "جاهز",

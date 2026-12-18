@@ -21,8 +21,11 @@ export type Clip = {
 export type Quota = { clipsUsed: number; clipsMax: number; bytesUsed: number; bytesMax: number }
 export type ClipList = { clips: Clip[]; quota: Quota }
 
-/** Work the server is still doing: the list is asked again while any clip is in one of these. */
-const ACTIVE: ClipState[] = ['PENDING_UPLOAD', 'UPLOADED', 'QUEUED', 'PROCESSING']
+/**
+ * Work the server is doing right now: the list is asked again while any clip is in one of these.
+ * UPLOADED is not one of them: the file is stored and waits for the person to choose an edit, so nothing changes by itself.
+ */
+const ACTIVE: ClipState[] = ['PENDING_UPLOAD', 'QUEUED', 'PROCESSING']
 export const isActive = (clip: Clip) => ACTIVE.includes(clip.state)
 
 export const clipsApi = {

@@ -2,9 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router'
 import { ApiError } from '../../shared/api/ApiError'
-import { Button } from '../../shared/ui/Button'
+import { Button, LinkButton } from '../../shared/ui/Button'
 import { FormMessage } from '../../shared/ui/FormMessage'
 import { TextField } from '../../shared/ui/TextField'
 import { fieldMessage } from '../../shared/ui/formErrors'
@@ -36,7 +35,9 @@ export function ForgotPasswordPage() {
   if (sent) {
     return (
       <AuthCard title={t('forgot.sentTitle')} intro={t('forgot.sentText')}>
-        <Link to="/login">{t('register.toLogin')}</Link>
+        <LinkButton to="/login" variant="ghost" small>
+          {t('register.toLogin')}
+        </LinkButton>
       </AuthCard>
     )
   }
@@ -57,7 +58,9 @@ export function ForgotPasswordPage() {
         </Button>
       </form>
       <div className={styles.links}>
-        <Link to="/login">{t('register.toLogin')}</Link>
+        <LinkButton to="/login" variant="ghost" small>
+          {t('register.toLogin')}
+        </LinkButton>
       </div>
     </AuthCard>
   )

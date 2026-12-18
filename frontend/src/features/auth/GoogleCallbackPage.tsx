@@ -2,11 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ApiError } from '../../shared/api/ApiError'
 import { renewSession } from '../../shared/api/client'
 import { useAuth } from '../../shared/auth/AuthProvider'
-import { Button } from '../../shared/ui/Button'
+import { Button, LinkButton } from '../../shared/ui/Button'
 import { CheckboxField } from '../../shared/ui/CheckboxField'
 import { FormMessage } from '../../shared/ui/FormMessage'
 import { TextField } from '../../shared/ui/TextField'
@@ -84,7 +84,9 @@ export function GoogleCallbackPage() {
     return (
       <AuthCard title={t('google.title')}>
         <FormMessage kind="error">{t(`google.error.${key}`)}</FormMessage>
-        <Link to="/login">{t('google.back')}</Link>
+        <LinkButton to="/login" variant="ghost" small>
+          {t('google.back')}
+        </LinkButton>
       </AuthCard>
     )
   }
@@ -112,7 +114,9 @@ export function GoogleCallbackPage() {
           </Button>
         </form>
         <div className={styles.links}>
-          <Link to="/login">{t('google.back')}</Link>
+          <LinkButton to="/login" variant="ghost" small>
+            {t('google.back')}
+          </LinkButton>
         </div>
       </AuthCard>
     )

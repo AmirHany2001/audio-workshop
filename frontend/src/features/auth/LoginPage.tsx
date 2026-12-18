@@ -2,11 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../shared/api/ApiError'
 import { useAuth } from '../../shared/auth/AuthProvider'
 import { safeRedirect } from '../../shared/auth/safeRedirect'
-import { Button } from '../../shared/ui/Button'
+import { Button, LinkButton } from '../../shared/ui/Button'
 import { CheckboxField } from '../../shared/ui/CheckboxField'
 import { FormMessage } from '../../shared/ui/FormMessage'
 import { TextField } from '../../shared/ui/TextField'
@@ -108,8 +108,12 @@ export function LoginPage() {
         </Button>
       </form>
       <div className={styles.links}>
-        <Link to="/forgot-password">{t('login.forgot')}</Link>
-        <Link to="/register">{t('login.toRegister')}</Link>
+        <LinkButton to="/forgot-password" variant="ghost" small>
+          {t('login.forgot')}
+        </LinkButton>
+        <LinkButton to="/register" variant="ghost" small>
+          {t('login.toRegister')}
+        </LinkButton>
       </div>
     </AuthCard>
   )

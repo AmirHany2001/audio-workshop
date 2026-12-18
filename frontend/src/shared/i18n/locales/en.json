@@ -1,4 +1,6 @@
 {
+  "password.show": "Show",
+  "password.hide": "Hide",
   "nav.signIn": "Sign in",
   "nav.getStarted": "Get started",
   "nav.language": "العربية",
@@ -121,8 +123,8 @@
   "upload.unsupported": "This file type is not supported. Use {{extensions}}.",
   "upload.tooLarge": "This file is too large (150 MB at most).",
   "upload.empty": "This file is empty.",
-  "clip.state.PENDING_UPLOAD": "Waiting",
-  "clip.state.UPLOADED": "Waiting",
+  "clip.state.PENDING_UPLOAD": "Uploading",
+  "clip.state.UPLOADED": "Uploaded, ready to edit",
   "clip.state.QUEUED": "In the queue",
   "clip.state.PROCESSING": "Processing",
   "clip.state.DONE": "Ready",

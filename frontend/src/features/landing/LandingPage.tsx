@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Reveal } from '../../shared/motion/Reveal'
 import { SplitTitle } from '../../shared/motion/SplitTitle'
 import { Waveform } from '../../shared/motion/Waveform'
-import { LinkButton } from '../../shared/ui/Button'
+import { buttonClass, LinkButton } from '../../shared/ui/Button'
 import styles from './LandingPage.module.css'
 
 const TOOLS = ['trim', 'speed', 'fade', 'volume', 'normalize'] as const
@@ -20,7 +20,7 @@ export function LandingPage() {
           <LinkButton to="/register" variant="primary">
             {t('hero.cta')}
           </LinkButton>
-          <a className={styles.more} href="#tools">
+          <a className={`${buttonClass('ghost', undefined, true)}`} href="#tools">
             {t('hero.ctaSecondary')}
           </a>
         </div>

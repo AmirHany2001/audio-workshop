@@ -32,12 +32,7 @@
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  font-size: 0.9rem;
-}
-
-.links a {
-  color: var(--mint);
+  gap: 0.6rem;
 }
 
 .divider {
