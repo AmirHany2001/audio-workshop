@@ -10,6 +10,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    environmentOptions: { jsdom: { url: 'http://localhost/' } }, // so relative addresses (XHR) match the mock server
     setupFiles: ['./src/test/setup.ts'],
     globals: false,
     css: false,

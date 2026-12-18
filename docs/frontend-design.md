@@ -30,3 +30,11 @@ Home (done), sign in and register, clips and upload, editor, account and delete 
 - **Registration:** two steps (e-mail and password, then invite code and terms). The invite field follows `GET /auth/registration-mode` (`INVITE_ONLY` shows it, `OPEN` hides it, `CLOSED` shows a closed page). To open sign-up later: change `registration_mode` in `app_settings`, no deploy.
 - **Remember me:** a checkbox on sign in; see L93 and Q161. Google sign-in is always 14 days (L95).
 - **E-mail links:** `/verify-email#token=...` and `/reset-password#token=...`, read once, removed from the address bar.
+
+## Clips and upload (S1-27)
+
+- **List:** `GET /clips` with the quota (clips and bytes, "X of Y", a worded warning above 90%). Cards show state, length, size and "kept until"; a failed clip shows a translated reason from its `errorCode`.
+- **Polling:** TanStack Query `refetchInterval` returns a delay only while a clip is queued or processing (2 s, 4 s after 10 refreshes, 8 s after 20) and `false` otherwise; it pauses while the tab is hidden.
+- **Upload:** `shared/api/upload.ts` (XMLHttpRequest, progress, cancel by `AbortController`, one renewal on 401). One file at a time. The page checks extension, empty and size first; the server decides.
+- **Play and download:** through a blob (L99), released after use. **Delete:** a confirm dialog (`shared/ui/ConfirmDialog`), `CLIP_BUSY` shown as the server's message.
+- Not here yet: the Edit button (screen 4), renaming (L103).

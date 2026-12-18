@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import styles from './Button.module.css'
 
@@ -13,13 +13,12 @@ function classes(variant: Variant, className?: string) {
 }
 
 /** The primary variant is the scarlet one: use it once per screen. */
-export function Button({
-  variant = 'secondary',
-  className,
-  ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
-  return <button type="button" className={classes(variant, className)} {...rest} />
-}
+export const Button = forwardRef<
+  HTMLButtonElement,
+  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }
+>(function Button({ variant = 'secondary', className, ...rest }, ref) {
+  return <button ref={ref} type="button" className={classes(variant, className)} {...rest} />
+})
 
 export function LinkButton({ variant = 'secondary', className, ...rest }: LinkProps & { variant?: Variant }) {
   return <Link className={classes(variant, className)} {...rest} />

@@ -4,7 +4,9 @@ import { AuthProvider } from '../shared/auth/AuthProvider'
 
 /** Everything that wraps the pages: server data (TanStack Query) and the signed-in state. */
 export function Providers({ children }: { children: ReactNode }) {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } }))
+  const [client] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }),
+  )
   return (
     <QueryClientProvider client={client}>
       <AuthProvider>{children}</AuthProvider>

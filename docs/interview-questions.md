@@ -1379,3 +1379,38 @@ A different answer would tell anyone which e-mail addresses have accounts (accou
 
 **ملاحظة:** نفس الرد دايمًا عشان محدش يعرف مين مسجّل.
 
+## Q163. Why use XMLHttpRequest for a file upload when fetch exists?
+
+**Answer:**
+`fetch` cannot report how much of the request body was sent, so there is no upload progress bar. `XMLHttpRequest` has `upload.onprogress`. The price is that it does not go through the shared API client, so token renewal must be repeated for it: on a 401 (which the server returns before reading the body, so it costs almost nothing) renew once and send again.
+
+**ملاحظة:** fetch ما بيدّيش تقدّم الرفع، فنستخدم XHR ونعيد منطق تجديد الـ token.
+
+## Q164. Polling, WebSocket or SSE for job status?
+
+**Answer:**
+Polling here: a few users, a job that lasts seconds, and it works through every proxy and the free host with no extra server state. The client asks again every 2 s (slowing to 8 s) only while a clip is busy and the tab is visible, and stops when nothing is active. WebSockets or SSE push updates sooner and save requests, but need long-lived connections that a sleeping free server and a rewrite proxy handle badly. Revisit if users grow.
+
+**ملاحظة:** polling بسيط وكفاية، بيقف لما مفيش شغل ولما التاب مخفي.
+
+## Q165. How do you play a file that needs an Authorization header in an audio tag?
+
+**Answer:**
+An `<audio src>` request cannot carry a bearer token. Fetch the file with the API client, turn the response into a `Blob`, make an object URL with `URL.createObjectURL`, and give that to the player. Release it with `URL.revokeObjectURL` when the player goes away, or the file stays in memory. The cost is that the whole file is loaded first (acceptable for small clips). The alternative is a short-lived signed URL.
+
+**ملاحظة:** نجيب الملف بـ fetch ونحوله blob ونفكه بعد الاستخدام.
+
+## Q166. Why validate the file in the browser if the server validates it too?
+
+**Answer:**
+The browser check gives an answer at once instead of after sending 150 MB. It is not security: anyone can skip it, and a renamed file passes it. The server stays the authority (extension, first bytes, ffprobe, limits), and its translated message is shown if it disagrees.
+
+**ملاحظة:** التحقق في المتصفح للسرعة بس، والسيرفر هو الحكم.
+
+## Q167. How does the quota stay honest with uploads in progress?
+
+**Answer:**
+The server reserves room when the upload starts, so the quota counts uploads that are still running; a second upload cannot push the account over the limit. The page shows those numbers from the list endpoint, warns in words (not colour alone) near the limit, and refreshes the list after a failed upload because a reservation may have been released.
+
+**ملاحظة:** السيرفر بيحجز المساحة وقت الرفع، والواجهة بتحدّث الأرقام بعد الفشل.
+

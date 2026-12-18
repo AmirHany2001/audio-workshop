@@ -1,0 +1,32 @@
+.meter {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.row {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.track {
+  block-size: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.track span {
+  display: block;
+  block-size: 100%;
+  background: var(--mint);
+}
+
+.warn {
+  margin: 0;
+  color: var(--danger);
+}

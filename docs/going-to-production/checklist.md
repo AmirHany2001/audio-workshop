@@ -127,3 +127,6 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **trial, manual test** Switch registration to OPEN in Neon (`UPDATE app_settings SET value='OPEN' WHERE key='registration_mode'`, run by the author): the invite field disappears from the sign-up page with no deploy. Put it back to INVITE_ONLY after.
 - [ ] **before real users** Link the terms and the privacy notice from the sign-up checkbox (L97).
 - [ ] **frontend** "Sign out everywhere" (all devices) with the account screen (L94).
+- [ ] **trial, manual test** Clips page: upload a real mp3 and a wav, watch the progress bar and the state change to Ready, play, download, delete; try a wrong file type, a file over 150 MB, and a full quota (message in Arabic too). On a phone as well. Needs `STORAGE_*` set on Render first (the author enters them).
+- [x] **frontend** Play downloads through a blob (L47), done in S1-27 (L99).
+

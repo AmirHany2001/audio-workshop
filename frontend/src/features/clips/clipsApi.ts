@@ -1,0 +1,34 @@
+import { apiFetch } from '../../shared/api/client'
+import { uploadFile } from '../../shared/api/upload'
+
+export type ClipState =
+  'PENDING_UPLOAD' | 'UPLOADED' | 'QUEUED' | 'PROCESSING' | 'DONE' | 'FAILED' | 'EXPIRED' | 'DELETED'
+
+export type Clip = {
+  id: string
+  title: string
+  state: ClipState
+  errorCode: string | null
+  sourceDurationMs: number | null
+  sourceSizeBytes: number | null
+  outputDurationMs: number | null
+  outputSizeBytes: number | null
+  createdAt: string
+  doneAt: string | null
+  expiresAt: string | null
+}
+
+export type Quota = { clipsUsed: number; clipsMax: number; bytesUsed: number; bytesMax: number }
+export type ClipList = { clips: Clip[]; quota: Quota }
+
+/** Work the server is still doing: the list is asked again while any clip is in one of these. */
+const ACTIVE: ClipState[] = ['PENDING_UPLOAD', 'UPLOADED', 'QUEUED', 'PROCESSING']
+export const isActive = (clip: Clip) => ACTIVE.includes(clip.state)
+
+export const clipsApi = {
+  list: () => apiFetch<ClipList>('/clips'),
+  remove: (id: string) => apiFetch(`/clips/${id}`, { method: 'DELETE' }),
+  download: (id: string) => apiFetch<Blob>(`/clips/${id}/download`, { parse: 'blob' }),
+  upload: (file: File, options: { onProgress?: (fraction: number) => void; signal?: AbortSignal }) =>
+    uploadFile<Clip>('/clips/uploads', file, options),
+}
