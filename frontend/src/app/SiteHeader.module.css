@@ -1,13 +1,12 @@
 .header {
   position: relative;
   z-index: 2;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
-  max-width: 1040px;
-  margin-inline: auto;
-  padding: 1.1rem 1.25rem;
+  width: 100%;
+  padding: 1.1rem 1.5rem;
 }
 
 .logo {
@@ -18,28 +17,7 @@
   text-decoration: none;
 }
 
-.logoOnly {
-  display: contents; /* the visitor header is unchanged: logo and buttons together */
-}
-
-.nav {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-/* Signed in: three columns. The logo and the tabs are in the middle of the screen; language and Sign out are at the edge. */
-.headerIn {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 1rem;
-  width: 100%;
-  padding: 1.1rem 1.5rem;
-}
-
+/* The logo and the links are in the middle of the screen. */
 .middle {
   grid-column: 2;
   display: flex;
@@ -53,6 +31,7 @@
   gap: 0.4rem;
 }
 
+/* The language switch (and Sign out) are at the very edge of the screen. */
 .end {
   grid-column: 3;
   justify-self: end;
@@ -62,13 +41,13 @@
 }
 
 @media (max-width: 520px) {
-  .nav a:last-child {
+  .visitor a:last-child {
     display: none; /* on a phone the hero button already says "start" */
   }
 }
 
 @media (max-width: 760px) {
-  .headerIn {
+  .header {
     grid-template-columns: 1fr;
     justify-items: center;
   }

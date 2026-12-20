@@ -19,44 +19,49 @@ export function SiteHeader() {
     retry: false,
   })
   return (
-    <header className={signedIn ? styles.headerIn : styles.header}>
-      <div className={signedIn ? styles.middle : styles.logoOnly}>
+    <header className={styles.header}>
+      {/* The middle of the screen: the logo and the links. The language switch and Sign out sit at the edge, far from them. */}
+      <div className={styles.middle}>
         <Link to="/" className={styles.logo} dir="ltr" aria-label="SPLIT">
           SPLIT
         </Link>
-        {signedIn ? (
-          <nav className={styles.tabs} aria-label={t('nav.main')}>
-            <LinkButton to="/clips" variant="ghost">
-              {t('nav.clips')}
-            </LinkButton>
-            {me.data?.role === 'ADMIN' ? (
-              <LinkButton to="/admin" variant="ghost">
-                {t('nav.admin')}
+        <nav
+          className={signedIn ? styles.tabs : `${styles.tabs} ${styles.visitor}`}
+          aria-label={t('nav.main')}
+        >
+          {signedIn ? (
+            <>
+              <LinkButton to="/clips" variant="ghost">
+                {t('nav.clips')}
               </LinkButton>
-            ) : null}
-            <LinkButton to="/account" variant="ghost">
-              {t('nav.account')}
-            </LinkButton>
-          </nav>
-        ) : null}
+              {me.data?.role === 'ADMIN' ? (
+                <LinkButton to="/admin" variant="ghost">
+                  {t('nav.admin')}
+                </LinkButton>
+              ) : null}
+              <LinkButton to="/account" variant="ghost">
+                {t('nav.account')}
+              </LinkButton>
+            </>
+          ) : (
+            <>
+              <LinkButton to="/login" variant="ghost">
+                {t('nav.signIn')}
+              </LinkButton>
+              <LinkButton to="/register" variant="secondary">
+                {t('nav.getStarted')}
+              </LinkButton>
+            </>
+          )}
+        </nav>
       </div>
-      {/* Signed in: language and Sign out sit at the very edge of the screen, far from the tabs in the middle. */}
-      <div className={signedIn ? styles.end : styles.nav}>
+      <div className={styles.end}>
         <LanguageToggle />
         {signedIn ? (
           <Button variant="secondary" onClick={() => void signOut()}>
             {t('nav.signOut')}
           </Button>
-        ) : (
-          <>
-            <LinkButton to="/login" variant="ghost">
-              {t('nav.signIn')}
-            </LinkButton>
-            <LinkButton to="/register" variant="secondary">
-              {t('nav.getStarted')}
-            </LinkButton>
-          </>
-        )}
+        ) : null}
       </div>
     </header>
   )
