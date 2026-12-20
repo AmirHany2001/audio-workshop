@@ -10,6 +10,7 @@ import styles from './SiteHeader.module.css'
 export function SiteHeader() {
   const { t } = useTranslation()
   const { status, signOut } = useAuth()
+  const signedIn = status === 'signedIn'
   // Only to know whether to show the admin link; a failure just means no link.
   const me = useQuery({
     queryKey: ME_KEY,
@@ -18,29 +19,31 @@ export function SiteHeader() {
     retry: false,
   })
   return (
-    <header className={styles.header}>
-      <Link to="/" className={styles.logo} dir="ltr" aria-label="SPLIT">
-        SPLIT
-      </Link>
-      {status === 'signedIn' ? (
-        // The tabs sit next to the logo; sign out is at the far end, away from them, so it is never hit by mistake.
-        <nav className={styles.tabs} aria-label={t('nav.main')}>
-          <LinkButton to="/clips" variant="ghost">
-            {t('nav.clips')}
-          </LinkButton>
-          {me.data?.role === 'ADMIN' ? (
-            <LinkButton to="/admin" variant="ghost">
-              {t('nav.admin')}
+    <header className={signedIn ? styles.headerIn : styles.header}>
+      <div className={signedIn ? styles.middle : styles.logoOnly}>
+        <Link to="/" className={styles.logo} dir="ltr" aria-label="SPLIT">
+          SPLIT
+        </Link>
+        {signedIn ? (
+          <nav className={styles.tabs} aria-label={t('nav.main')}>
+            <LinkButton to="/clips" variant="ghost">
+              {t('nav.clips')}
             </LinkButton>
-          ) : null}
-          <LinkButton to="/account" variant="ghost">
-            {t('nav.account')}
-          </LinkButton>
-        </nav>
-      ) : null}
-      <div className={status === 'signedIn' ? styles.end : styles.nav}>
+            {me.data?.role === 'ADMIN' ? (
+              <LinkButton to="/admin" variant="ghost">
+                {t('nav.admin')}
+              </LinkButton>
+            ) : null}
+            <LinkButton to="/account" variant="ghost">
+              {t('nav.account')}
+            </LinkButton>
+          </nav>
+        ) : null}
+      </div>
+      {/* Signed in: language and Sign out sit at the very edge of the screen, far from the tabs in the middle. */}
+      <div className={signedIn ? styles.end : styles.nav}>
         <LanguageToggle />
-        {status === 'signedIn' ? (
+        {signedIn ? (
           <Button variant="secondary" onClick={() => void signOut()}>
             {t('nav.signOut')}
           </Button>
