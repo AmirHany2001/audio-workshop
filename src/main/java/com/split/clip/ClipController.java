@@ -152,6 +152,31 @@ class ClipController {
                 .body(out -> downloads.send(plan, out));
     }
 
+    /** The uploaded file of a clip that has not been edited yet, for the edit screen's waveform and preview. */
+    @GetMapping("/{id}/source")
+    ResponseEntity<StreamingResponseBody> source(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id,
+            @RequestHeader(value = HttpHeaders.RANGE, required = false) String range) {
+        ClipDownloads.SourcePlan source;
+        try {
+            source = downloads.planSource(user.id(), id, range);
+        } catch (ClipDownloads.RangeNotSatisfiableException e) {
+            return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    .header(HttpHeaders.CONTENT_RANGE, "bytes */" + e.total()).build();
+        }
+        ClipDownloads.Plan plan = source.plan();
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(plan.partial() ? HttpStatus.PARTIAL_CONTENT
+                : HttpStatus.OK);
+        if (plan.partial()) {
+            response.header(HttpHeaders.CONTENT_RANGE, "bytes " + plan.start() + "-"
+                    + (plan.start() + plan.length() - 1) + "/" + plan.total());
+        }
+        return response.contentType(MediaType.parseMediaType(source.contentType()))
+                .contentLength(plan.length())
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment")
+                .body(out -> downloads.send(plan, out));
+    }
+
     /** Deletes the clip and its files and frees its quota. The answer carries a message in the request language. */
     @DeleteMapping("/{id}")
     ApiMessage delete(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {

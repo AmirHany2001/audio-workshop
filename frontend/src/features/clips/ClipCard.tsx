@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../shared/api/ApiError'
 import { Waveform } from '../../shared/motion/Waveform'
-import { Button } from '../../shared/ui/Button'
+import { Button, LinkButton } from '../../shared/ui/Button'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { FormMessage } from '../../shared/ui/FormMessage'
 import { clipsApi, isActive, type Clip } from './clipsApi'
@@ -84,6 +84,14 @@ export function ClipCard({ clip }: { clip: Clip }) {
       ) : null}
 
       <div className={styles.actions}>
+        {clip.state === 'UPLOADED' || clip.state === 'DONE' || clip.state === 'FAILED' ? (
+          <LinkButton
+            to={`/clips/${clip.id}/edit`}
+            variant={clip.state === 'UPLOADED' ? 'secondary' : 'ghost'}
+          >
+            {clip.state === 'FAILED' ? t('clip.retryEdit') : t('clip.edit')}
+          </LinkButton>
+        ) : null}
         {clip.state === 'DONE' ? (
           <>
             <Button variant="secondary" onClick={() => void play()} disabled={fetchFile.isPending}>

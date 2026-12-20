@@ -1,0 +1,31 @@
+.wrap {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.wave {
+  min-block-size: 96px;
+  padding: 0.5rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.loading {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}

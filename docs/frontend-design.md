@@ -38,3 +38,13 @@ Home (done), sign in and register, clips and upload, editor, account and delete 
 - **Upload:** `shared/api/upload.ts` (XMLHttpRequest, progress, cancel by `AbortController`, one renewal on 401). One file at a time. The page checks extension, empty and size first; the server decides.
 - **Play and download:** through a blob (L99), released after use. **Delete:** a confirm dialog (`shared/ui/ConfirmDialog`), `CLIP_BUSY` shown as the server's message.
 - Not here yet: the Edit button (screen 4), renaming (L103).
+
+## Edit screen (S1-28)
+
+- **Route:** `/clips/:id/edit` (behind `RequireAuth`), reached from the Edit button on a card (UPLOADED, DONE, FAILED).
+- **Audio it shows:** the uploaded file before the first edit (`GET /clips/{id}/source`, new), the last result after (`/download`). Above 50 MB nothing is fetched and the number fields are enough (L108). A FAILED clip has no preview.
+- **Tools** (`Tools.tsx`): five switches (trim, speed, fade, volume, normalize); a tool that is off sends nothing. The numbers live in one `Draft` object; `editModel.ts` (pure) turns it into the request `ops`, computes the result length and lists the problems (nothing chosen, bad range, too short, bad fade) with the same rules as the server's `OperationValidator`.
+- **Waveform** (`EditorWave.tsx`, wavesurfer.js with the Regions plugin): a draggable region is the trim; dragging updates the number fields and typing moves the region. Preview only: speed and a volume cut are heard; the saved result comes from the server (L109).
+- **Sending:** `POST /clips/{id}/edits` answers 202; the page switches to a busy view and asks `GET /clips/{id}` (same delays as the list) until DONE or FAILED. Server refusals (422, 409) show the server's translated message.
+- **A new result resets the tools** (the component is keyed by clip, state and `doneAt`), because the old numbers belonged to the old audio.
+- Not here yet: rename (L103), unsaved-changes warning (L112), "keep the original" (L111).

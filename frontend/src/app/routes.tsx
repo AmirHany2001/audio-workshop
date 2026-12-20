@@ -6,6 +6,7 @@ import { RegisterPage } from '../features/auth/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
 import { VerifyEmailPage } from '../features/auth/VerifyEmailPage'
 import { ClipsPage } from '../features/clips/ClipsPage'
+import { EditPage } from '../features/clips/editor/EditPage'
 import { LandingPage } from '../features/landing/LandingPage'
 import { RedirectIfSignedIn, RequireAuth } from '../shared/auth/guards'
 import { Layout } from './Layout'
@@ -28,7 +29,13 @@ export const routes: RouteObject[] = [
       { path: 'verify-email', element: <VerifyEmailPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
       { path: 'auth/callback', element: <GoogleCallbackPage /> },
-      { element: <RequireAuth />, children: [{ path: 'clips', element: <ClipsPage /> }] },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: 'clips', element: <ClipsPage /> },
+          { path: 'clips/:id/edit', element: <EditPage /> },
+        ],
+      },
       { path: '*', element: <NotFound /> },
     ],
   },

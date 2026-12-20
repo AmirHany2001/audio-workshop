@@ -1421,3 +1421,31 @@ Partly. They block the weakest choices, but people satisfy them predictably (`Pa
 
 **ملاحظة:** الشروط بتمنع الأضعف بس، والسيرفر لازم يفرضها هو كمان مش الواجهة بس.
 
+
+## Q169. Why keep the edit rules in a pure module instead of inside the React component?
+
+**Answer:**
+Because the rules (what the request looks like, how long the result will be, which combinations are refused) have nothing to do with the screen. In `editModel.ts` they are plain functions of one `Draft` object, so they are tested in milliseconds with no DOM, and the component only shows what they return. They also copy the server's validator on purpose: the server is the real judge (the client can be bypassed), the client copy only avoids a round trip for a request that would be refused anyway. The risk is drift between the two, so both have tests for the same cases.
+
+**ملاحظة:** القواعد في ملف عادي بدون React يسهّل اختبارها، ونسختها في الواجهة للراحة بس؛ السيرفر هو الحكم الحقيقي.
+
+## Q170. How do you draw a waveform and a draggable selection in the browser?
+
+**Answer:**
+The page downloads the file as a blob (the token cannot go in an `<audio>` tag), and wavesurfer.js decodes it with the Web Audio API and draws peaks on a canvas. Its Regions plugin gives a draggable, resizable region; its `region-updated` event is turned into the trim numbers, and when the numbers are typed the region is moved to match, with a small tolerance so the two updates do not loop. Decoding a big file is heavy, so above 50 MB the page skips it and keeps the number fields. In tests the component is replaced by a stand-in, because jsdom has no canvas or audio decoding.
+
+**ملاحظة:** الموجة بتتفك في المتصفح، فالملفات الكبيرة بنتجنبها، والأرقام دايمًا بديل شغّال.
+
+## Q171. Why add a `/source` endpoint instead of reusing `/download`?
+
+**Answer:**
+`/download` is defined as "the finished result of a DONE clip". Before the first edit there is no result, only the upload, so the edit screen would have nothing to show. Bending `/download` to also serve sources would blur a rule other code and tests rely on. A separate endpoint has its own rule (owner only, state UPLOADED only), reuses the same range-streaming code, and has its own tests (other user gets 404, wrong state gets 409, one range works, every storage stream is closed). The cost is one more read path to watch for egress and abuse.
+
+**ملاحظة:** endpoint جديد بقاعدة واضحة أحسن من تغيير معنى endpoint قديم له اختبارات.
+
+## Q172. What does "a new result resets the tools" mean in React, and how is it done?
+
+**Answer:**
+The tools hold numbers that were right for one piece of audio (an end time of 6 seconds on a 16 second clip). After an edit the clip is shorter, so the same numbers would be wrong. Giving the editor component a `key` made of the clip id, its state and `doneAt` makes React throw the old instance away and build a new one with fresh state when the result changes. It is simpler and less error-prone than an effect that tries to reset each field.
+
+**ملاحظة:** تغيير الـ key بيخلّي React يبدأ المكوّن من جديد، وده أبسط من تصفير كل حقل بإيدينا.

@@ -130,3 +130,6 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **trial, manual test** Clips page: upload a real mp3 and a wav, watch the progress bar and the state change to Ready, play, download, delete; try a wrong file type, a file over 150 MB, and a full quota (message in Arabic too). On a phone as well. Needs `STORAGE_*` set on Render first (the author enters them).
 - [x] **frontend** Play downloads through a blob (L47), done in S1-27 (L99).
 
+- [ ] **trial, manual test** Edit screen on production: upload a real song, open Edit, drag the trim handles, play the selection, apply trim + fade + normalize, wait for "ready", listen to the result; edit it again (it stacks, L111); try a file over 50 MB (no waveform, numbers only, L108); on a phone check the handles can be dragged.
+- [ ] **trial, manual test** Watch the R2 egress after opening the edit screen several times on big files (L110).
+- [ ] **frontend** Tell the person that a second edit works on the result of the first (L111).

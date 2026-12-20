@@ -144,6 +144,31 @@ class DownloadDeleteTest {
         return http.send(b.GET().build(), HttpResponse.BodyHandlers.ofByteArray());
     }
 
+    /** An UPLOADED clip: the file waits in storage under a source key, nothing has been edited yet. */
+    private UUID uploadedClip(long ownerId, byte[] bytes, String filename) throws Exception {
+        UUID id = UUID.randomUUID();
+        String key = "src/" + id;
+        Path file = Files.createTempFile("clip", ".bin");
+        Files.write(file, bytes);
+        storage.put(key, file, "application/octet-stream");
+        Files.delete(file);
+        jdbc.sql("""
+                INSERT INTO clips (id, owner_id, state, title, original_filename, source_key, source_size_bytes,
+                                   source_duration_ms, quota_bytes)
+                VALUES (:id, :o, 'UPLOADED', 'u', :f, :k, :s, 1000, 5000)
+                """).param("id", id).param("o", ownerId).param("f", filename).param("k", key)
+                .param("s", bytes.length).update();
+        return id;
+    }
+
+    private HttpResponse<byte[]> source(UUID id, String token, String range) throws Exception {
+        HttpRequest.Builder b = request("/api/v1/clips/" + id + "/source", token);
+        if (range != null) {
+            b.header("Range", range);
+        }
+        return http.send(b.GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
     private HttpResponse<String> delete(UUID id, String token, String language) throws Exception {
         HttpRequest.Builder b = request("/api/v1/clips/" + id, token);
         if (language != null) {
@@ -172,6 +197,44 @@ class DownloadDeleteTest {
         assertThat(r.headers().firstValue("Content-Disposition").orElse("")).startsWith("attachment")
                 .contains("My Song.mp3");
         assertThat(closed.get()).as("every storage stream was closed").isEqualTo(opened.get());
+    }
+
+    @Test
+    void anUploadedClipsSourceIsServedToItsOwnerWithItsAudioType() throws Exception {
+        UUID id = uploadedClip(aliceId, content, "take.WAV");
+
+        HttpResponse<byte[]> r = source(id, alice, null);
+
+        assertThat(r.statusCode()).isEqualTo(200);
+        assertThat(r.body()).isEqualTo(content);
+        assertThat(r.headers().firstValue("Content-Type")).contains("audio/wav");
+        assertThat(closed.get()).as("every storage stream was closed").isEqualTo(opened.get());
+    }
+
+    @Test
+    void theSourceSupportsOneRange() throws Exception {
+        UUID id = uploadedClip(aliceId, content, "take.m4a");
+
+        HttpResponse<byte[]> r = source(id, alice, "bytes=10-19");
+
+        assertThat(r.statusCode()).isEqualTo(206);
+        assertThat(r.body()).isEqualTo(Arrays.copyOfRange(content, 10, 20));
+        assertThat(r.headers().firstValue("Content-Type")).contains("audio/mp4");
+    }
+
+    @Test
+    void theSourceOfSomeoneElsesClipIsNotFoundAndAnonymousIsRefused() throws Exception {
+        UUID id = uploadedClip(aliceId, content, "a.mp3");
+
+        assertThat(source(id, bob, null).statusCode()).isEqualTo(404);
+        assertThat(source(id, null, null).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void theSourceIsOnlyForClipsThatWaitForTheirFirstEdit() throws Exception {
+        UUID done = doneClip(aliceId, content, "t");
+
+        assertThat(source(done, alice, null).statusCode()).isEqualTo(409);
     }
 
     @ParameterizedTest

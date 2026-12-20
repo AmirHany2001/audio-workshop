@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest'
+import { buildOps, initialDraft, previewGain, problems, resultDurationMs, type Draft } from './editModel'
+
+const base = (over: Partial<Draft> = {}): Draft => ({ ...initialDraft(60_000), ...over })
+
+describe('buildOps', () => {
+  it('sends nothing for tools that are switched off', () => {
+    expect(buildOps(base())).toEqual([])
+  })
+
+  it('sends only the tools that are on, with their numbers', () => {
+    const draft = base({
+      trim: { enabled: true, startMs: 1000, endMs: 9000 },
+      speed: { enabled: true, factor: 1.5 },
+      volume: { enabled: false, db: 6 },
+      normalize: { enabled: true },
+    })
+    expect(buildOps(draft)).toEqual([
+      { type: 'TRIM', startMs: 1000, endMs: 9000 },
+      { type: 'SPEED', factor: 1.5 },
+      { type: 'NORMALIZE' },
+    ])
+  })
+})
+
+describe('resultDurationMs', () => {
+  it('is the whole clip when nothing changes the length', () => {
+    expect(resultDurationMs(base(), 60_000)).toBe(60_000)
+  })
+
+  it('is the kept part divided by the speed', () => {
+    const draft = base({
+      trim: { enabled: true, startMs: 10_000, endMs: 30_000 },
+      speed: { enabled: true, factor: 2 },
+    })
+    expect(resultDurationMs(draft, 60_000)).toBe(10_000)
+  })
+
+  it('ignores the numbers of a tool that is off', () => {
+    const draft = base({ trim: { enabled: false, startMs: 10_000, endMs: 11_000 } })
+    expect(resultDurationMs(draft, 60_000)).toBe(60_000)
+  })
+})
+
+describe('problems', () => {
+  it('asks for at least one tool', () => {
+    expect(problems(base(), 60_000)).toEqual(['nothing'])
+  })
+
+  it('accepts a normal edit', () => {
+    const draft = base({ trim: { enabled: true, startMs: 0, endMs: 30_000 } })
+    expect(problems(draft, 60_000)).toEqual([])
+  })
+
+  it.each([
+    ['start after end', 30_000, 10_000],
+    ['start equals end', 5000, 5000],
+    ['end past the clip', 0, 70_000],
+    ['negative start', -1, 5000],
+  ])('refuses a trim with %s', (_name, startMs, endMs) => {
+    expect(problems(base({ trim: { enabled: true, startMs, endMs } }), 60_000)).toContain('range')
+  })
+
+  it('refuses a result shorter than one second', () => {
+    expect(problems(base({ trim: { enabled: true, startMs: 0, endMs: 900 } }), 60_000)).toContain('tooShort')
+  })
+
+  it('counts the speed when it checks the length', () => {
+    const draft = base({
+      trim: { enabled: true, startMs: 0, endMs: 1500 },
+      speed: { enabled: true, factor: 2 },
+    })
+    expect(problems(draft, 60_000)).toContain('tooShort')
+  })
+
+  it.each([
+    ['both zero', 0, 0],
+    ['longer than the result', 20_000, 20_000],
+    ['negative', -1, 1000],
+  ])('refuses a fade that is %s', (_name, inMs, outMs) => {
+    const draft = base({
+      trim: { enabled: true, startMs: 0, endMs: 30_000 },
+      fade: { enabled: true, inMs, outMs },
+    })
+    expect(problems(draft, 60_000)).toContain('fade')
+  })
+
+  it('allows a fade on one side only', () => {
+    const draft = base({ fade: { enabled: true, inMs: 2000, outMs: 0 } })
+    expect(problems(draft, 60_000)).toEqual([])
+  })
+})
+
+describe('previewGain', () => {
+  it('turns decibels into a player gain and never goes above 1', () => {
+    expect(previewGain(0)).toBe(1)
+    expect(previewGain(-20)).toBeCloseTo(0.1)
+    expect(previewGain(12)).toBe(1)
+  })
+})

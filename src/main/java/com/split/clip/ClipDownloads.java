@@ -50,6 +50,36 @@ class ClipDownloads {
     }
 
     /**
+     * The file a clip waits with before its first edit, so the edit screen can draw and play it. Only the owner, only
+     * while the clip is UPLOADED: once an edit has run, the result is the current audio and /download serves it.
+     */
+    @Transactional(readOnly = true)
+    SourcePlan planSource(Long userId, UUID id, String rangeHeader) {
+        Clip clip = clips.findOwned(id, userId).orElseThrow(() -> new ApiException(ClipErrorCode.CLIP_NOT_FOUND));
+        if (clip.getState() != ClipState.UPLOADED || clip.getSourceKey() == null || clip.getSourceSizeBytes() == null) {
+            throw new ApiException(ClipErrorCode.CLIP_NOT_READY);
+        }
+        return new SourcePlan(choose(clip.getTitle(), clip.getSourceKey(), clip.getSourceSizeBytes(), rangeHeader),
+                sourceContentType(clip.getOriginalFilename()));
+    }
+
+    /** A plan plus the audio type to answer with. */
+    record SourcePlan(Plan plan, String contentType) {
+    }
+
+    /** The audio type from the name the file was uploaded with; the content is checked at upload, this is only a hint. */
+    static String sourceContentType(String originalFilename) {
+        String name = originalFilename == null ? "" : originalFilename.toLowerCase(java.util.Locale.ROOT);
+        if (name.endsWith(".wav")) {
+            return "audio/wav";
+        }
+        if (name.endsWith(".mp4") || name.endsWith(".m4a")) {
+            return "audio/mp4";
+        }
+        return "audio/mpeg";
+    }
+
+    /**
      * One range is honoured (206). No range, a header we cannot read, or several ranges all mean "send everything"
      * (200), which the HTTP rules allow. A range that starts past the end is a 416.
      */
