@@ -10,6 +10,7 @@ import { AccountPage } from '../features/account/AccountPage'
 import { ClipsPage } from '../features/clips/ClipsPage'
 import { EditPage } from '../features/clips/editor/EditPage'
 import { LandingPage } from '../features/landing/LandingPage'
+import { LegalPage } from '../features/legal/LegalPage'
 import { RedirectIfSignedIn, RequireAuth } from '../shared/auth/guards'
 import { Layout } from './Layout'
 import { RequireAdmin } from './RequireAdmin'
@@ -29,6 +30,8 @@ export const routes: RouteObject[] = [
           { path: 'forgot-password', element: <ForgotPasswordPage /> },
         ],
       },
+      { path: 'privacy', element: <LegalPage kind="privacy" /> },
+      { path: 'terms', element: <LegalPage kind="terms" /> },
       { path: 'verify-email', element: <VerifyEmailPage /> },
       { path: 'reset-password', element: <ResetPasswordPage /> },
       { path: 'auth/callback', element: <GoogleCallbackPage /> },

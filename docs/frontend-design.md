@@ -49,6 +49,10 @@ Home (done), sign in and register, clips and upload, editor, account and delete 
 - **A new result resets the tools** (the component is keyed by clip, state and `doneAt`), because the old numbers belonged to the old audio.
 - Not here yet: rename (L103), unsaved-changes warning (L112), "keep the original" (L111).
 
+## Privacy notice and terms of use
+
+`/privacy` and `/terms` are public pages (`features/legal`). The text lives in `content.ts` (English and Arabic), written from what the code really does, and shows the version date. The version must match `app.legal.terms-version` / `privacy-version` in `application.yml`, which is what a new account records as accepted. The footer links to both on every page, and the register checkbox (and the Google sign-up form) link to them in a new tab through `TermsLabel`, so a half-filled form is not lost. Google's consent screen needs a public privacy link to be published.
+
 ## Header and the check-your-e-mail screen (after the first production test)
 
 - Signed in, the header has the page tabs (Clips, Admin, Account) next to the logo and the language switch and **Sign out at the far end**, so nobody hits Sign out while switching tabs. On a phone the tabs wrap to their own row.

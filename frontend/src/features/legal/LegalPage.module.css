@@ -1,0 +1,49 @@
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 680px;
+  margin: 3rem auto 4rem;
+  padding-inline: 1.25rem;
+}
+
+.page h1 {
+  margin-block-end: 0.25rem;
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+}
+
+.updated {
+  margin: 0 0 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.intro {
+  margin: 0 0 1.5rem;
+  color: var(--heading);
+  line-height: 1.7;
+}
+
+.section {
+  margin-block-end: 1.5rem;
+}
+
+.section h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+  color: var(--heading);
+}
+
+.section p,
+.section li {
+  color: var(--text);
+  line-height: 1.7;
+}
+
+.section ul {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.25rem;
+}
+
+.section li {
+  margin-block-end: 0.35rem;
+}

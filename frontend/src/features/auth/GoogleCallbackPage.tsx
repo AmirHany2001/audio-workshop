@@ -12,6 +12,7 @@ import { FormMessage } from '../../shared/ui/FormMessage'
 import { TextField } from '../../shared/ui/TextField'
 import { fieldMessage } from '../../shared/ui/formErrors'
 import { AuthCard } from './AuthCard'
+import { TermsLabel } from './TermsLabel'
 import styles from '../../shared/ui/Card.module.css'
 import { authApi } from './authApi'
 import { googleInviteSchema, RULE_VALUES, type GoogleInviteValues } from './schemas'
@@ -105,7 +106,7 @@ export function GoogleCallbackPage() {
             />
           ) : null}
           <CheckboxField
-            label={t('register.terms')}
+            label={<TermsLabel />}
             error={fieldMessage(errors, 'acceptTerms', t, RULE_VALUES)}
             {...register('acceptTerms')}
           />

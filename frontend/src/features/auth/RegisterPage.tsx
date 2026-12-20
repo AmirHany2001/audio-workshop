@@ -11,6 +11,7 @@ import { FormMessage } from '../../shared/ui/FormMessage'
 import { TextField } from '../../shared/ui/TextField'
 import { applyServerFieldErrors, fieldMessage } from '../../shared/ui/formErrors'
 import { AuthCard } from './AuthCard'
+import { TermsLabel } from './TermsLabel'
 import styles from '../../shared/ui/Card.module.css'
 import { authApi } from './authApi'
 import { listenForVerified } from './verifiedSignal'
@@ -126,7 +127,7 @@ export function RegisterPage() {
             />
           ) : null}
           <CheckboxField
-            label={t('register.terms')}
+            label={<TermsLabel />}
             error={fieldMessage(errors, 'acceptTerms', t, RULE_VALUES)}
             {...register('acceptTerms')}
           />

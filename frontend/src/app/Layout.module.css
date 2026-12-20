@@ -18,3 +18,22 @@
   font-size: 0.85rem;
   text-align: center;
 }
+
+.footer p {
+  margin: 0 0 0.5rem;
+}
+
+.legal {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+}
+
+.legal a {
+  color: var(--text-muted);
+  text-underline-offset: 3px;
+}
+
+.legal a:hover {
+  color: var(--heading);
+}

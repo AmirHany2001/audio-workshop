@@ -39,8 +39,8 @@ server:
 app:
   max-clips: 10
   legal:
-    terms-version: "2026-12-01"
-    privacy-version: "2026-12-01"
+    terms-version: "2026-12-20"
+    privacy-version: "2026-12-20"
   security:
     bcrypt-strength: 10      # measure on the real host (task S0-5 follow-up): Render Free has 0.1 CPU
   jwt:

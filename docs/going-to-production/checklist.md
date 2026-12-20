@@ -5,7 +5,7 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 
 ## 1. Licences and legal (hard stop first)
 - [ ] **before real users** Recheck the Demucs weights licence and the music copyright position (ADR-015). Nothing public before this.
-- [ ] **before real users** Real terms of use and privacy policy texts (today only the version strings `2026-12-01` exist in config). Say who is responsible for uploaded files.
+- [x] (drafted 2026-12-20, version `2026-12-20`: pages `/privacy` and `/terms`, en and ar, linked from the footer and the register checkbox; they say the person who uploads is responsible for the files) Real terms of use and privacy policy texts. **Still for the author before real users:** read both pages and correct them (L129), and decide the public contact address.
 - [ ] **before real users** Takedown contact and a procedure for a copyright complaint.
 - [ ] **before real users** Account deletion and data export (delete the user, their clips, the files in storage, tokens, consents). Needed for GDPR-style requests.
 - [ ] **before real users** Cookie and consent notice if any non-essential cookie or analytics is added (today only the essential refresh cookie).

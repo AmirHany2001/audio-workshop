@@ -1505,3 +1505,10 @@ The identity code must not know about clips, which an architecture test enforces
 Two cases. In the same browser, another tab can tell the waiting tab through a `BroadcastChannel`: no server call, so nothing leaks. On another device the page can only find out by asking the server, and a plain "is this e-mail confirmed?" endpoint is an account-enumeration hole, because anyone could ask about any address. The safe design gives the browser a secret, random ticket when it registers and the page polls with that ticket; only the registering browser can ask. For a small private tool I did the cheap part (clear "I confirmed it, sign in" button, a hint for the other-device case, same-browser signal) and recorded the ticket as a known limitation.
 
 **ملاحظة:** المشكلة ظهرت في أول تجربة حقيقية على الإنتاج، وهو بالظبط سبب التجربة اليدوية: السلوك الحقيقي بيكشف مشاكل ما بتظهرش في الاختبارات. قرار التأجيل اتسجّل في الـ ledger (L128).
+
+## Q181. Why did publishing the Google sign-in app need a privacy policy page, and how did you write one that is true?
+
+**Answer:**
+Google will not publish an OAuth app (move it out of "Testing", where only listed test users can sign in) without a public privacy policy link, and the law expects one anyway for a site that collects e-mail addresses. I wrote it from the code, not from a template: what is stored (e-mail, password hash, Google id, files, consent, security records), what is not (no analytics, no ads, admin sees only counts), how long (until deletion; automatic deletion is only planned, and the text says "planned", not "30 days"), and who processes data (hosting, database, storage, mail). Each sentence can be checked against the schema or the code. The text carries a version that the backend stores when someone accepts it, so a later change can be told apart from what a user agreed to. It is a draft, not legal advice, and an open limitation says so.
+
+**ملاحظة:** أهم نقطة: ما نكتبش في الخصوصية وعد مش موجود في الكود (زي "نحذف بعد 30 يوم") عشان الصفحة تفضل صادقة. ورقم الإصدار في النص لازم يطابق اللي بيتسجل وقت الموافقة.
