@@ -23,7 +23,7 @@ the real database) or **Claude** (code, config in the repository, checking).
 7. [ ] **author** Create the first admin on Neon (there is no seed in production). Claude writes the exact commands;
    the author runs them: set `registration_mode` to `OPEN`, register the owner account, run
    `UPDATE users SET role = 'ADMIN', email_verified_at = now() WHERE email = '...'`, set `INVITE_ONLY` back.
-8. [ ] **author** Render storage variables (do NOT set them earlier): `STORAGE_TYPE=s3`, `STORAGE_ENDPOINT`
+8. [x] (done 2026-12-20; upload, four tools and download worked on production) **author** Render storage variables (do NOT set them earlier): `STORAGE_TYPE=s3`, `STORAGE_ENDPOINT`
    (`https://<account-id>.r2.cloudflarestorage.com`), `STORAGE_REGION=auto`, `STORAGE_BUCKET=spilt`,
    `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`. The author types the values himself. The Cloudflare account must still
    have the R2 subscription active (payment method on file). Then do section C0.
