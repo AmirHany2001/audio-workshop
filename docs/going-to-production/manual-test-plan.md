@@ -20,7 +20,7 @@ the real database) or **Claude** (code, config in the repository, checking).
 6. [ ] **Claude** Point CORS (`app.cors.allowed-origins`), the cookie settings and the Vercel rewrite at the new domain.
    Check that the frontend has the pages the e-mails and Google link to: `/login`, `/verify-email`, `/reset-password`,
    `/auth/callback`.
-7. [ ] **author** Create the first admin on Neon (there is no seed in production). Claude writes the exact commands;
+7. [x] (done 2026-12-20: `UPDATE users SET role='ADMIN'` on Neon; the Admin tab appeared after a page refresh) **author** Create the first admin on Neon (there is no seed in production). Claude writes the exact commands;
    the author runs them: set `registration_mode` to `OPEN`, register the owner account, run
    `UPDATE users SET role = 'ADMIN', email_verified_at = now() WHERE email = '...'`, set `INVITE_ONLY` back.
 8. [x] (done 2026-12-20; upload, four tools and download worked on production) **author** Render storage variables (do NOT set them earlier): `STORAGE_TYPE=s3`, `STORAGE_ENDPOINT`
