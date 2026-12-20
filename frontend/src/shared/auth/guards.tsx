@@ -5,11 +5,13 @@ import { SessionLoading } from './SessionLoading'
 
 /** Pages for signed-in people. Others are sent to sign in, and brought back here afterwards. */
 export function RequireAuth() {
-  const { status } = useAuth()
+  const { status, farewell } = useAuth()
   const location = useLocation()
   if (status === 'loading') return <SessionLoading />
   if (status === 'signedOut') {
-    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
+    // A sign-out on purpose (password changed, account deleted) explains itself and does not bring the person back here.
+    const state = farewell ? { notice: farewell } : { from: `${location.pathname}${location.search}` }
+    return <Navigate to="/login" replace state={state} />
   }
   return <Outlet />
 }

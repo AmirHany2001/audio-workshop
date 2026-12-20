@@ -49,6 +49,17 @@ class AccountDeletionSteps {
         refreshTokens.revokeAllForUser(userId, clock.instant());
     }
 
+    /** Same closing as {@link #begin}, for the administrator: no confirmation, any account that is not already going. */
+    @Transactional
+    void beginByAdmin(long userId) {
+        User user = users.lockById(userId).orElseThrow(() -> new ApiException(AuthErrorCode.USER_NOT_FOUND));
+        if (user.getStatus() == UserStatus.DELETING || user.getRole() == Role.ADMIN) {
+            throw new ApiException(AuthErrorCode.USER_NOT_FOUND);
+        }
+        users.markDeleting(userId);
+        refreshTokens.revokeAllForUser(userId, clock.instant());
+    }
+
     /** The last step: the row and, through ON DELETE CASCADE, everything of the user in the database. */
     @Transactional
     void removeRow(long userId) {

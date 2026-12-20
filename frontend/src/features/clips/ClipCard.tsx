@@ -7,7 +7,7 @@ import { Button, LinkButton } from '../../shared/ui/Button'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { FormMessage } from '../../shared/ui/FormMessage'
 import { clipsApi, isActive, type Clip } from './clipsApi'
-import { formatBytes, formatDate, formatDuration } from './format'
+import { formatBytes, formatDate, formatDuration } from '../../shared/format'
 import { CLIPS_KEY } from './useClips'
 import styles from './ClipCard.module.css'
 

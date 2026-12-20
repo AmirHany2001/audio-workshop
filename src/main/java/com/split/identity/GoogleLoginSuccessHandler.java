@@ -3,7 +3,6 @@ package com.split.identity;
 import com.split.config.AppProperties;
 import com.split.user.User;
 import com.split.user.UserRepository;
-import com.split.user.UserStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -41,11 +40,15 @@ class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
     private final RegistrationSettings settings;
     private final GoogleSignupTokens signupTokens;
     private final GoogleSignupCookieFactory signupCookies;
+    private final BannedEmails banned;
+    private final AccountStanding standing;
     private final String callbackUrl;
 
     GoogleLoginSuccessHandler(UserRepository users, RefreshTokenService refreshTokens, RefreshCookieFactory cookies,
             RegistrationSettings settings, GoogleSignupTokens signupTokens, GoogleSignupCookieFactory signupCookies,
-            AppProperties properties) {
+            AppProperties properties, BannedEmails banned, AccountStanding standing) {
+        this.banned = banned;
+        this.standing = standing;
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.cookies = cookies;
@@ -79,6 +82,11 @@ class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
             return "error=GOOGLE_EMAIL_UNVERIFIED";
         }
 
+        // The administrator's ban list covers every way in, so it is checked before anything is created or linked.
+        if (banned.isBanned(email)) {
+            return "error=ACCOUNT_BANNED";
+        }
+
         // Rule 2: the Google account is already known (matched by the stable "sub", never by e-mail).
         User bySub = users.findByGoogleSub(oidc.getSubject()).orElse(null);
         if (bySub != null) {
@@ -88,8 +96,10 @@ class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
         User sameEmail = users.findByEmailIgnoreCase(email).orElse(null);
         if (sameEmail != null && sameEmail.getEmailVerifiedAt() != null) {
             // Rule 3: both sides proved the address, so it is the same person: attach Google to the account.
-            if (sameEmail.getStatus() != UserStatus.ACTIVE) {
-                return "error=ACCOUNT_SUSPENDED";
+            sameEmail = standing.current(sameEmail);
+            AuthErrorCode blocked = standing.blockedBy(sameEmail);
+            if (blocked != null) {
+                return "error=" + (blocked == AuthErrorCode.ACCOUNT_BANNED ? "ACCOUNT_BANNED" : "ACCOUNT_SUSPENDED");
             }
             try {
                 if (users.linkGoogle(sameEmail.getId(), oidc.getSubject()) == 0) {
@@ -115,8 +125,10 @@ class GoogleLoginSuccessHandler implements AuthenticationSuccessHandler {
     }
 
     private String signIn(HttpServletResponse response, User user) {
-        if (user.getStatus() != UserStatus.ACTIVE) {
-            return "error=ACCOUNT_SUSPENDED";
+        user = standing.current(user);
+        AuthErrorCode blocked = standing.blockedBy(user);
+        if (blocked != null) {
+            return "error=" + (blocked == AuthErrorCode.ACCOUNT_BANNED ? "ACCOUNT_BANNED" : "ACCOUNT_SUSPENDED");
         }
         response.addHeader(HttpHeaders.SET_COOKIE, cookies.issue(refreshTokens.start(user)));
         return "status=ok";

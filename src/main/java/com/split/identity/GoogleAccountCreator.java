@@ -21,9 +21,11 @@ class GoogleAccountCreator {
     private final InviteCodes invites;
     private final AppProperties properties;
     private final Clock clock;
+    private final BannedEmails banned;
 
     GoogleAccountCreator(UserRepository users, UserConsentRepository consents, InviteCodes invites,
-            AppProperties properties, Clock clock) {
+            AppProperties properties, Clock clock, BannedEmails banned) {
+        this.banned = banned;
         this.users = users;
         this.consents = consents;
         this.invites = invites;
@@ -33,6 +35,9 @@ class GoogleAccountCreator {
 
     @Transactional
     User create(GoogleSignup signup, String language, RegistrationMode mode, String inviteCode) {
+        if (banned.isBanned(signup.email())) {
+            throw new ApiException(AuthErrorCode.ACCOUNT_BANNED);   // before the invite is used
+        }
         Long inviteId = null;
         if (mode == RegistrationMode.INVITE_ONLY) {
             inviteId = invites.consume(inviteCode)

@@ -22,9 +22,11 @@ class AccountCreator {
     private final InviteCodes invites;
     private final AppProperties properties;
     private final AccountMailQueue mailQueue;
+    private final BannedEmails banned;
 
     AccountCreator(UserRepository users, UserConsentRepository consents, InviteCodes invites,
-            AppProperties properties, AccountMailQueue mailQueue) {
+            AppProperties properties, AccountMailQueue mailQueue, BannedEmails banned) {
+        this.banned = banned;
         this.mailQueue = mailQueue;
         this.users = users;
         this.consents = consents;
@@ -34,6 +36,10 @@ class AccountCreator {
 
     @Transactional
     void create(String email, String passwordHash, String language, RegistrationMode mode, String inviteCode) {
+        // A banned address cannot sign up, and its invite is not used up by the attempt.
+        if (banned.isBanned(email)) {
+            throw new ApiException(AuthErrorCode.ACCOUNT_BANNED);
+        }
         // The invite comes first. Its answer must not depend on the email, otherwise a wrong invite plus a
         // known email would give a different error than a wrong invite plus a new email.
         Long inviteId = null;

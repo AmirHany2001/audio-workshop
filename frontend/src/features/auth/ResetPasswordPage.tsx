@@ -12,7 +12,7 @@ import { AuthCard } from './AuthCard'
 import styles from '../../shared/ui/Card.module.css'
 import { authApi } from './authApi'
 import { takeHashToken } from './hashToken'
-import { PasswordRules } from './PasswordRules'
+import { PasswordRules } from '../../shared/password/PasswordRules'
 import { resetSchema, RULE_VALUES, type ResetValues } from './schemas'
 
 export function ResetPasswordPage() {

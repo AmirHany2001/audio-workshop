@@ -23,6 +23,24 @@ public enum AuthErrorCode implements ErrorCode {
     /** Shown only after the password was correct, so it does not help someone guess emails. */
     ACCOUNT_SUSPENDED(HttpStatus.FORBIDDEN, "error.accountSuspended"),
 
+    /** The administrator closed this account or e-mail address. Said after the password is right; also at sign-up. */
+    ACCOUNT_BANNED(HttpStatus.FORBIDDEN, "error.accountBanned"),
+
+    /** Admin: no account with this id (or it is already being deleted). */
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "error.userNotFound"),
+
+    /** Admin: an administrator cannot be suspended, banned, deleted or reset by the admin tools (nor can oneself). */
+    ADMIN_TARGET_FORBIDDEN(HttpStatus.FORBIDDEN, "error.adminTargetForbidden"),
+
+    /** Admin: that mail was already queued a moment ago for this account; wait before sending it again. */
+    MAIL_RECENTLY_SENT(HttpStatus.TOO_MANY_REQUESTS, "error.mailRecentlySent"),
+
+    /** Admin: the address is already confirmed, so there is nothing to resend. */
+    ALREADY_VERIFIED(HttpStatus.CONFLICT, "error.alreadyVerified"),
+
+    /** Admin: no such ban or invite code. */
+    ADMIN_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "error.adminItemNotFound"),
+
     /**
      * Too many wrong passwords for this email. Said the same way for emails that exist and emails that do not,
      * so it cannot be used to discover accounts. The answer carries a Retry-After header.
@@ -51,7 +69,16 @@ public enum AuthErrorCode implements ErrorCode {
     DELETE_CONFIRMATION_INVALID(HttpStatus.FORBIDDEN, "error.deleteConfirmationInvalid"),
 
     /** The only administrator cannot delete itself: nobody would be left to run the service. */
-    LAST_ADMIN(HttpStatus.CONFLICT, "error.lastAdmin");
+    LAST_ADMIN(HttpStatus.CONFLICT, "error.lastAdmin"),
+
+    /** Change password: the account has no password (Google only). It can create one through "forgot password". */
+    NO_PASSWORD(HttpStatus.CONFLICT, "error.noPassword"),
+
+    /** Change password: the current password typed is wrong. Counts toward the same lock as wrong sign-in passwords. */
+    CURRENT_PASSWORD_INVALID(HttpStatus.FORBIDDEN, "error.currentPasswordInvalid"),
+
+    /** Change password: the new password is the same as the current one. */
+    PASSWORD_UNCHANGED(HttpStatus.UNPROCESSABLE_CONTENT, "error.passwordUnchanged");
 
     private final HttpStatus status;
     private final String messageKey;

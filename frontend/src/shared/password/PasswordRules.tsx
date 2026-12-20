@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { PASSWORD_MAX, PASSWORD_MIN, PASSWORD_RULES } from './schemas'
+import { PASSWORD_MAX, PASSWORD_MIN, PASSWORD_RULES } from './rules'
 import styles from './PasswordRules.module.css'
 
 /** The rules for a new password, each ticked as soon as it is met. A tick is a symbol AND words, never colour alone. */

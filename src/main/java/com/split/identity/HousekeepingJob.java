@@ -40,6 +40,14 @@ class HousekeepingJob {
                 DELETE FROM mail_outbox
                  WHERE status IN ('SENT','FAILED') AND created_at < now() - interval '7 days'
                 """).update();
+        // Suspensions that have run out are written down, so the admin list and the counts stay true.
+        int lifted = jdbc.sql("""
+                UPDATE users SET status = 'ACTIVE', suspended_until = NULL, updated_at = now()
+                 WHERE status = 'SUSPENDED' AND suspended_until IS NOT NULL AND suspended_until <= now()
+                """).update();
+        if (lifted > 0) {
+            log.info("Housekeeping lifted {} expired suspensions", lifted);
+        }
         int total = refresh + tokens + outbox;
         if (total > 0) {
             log.info("Housekeeping removed {} refresh tokens, {} e-mail tokens, {} outbox rows", refresh, tokens, outbox);

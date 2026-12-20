@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Quota } from './clipsApi'
-import { formatBytes } from './format'
+import { formatBytes } from '../../shared/format'
 import styles from './QuotaMeter.module.css'
 
 export function QuotaMeter({ quota }: { quota: Quota }) {

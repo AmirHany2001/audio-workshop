@@ -7,17 +7,23 @@ import { announceSignOut, listenForSignOut } from './authChannel'
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn'
 
+/** Why the person was signed out on purpose: the sign-in page shows a matching message. */
+export type SignOutNotice = 'passwordChanged' | 'accountDeleted' | 'signedOutEverywhere'
+
 type AuthContextValue = {
   status: AuthStatus
   /** Called with the access token a successful sign-in returned. */
   signIn: (accessToken: string) => void
-  signOut: () => Promise<void>
+  signOut: (notice?: SignOutNotice) => Promise<void>
+  /** The reason of the sign-out that just happened, until the next sign-in. */
+  farewell: SignOutNotice | null
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading')
+  const [farewell, setFarewell] = useState<SignOutNotice | null>(null)
   const queryClient = useQueryClient()
 
   const leave = useCallback(() => {
@@ -42,20 +48,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback((accessToken: string) => {
     setAccessToken(accessToken)
+    setFarewell(null)
     setStatus('signedIn')
   }, [])
 
-  const signOut = useCallback(async () => {
-    try {
-      await apiFetch('/auth/logout', { method: 'POST', auth: false })
-    } catch {
-      // The local sign-out must happen even if the server could not be reached.
-    }
-    leave()
-    announceSignOut()
-  }, [leave])
+  const signOut = useCallback(
+    async (notice?: SignOutNotice) => {
+      try {
+        await apiFetch('/auth/logout', { method: 'POST', auth: false })
+      } catch {
+        // The local sign-out must happen even if the server could not be reached.
+      }
+      setFarewell(notice ?? null)
+      leave()
+      announceSignOut()
+    },
+    [leave],
+  )
 
-  const value = useMemo(() => ({ status, signIn, signOut }), [status, signIn, signOut])
+  const value = useMemo(() => ({ status, signIn, signOut, farewell }), [status, signIn, signOut, farewell])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

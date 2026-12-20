@@ -26,4 +26,15 @@ class AdminInviteController {
             @Valid @RequestBody(required = false) CreateInviteCodeRequest request) {
         return service.create(admin.id(), request);
     }
+
+    @org.springframework.web.bind.annotation.GetMapping("/invite-codes")
+    java.util.List<AdminDtos.InviteEntry> list() {
+        return service.list();
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping("/invite-codes/{id}/revoke")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void revoke(@AuthenticationPrincipal AuthUser admin, @org.springframework.web.bind.annotation.PathVariable long id) {
+        service.revoke(admin.id(), id);
+    }
 }

@@ -1449,3 +1449,52 @@ The page downloads the file as a blob (the token cannot go in an `<audio>` tag),
 The tools hold numbers that were right for one piece of audio (an end time of 6 seconds on a 16 second clip). After an edit the clip is shorter, so the same numbers would be wrong. Giving the editor component a `key` made of the clip id, its state and `doneAt` makes React throw the old instance away and build a new one with fresh state when the result changes. It is simpler and less error-prone than an effect that tries to reset each field.
 
 **ملاحظة:** تغيير الـ key بيخلّي React يبدأ المكوّن من جديد، وده أبسط من تصفير كل حقل بإيدينا.
+
+## Q173. Why does a wrong password on "change password" or "delete account" count toward the login lock?
+
+**Answer:**
+Because these endpoints are a second place to guess the same password. They are reachable with an access token, and a stolen token (valid 15 minutes) would let an attacker try guesses there without ever touching the login endpoint and its lock. Sharing one counter closes that door. The count must be saved even though the request then fails with an error: if the failing code ran inside a transaction that rolls back on the exception, the counter would roll back too, so the count is written in its own short transaction (or outside any transaction) before the exception is thrown.
+
+**ملاحظة:** نفس العدّاد لكل الأماكن اللي ممكن تتخمّن فيها كلمة المرور، ولازم يتسجّل خارج الـ transaction اللي بيتلغي عند الخطأ.
+
+## Q174. After "sign out everywhere" can a stolen phone still use the account?
+
+**Answer:**
+For a short time, yes. Revoking the refresh tokens stops the phone from getting new access tokens, but an access token that was already issued is a signed JWT that the server verifies without a lookup, so it works until it expires (15 minutes here). Closing that gap needs state per request (a token version on the user row, checked on every call), which costs a database read each time. For a small private tool the 15-minute window is accepted and the screen says so, instead of promising an instant logout it cannot give.
+
+**ملاحظة:** الـ refresh token بيتلغي فورًا، لكن الـ JWT اللي اتصدر قبل كده بيفضل شغّال لحد ما ينتهي، فكتبنا ده في الصفحة.
+
+## Q175. Why can a focused input inside a dialog lose focus after every key, and how do you fix it?
+
+**Answer:**
+The dialog moved focus to its safe button in an effect that depended on the `onCancel` callback. The parent passed a new function on every render, and typing in the input re-rendered the parent, so the effect ran again and stole the focus after each character. The fix is to focus once on mount and keep the newest callback in a ref that the keydown handler reads, so the effect has no changing dependency. A test that types a whole password into the field and checks what was sent caught it: only the first character arrived.
+
+**ملاحظة:** أي callback بيتغيّر مع كل render ممكن يعيد تشغيل effect؛ نحطه في ref لو مش عايزينه يعيد التشغيل.
+
+## Q176. Why is a ban stored in its own table instead of a flag on the user row?
+
+**Answer:**
+Because deleting the account deletes the row, and a flag would disappear with it, so the same person could register again with the same address. A separate table keyed by the lower-cased e-mail survives the deletion and is checked at every door (password sign-up, Google login, the end of the Google sign-up). The existing account, if any, is also closed with a BANNED status so that it cannot sign in while it still exists, and its refresh tokens are revoked so open sessions end. The limit: a ban matches the address string, so variants such as Gmail dots or plus tags get past it; we recorded that instead of pretending the ban is absolute.
+
+**ملاحظة:** الحظر في جدول منفصل عشان يفضل بعد حذف الحساب، والحدّ إنه بيطابق الإيميل نفسه.
+
+## Q177. How does a timed suspension end without a scheduled job?
+
+**Answer:**
+The row stores `suspended_until`. At every sign-in a small component checks whether the date has passed and, if so, writes the account back to ACTIVE before deciding, so the suspension ends exactly on time. A background job only tidies the rows so the admin list stays true, and the list itself computes the effective status from the date. A job alone would have an error window equal to its interval (here 6 hours) and would depend on the app being awake, which the free host is not always. The important detail is that suspending also revokes every refresh token, otherwise the old sessions would come back to life when the date passes.
+
+**ملاحظة:** الإيقاف بينتهي وقت أول تسجيل دخول، والـ job بس بتنضّف. ولازم نلغي الـ refresh tokens وقت الإيقاف.
+
+## Q178. Why does the admin send a reset link instead of choosing the person's password?
+
+**Answer:**
+An administrator who knows a user's password can act as that user, and the user cannot prove later that it was not the admin. A reset link keeps the secret with its owner: the admin only triggers the mail, the person picks the password, and every action leaves an audit line. It also fixes the real problem (the person cannot get in) without sending a password through a chat app. The cooldown on the mail stops a double click from flooding an inbox.
+
+**ملاحظة:** الأدمن بيبعت لينك بس، والشخص هو اللي بيختار كلمته، وده بيحمي الاتنين.
+
+## Q179. How do you let an admin see usage without breaking the dependency rules or the privacy promise?
+
+**Answer:**
+The identity code must not know about clips, which an architecture test enforces. So the `user` package defines a small interface, `AccountUsageReader`, that returns only a count and a byte total per user, and the clip package implements it with one grouped query for the whole page. The admin therefore sees how much each person stores but never a title, a file or an audio stream, and the dependency arrow still points from the feature to the shared package, not the other way.
+
+**ملاحظة:** نفس فكرة الـ eraser: الواجهة في `user` والتنفيذ في `clip`، والأدمن بيشوف أعداد بس.

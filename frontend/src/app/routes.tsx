@@ -5,11 +5,14 @@ import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
 import { ResetPasswordPage } from '../features/auth/ResetPasswordPage'
 import { VerifyEmailPage } from '../features/auth/VerifyEmailPage'
+import { AdminPage } from '../features/admin/AdminPage'
+import { AccountPage } from '../features/account/AccountPage'
 import { ClipsPage } from '../features/clips/ClipsPage'
 import { EditPage } from '../features/clips/editor/EditPage'
 import { LandingPage } from '../features/landing/LandingPage'
 import { RedirectIfSignedIn, RequireAuth } from '../shared/auth/guards'
 import { Layout } from './Layout'
+import { RequireAdmin } from './RequireAdmin'
 import { NotFound } from './Pages'
 
 /** The route table is a plain list so a test can mount it in a memory router. */
@@ -34,6 +37,8 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'clips', element: <ClipsPage /> },
           { path: 'clips/:id/edit', element: <EditPage /> },
+          { path: 'account', element: <AccountPage /> },
+          { element: <RequireAdmin />, children: [{ path: 'admin', element: <AdminPage /> }] },
         ],
       },
       { path: '*', element: <NotFound /> },

@@ -34,4 +34,11 @@ class PasswordResetApplier {
         users.resetPassword(userId, passwordHash);
         refreshTokens.revokeAllForUser(userId, clock.instant());
     }
+
+    /** A signed-in change: set the new password and sign the account out everywhere, in one transaction. */
+    @Transactional
+    void replacePassword(long userId, String passwordHash) {
+        users.resetPassword(userId, passwordHash);
+        refreshTokens.revokeAllForUser(userId, clock.instant());
+    }
 }

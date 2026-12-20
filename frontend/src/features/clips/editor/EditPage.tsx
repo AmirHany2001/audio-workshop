@@ -7,7 +7,7 @@ import { Waveform } from '../../../shared/motion/Waveform'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { FormMessage } from '../../../shared/ui/FormMessage'
 import { clipsApi, isActive, type Clip } from '../clipsApi'
-import { formatBytes, formatDuration } from '../format'
+import { formatBytes, formatDuration } from '../../../shared/format'
 import { CLIPS_KEY } from '../useClips'
 import {
   currentDurationMs,

@@ -4,7 +4,6 @@ import com.split.platform.ApiException;
 import com.split.platform.TooManyRequestsException;
 import com.split.user.User;
 import com.split.user.UserRepository;
-import com.split.user.UserStatus;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,16 +27,18 @@ public class LoginService {
     private final AccessTokenService tokens;
     private final RefreshTokenService refreshTokens;
     private final LoginAttempts attempts;
+    private final AccountStanding standing;
     /** A real hash made with the configured strength, so the dummy check costs the same as a real one. */
     private final String dummyHash;
 
     LoginService(UserRepository users, PasswordEncoder passwordEncoder, AccessTokenService tokens,
-            RefreshTokenService refreshTokens, LoginAttempts attempts) {
+            RefreshTokenService refreshTokens, LoginAttempts attempts, AccountStanding standing) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.tokens = tokens;
         this.refreshTokens = refreshTokens;
         this.attempts = attempts;
+        this.standing = standing;
         this.dummyHash = passwordEncoder.encode("dummy-password-for-timing-only");
     }
 
@@ -58,11 +59,10 @@ public class LoginService {
         }
         attempts.recordSuccess(user);
         // Only said after the password is right, so it cannot be used to discover which emails exist.
-        if (user.getStatus() == UserStatus.DELETING) {
-            throw new ApiException(AuthErrorCode.INVALID_CREDENTIALS);   // being deleted: as good as gone
-        }
-        if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new ApiException(AuthErrorCode.ACCOUNT_SUSPENDED);
+        user = standing.current(user);   // a suspension that ran out is lifted now
+        AuthErrorCode blocked = standing.blockedBy(user);
+        if (blocked != null) {
+            throw new ApiException(blocked);
         }
         if (user.getEmailVerifiedAt() == null) {
             throw new ApiException(AuthErrorCode.EMAIL_NOT_VERIFIED);

@@ -54,6 +54,7 @@ class GoogleLoginIntegrationTest {
     @BeforeEach
     void clean() {
         jdbc.sql("DELETE FROM user_consents").update();
+        jdbc.sql("DELETE FROM banned_emails").update();
         jdbc.sql("DELETE FROM users").update();
         setMode("INVITE_ONLY");
     }
@@ -184,6 +185,17 @@ class GoogleLoginIntegrationTest {
                 googleLogin("sub-closed", "closed@example.com"));
 
         assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?error=REGISTRATION_CLOSED");
+        assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).isNull();
+    }
+
+    @Test
+    void aBannedAddressIsRefusedAtTheGoogleLoginAndNothingIsCreated() throws Exception {
+        jdbc.sql("INSERT INTO banned_emails (email) VALUES ('Banned@Example.com')").update();
+
+        MockHttpServletResponse response = runSuccessHandler(new MockHttpSession(),
+                googleLogin("sub-banned", "banned@example.com"));
+
+        assertThat(response.getRedirectedUrl()).isEqualTo(CALLBACK_BASE + "?error=ACCOUNT_BANNED");
         assertThat(response.getHeader(HttpHeaders.SET_COOKIE)).isNull();
     }
 

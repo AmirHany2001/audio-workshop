@@ -53,16 +53,51 @@ class InviteCodes {
     }
 
     /** Stores a new code (hash only). Returns its id. */
-    Long create(String code, int maxUses, java.time.Instant expiresAt) {
+    Long create(String code, int maxUses, java.time.Instant expiresAt, String note) {
         return jdbc.sql("""
-                        INSERT INTO invite_codes (code_hash, max_uses, expires_at)
-                        VALUES (:hash, :maxUses, :expiresAt)
+                        INSERT INTO invite_codes (code_hash, max_uses, expires_at, note)
+                        VALUES (:hash, :maxUses, :expiresAt, :note)
                         RETURNING id
                         """)
                 .param("hash", TokenHasher.sha256Hex(normalize(code)))
                 .param("maxUses", maxUses)
+                .param("note", note == null || note.isBlank() ? null : note.strip())
                 .param("expiresAt", expiresAt == null ? null : java.sql.Timestamp.from(expiresAt))
                 .query(Long.class)
                 .single();
+    }
+
+    /** Every code, newest first, with the e-mails of the accounts that used it. Never the code itself (only a hash exists). */
+    java.util.List<AdminDtos.InviteEntry> list() {
+        java.util.Map<Long, java.util.List<String>> usedBy = new java.util.HashMap<>();
+        jdbc.sql("SELECT invite_code_id, email FROM users WHERE invite_code_id IS NOT NULL ORDER BY created_at")
+                .query((rs, n) -> {
+                    usedBy.computeIfAbsent(rs.getLong("invite_code_id"), k -> new java.util.ArrayList<>())
+                            .add(rs.getString("email"));
+                    return null;
+                }).list();
+        return jdbc.sql("""
+                        SELECT id, note, max_uses, used_count, expires_at, revoked_at, created_at,
+                               CASE WHEN revoked_at IS NOT NULL THEN 'REVOKED'
+                                    WHEN expires_at IS NOT NULL AND expires_at <= now() THEN 'EXPIRED'
+                                    WHEN used_count >= max_uses THEN 'USED_UP'
+                                    ELSE 'ACTIVE' END AS state
+                          FROM invite_codes ORDER BY created_at DESC, id DESC
+                        """)
+                .query((rs, n) -> new AdminDtos.InviteEntry(rs.getLong("id"), rs.getString("note"),
+                        rs.getInt("max_uses"), rs.getInt("used_count"), ts(rs.getTimestamp("expires_at")),
+                        ts(rs.getTimestamp("revoked_at")), ts(rs.getTimestamp("created_at")), rs.getString("state"),
+                        usedBy.getOrDefault(rs.getLong("id"), java.util.List.of())))
+                .list();
+    }
+
+    /** @return false when there is no such code. Revoking twice keeps the first time. */
+    boolean revoke(long id) {
+        return jdbc.sql("UPDATE invite_codes SET revoked_at = COALESCE(revoked_at, now()) WHERE id = :id")
+                .param("id", id).update() > 0;
+    }
+
+    private static java.time.Instant ts(java.sql.Timestamp t) {
+        return t == null ? null : t.toInstant();
     }
 }

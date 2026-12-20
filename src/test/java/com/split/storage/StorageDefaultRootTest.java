@@ -29,8 +29,11 @@ class StorageDefaultRootTest {
         assertThat(root).isNotNull().startsWith(System.getProperty("java.io.tmpdir"))
                 .endsWith("audio-workshop-storage");
         Path folder = Path.of(root);
+        boolean existed = Files.exists(folder);   // a developer's own backend may have stored clips here
         new LocalDiskStorageService(folder);   // creating it must work for an ordinary user
         assertThat(Files.isDirectory(folder)).isTrue();
-        Files.deleteIfExists(folder);
+        if (!existed) {
+            Files.deleteIfExists(folder);   // only remove what this test created
+        }
     }
 }

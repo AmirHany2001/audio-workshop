@@ -48,3 +48,20 @@ Home (done), sign in and register, clips and upload, editor, account and delete 
 - **Sending:** `POST /clips/{id}/edits` answers 202; the page switches to a busy view and asks `GET /clips/{id}` (same delays as the list) until DONE or FAILED. Server refusals (422, 409) show the server's translated message.
 - **A new result resets the tools** (the component is keyed by clip, state and `doneAt`), because the old numbers belonged to the old audio.
 - Not here yet: rename (L103), unsaved-changes warning (L112), "keep the original" (L111).
+
+## Account page (S1-29)
+
+- **Route** `/account` (behind `RequireAuth`), link "Account" in the header. Data from `GET /me` (now with `hasPassword`).
+- **Sections:** your account (e-mail, sign-in method), language (saved with `PATCH /me` as well as applied at once), password (change form: current, new with the live rule list, repeat; hidden with an explanation for a Google-only account), devices ("Sign out everywhere", with a dialog), and the danger zone (delete).
+- **Change password:** `POST /me/password`; success signs every device out (this one too, L116) and shows the sign-in page with a notice. A wrong current password shows the server's message and counts toward the lock (5 failures, 15 minutes).
+- **Sign out everywhere:** `POST /me/logout-all`; an access token already issued may work up to 15 minutes (L115).
+- **Delete account:** two steps (a warning that lists what goes, then the confirmation). Password account: type the password. Google-only: type the e-mail, shown ready to copy; the button stays disabled until it matches. `DELETE /me`; the server's message is shown if it refuses (wrong text, lock).
+- **Deliberate sign-outs explain themselves:** `signOut(notice)` keeps the reason in the auth provider; `RequireAuth` sends the person to `/login` with that notice instead of a "come back to this page" address.
+- **Moved to `shared/password/`:** the password rules, the live checklist and the new-password schema, because both the auth and the account features use them.
+
+## Admin page (S1-30)
+
+- **Route** `/admin`, inside `RequireAuth` and `RequireAdmin` (reads `GET /me`; anyone who is not ADMIN is sent to `/clips`). The header shows an "Admin" link only to the admin. This is only what is displayed; the server checks the role on every call.
+- **Four tabs:** Accounts (search by e-mail, paged; badges for admin, Google-only, unconfirmed, suspended until, banned; counts and size only), Invites (create with note and uses, the new code is shown once with a copy button, list with state and who used it, revoke after confirming), Bans (ban an address with no account, lift a ban), Log (the audit lines, newest first).
+- **Account actions:** send the password link, send the confirmation again, suspend (1, 3, 7, 30, 90 or 365 days, reason), lift, ban (reason), delete (the e-mail must be typed; the button stays disabled until it matches). Nothing is offered on an administrator's row. The server's message is shown when it refuses.
+- **Moved to `shared/format.ts`:** `formatBytes`, `formatDuration`, `formatDate`, now used by clips and admin.

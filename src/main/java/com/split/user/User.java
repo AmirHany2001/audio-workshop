@@ -40,6 +40,9 @@ public class User {
     @Column(name = "status", nullable = false, length = 12)
     private UserStatus status = UserStatus.ACTIVE;
 
+    @Column(name = "suspended_until")
+    private Instant suspendedUntil;
+
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
@@ -114,6 +117,11 @@ public class User {
     /** For accounts created with a verified identity (Google): the address is proven from the start. */
     public void setEmailVerifiedAt(Instant emailVerifiedAt) {
         this.emailVerifiedAt = emailVerifiedAt;
+    }
+
+    /** While SUSPENDED: when it lifts itself. Null means until the administrator lifts it. */
+    public Instant getSuspendedUntil() {
+        return suspendedUntil;
     }
 
     public Instant getEmailVerifiedAt() {

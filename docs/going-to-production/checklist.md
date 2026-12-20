@@ -39,7 +39,7 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **before real users** Handle Resend bounce and complaint webhooks (stop mailing bad addresses).
 - [ ] **before real users** Check passwords against a breached-password list (Have I Been Pwned range API) and consider 2FA for admins.
 - [ ] **before real users** "Sign out everywhere" and a list of active sessions (the refresh token families already make this easy).
-- [ ] **before real users** Audit log for admin actions (invites, suspensions, role changes).
+- [x] Audit log for admin actions (suspend, ban, delete, mails, invites), done in S1-30. Retention is L120.
 - [ ] **before real users** Independent security review or a penetration test of auth, upload and download (IDOR, file type checks, path handling, decompression bombs in audio files).
 - [ ] **trial** Test the cookie flow in Firefox and Safari (ADR-003 check 4 is only PARTIAL, Chromium only).
 - [ ] **trial, needs the author** Google Cloud setup (do before the manual test, not before coding): create a project and an OAuth client of type Web; add the authorized redirect URIs `http://localhost:5173/api/v1/auth/oauth2/callback` (local) and `https://<frontend-domain>/api/v1/auth/oauth2/callback` (production); put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (local) and in Render (production). The secret is entered by the author only. Add the frontend `/auth/callback` page. Test the cookie `JSESSIONID` and the state through the Vercel rewrite (ADR-003 check 5, not tested yet): the state cookie must survive start and return on the same frontend host.
@@ -107,7 +107,7 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 ## 7. Product and operations
 - [ ] **before real users** Decide registration mode: invite only (today) or open. Open sign-up needs the bot protection, abuse handling and support contact above.
 - [ ] **before real users** A real sender domain for email with SPF, DKIM and DMARC, and a transactional email provider with known limits.
-- [ ] **before real users** Admin tools: list and suspend users, create invites (S1-8 has the first endpoints).
+- [x] Admin tools: accounts list (counts only), password-link and confirmation mails, timed suspension, ban by e-mail with unban, delete, invite list/revoke/notes, audit log, done in S1-30.
 - [ ] **before real users** Support contact and a short status page or message for downtime and cold starts.
 - [ ] **before real users** Accessibility and mobile check of the frontend, and Arabic right-to-left review with a native reader.
 - [x] Structured logs, access log line, userId in MDC, health dependencies group, no-secrets test (S1-22, 2026-12-17).
@@ -126,10 +126,14 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 - [ ] **trial, manual test** Sign out in one tab: the other tabs of the same browser go to the sign-in page at once.
 - [ ] **trial, manual test** Switch registration to OPEN in Neon (`UPDATE app_settings SET value='OPEN' WHERE key='registration_mode'`, run by the author): the invite field disappears from the sign-up page with no deploy. Put it back to INVITE_ONLY after.
 - [ ] **before real users** Link the terms and the privacy notice from the sign-up checkbox (L97).
-- [ ] **frontend** "Sign out everywhere" (all devices) with the account screen (L94).
+- [x] **frontend** "Sign out everywhere" (all devices) with the account screen (L94), done in S1-29.
 - [ ] **trial, manual test** Clips page: upload a real mp3 and a wav, watch the progress bar and the state change to Ready, play, download, delete; try a wrong file type, a file over 150 MB, and a full quota (message in Arabic too). On a phone as well. Needs `STORAGE_*` set on Render first (the author enters them).
 - [x] **frontend** Play downloads through a blob (L47), done in S1-27 (L99).
 
 - [ ] **trial, manual test** Edit screen on production: upload a real song, open Edit, drag the trim handles, play the selection, apply trim + fade + normalize, wait for "ready", listen to the result; edit it again (it stacks, L111); try a file over 50 MB (no waveform, numbers only, L108); on a phone check the handles can be dragged.
 - [ ] **trial, manual test** Watch the R2 egress after opening the edit screen several times on big files (L110).
 - [ ] **frontend** Tell the person that a second edit works on the result of the first (L111).
+- [ ] **trial, manual test** Account page on production: change the password with a wrong then the right current password (five wrong ones lock for 15 minutes), sign in with the new one; sign out everywhere with two browsers and check the second one stops within 15 minutes; delete a TEST account (never the real one): the warning, the password step, the notice, and that signing in no longer works. Google-only account: the e-mail is shown, copy works, delete works.
+- [ ] **before real users** Send an e-mail when the password is changed or all devices are signed out (L117).
+- [ ] **trial, manual test** Admin page on production: sign in as the admin (created by SQL, never by the app), see the accounts, send a real password link to a test account (needs Resend) and use it, suspend a test account for 1 day and lift it, ban a test address and check sign-up and Google are refused, lift the ban, delete a test account, create an invite with a note, revoke it, read the log. Sign in as an ordinary account and confirm `/admin` sends it away and `GET /api/v1/admin/users` answers 403.
+- [ ] **before OPEN mode** Re-read L120 (audit retention), L121 (Gmail variants), L122 (contact address in the lock-out messages), L123.

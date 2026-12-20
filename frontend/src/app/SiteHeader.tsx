@@ -1,5 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { accountApi, ME_KEY } from '../features/account/accountApi'
 import { useAuth } from '../shared/auth/AuthProvider'
 import { LanguageToggle } from '../shared/ui/LanguageToggle'
 import { Button, LinkButton } from '../shared/ui/Button'
@@ -8,6 +10,13 @@ import styles from './SiteHeader.module.css'
 export function SiteHeader() {
   const { t } = useTranslation()
   const { status, signOut } = useAuth()
+  // Only to know whether to show the admin link; a failure just means no link.
+  const me = useQuery({
+    queryKey: ME_KEY,
+    queryFn: accountApi.me,
+    enabled: status === 'signedIn',
+    retry: false,
+  })
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.logo} dir="ltr" aria-label="SPLIT">
@@ -19,6 +28,14 @@ export function SiteHeader() {
           <>
             <LinkButton to="/clips" variant="ghost">
               {t('nav.clips')}
+            </LinkButton>
+            {me.data?.role === 'ADMIN' ? (
+              <LinkButton to="/admin" variant="ghost">
+                {t('nav.admin')}
+              </LinkButton>
+            ) : null}
+            <LinkButton to="/account" variant="ghost">
+              {t('nav.account')}
             </LinkButton>
             <Button variant="secondary" onClick={() => void signOut()}>
               {t('nav.signOut')}

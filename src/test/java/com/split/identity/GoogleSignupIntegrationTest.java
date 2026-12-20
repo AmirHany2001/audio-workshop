@@ -67,6 +67,7 @@ class GoogleSignupIntegrationTest {
     @BeforeEach
     void clean() {
         jdbc.sql("DELETE FROM user_consents").update();
+        jdbc.sql("DELETE FROM banned_emails").update();
         jdbc.sql("DELETE FROM users").update();
         jdbc.sql("DELETE FROM invite_codes").update();
         setMode("INVITE_ONLY");
@@ -153,6 +154,19 @@ class GoogleSignupIntegrationTest {
         assertThat(user.get("email")).isEqualTo("real@example.com");
         assertThat(user.get("google_sub")).isEqualTo("sub-real");
         assertThat(user.get("role")).isEqualTo("USER");
+    }
+
+    @Test
+    void anAddressBannedAfterTheLoginCannotFinishTheSignUpAndKeepsItsInvite() throws Exception {
+        invite(1);
+        String cookie = pendingCookieFor("sub-late", "late@example.com");
+        jdbc.sql("INSERT INTO banned_emails (email) VALUES ('late@example.com')").update();
+
+        finish(cookie, body(CODE, true), null).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_BANNED"));
+
+        assertThat(count("SELECT count(*) FROM users")).isZero();
+        assertThat(count("SELECT used_count FROM invite_codes")).isZero();
     }
 
     @Test

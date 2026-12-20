@@ -18,7 +18,10 @@ import { GoogleButton } from './GoogleButton'
 import { loginSchema, RULE_VALUES, type LoginValues } from './schemas'
 import { useCooldown } from './useCooldown'
 
-type LocationState = { from?: unknown; notice?: 'passwordReset' | 'verified' } | null
+type LocationState = {
+  from?: unknown
+  notice?: 'passwordReset' | 'verified' | 'passwordChanged' | 'accountDeleted' | 'signedOutEverywhere'
+} | null
 
 export function LoginPage() {
   const { t } = useTranslation()
@@ -67,6 +70,15 @@ export function LoginPage() {
     <AuthCard title={t('login.title')}>
       {state?.notice === 'passwordReset' ? (
         <FormMessage kind="info">{t('login.noticeReset')}</FormMessage>
+      ) : null}
+      {state?.notice === 'passwordChanged' ? (
+        <FormMessage kind="info">{t('login.noticeChanged')}</FormMessage>
+      ) : null}
+      {state?.notice === 'accountDeleted' ? (
+        <FormMessage kind="info">{t('login.noticeDeleted')}</FormMessage>
+      ) : null}
+      {state?.notice === 'signedOutEverywhere' ? (
+        <FormMessage kind="info">{t('login.noticeEverywhere')}</FormMessage>
       ) : null}
       {state?.notice === 'verified' ? (
         <FormMessage kind="info">{t('login.noticeVerified')}</FormMessage>

@@ -13,7 +13,7 @@ import { AuthCard } from './AuthCard'
 import styles from '../../shared/ui/Card.module.css'
 import { authApi } from './authApi'
 import { GoogleButton } from './GoogleButton'
-import { PasswordRules } from './PasswordRules'
+import { PasswordRules } from '../../shared/password/PasswordRules'
 import { registerSchema, RULE_VALUES, type RegisterValues } from './schemas'
 
 const STEP_ONE_FIELDS = ['email', 'password'] as const

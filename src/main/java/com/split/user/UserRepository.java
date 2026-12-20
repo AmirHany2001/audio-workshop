@@ -107,4 +107,31 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Accounts whose deletion started before the cutoff and did not finish (the server stopped in the middle). */
     @Query(value = "SELECT id FROM users WHERE status = 'DELETING' AND updated_at < :cutoff", nativeQuery = true)
     List<Long> deletionsStartedBefore(@Param("cutoff") Instant cutoff);
+
+    /** Admin: stops sign-in until the given moment (S1-30). Only an ACTIVE or already SUSPENDED account changes. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE users SET status = 'SUSPENDED', suspended_until = :until, updated_at = now()
+             WHERE id = :id AND status IN ('ACTIVE','SUSPENDED')
+            """, nativeQuery = true)
+    int suspend(@Param("id") Long id, @Param("until") Instant until);
+
+    /** Admin ban: the account row stays closed (BANNED). Not for an account being deleted. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE users SET status = 'BANNED', suspended_until = NULL, updated_at = now()
+             WHERE id = :id AND status IN ('ACTIVE','SUSPENDED','BANNED')
+            """, nativeQuery = true)
+    int ban(@Param("id") Long id);
+
+    /** Lifts a suspension (early, or because it ran out) or a ban. Never touches an account being deleted. */
+    @Transactional
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE users SET status = 'ACTIVE', suspended_until = NULL, updated_at = now()
+             WHERE id = :id AND status IN ('SUSPENDED','BANNED')
+            """, nativeQuery = true)
+    int restoreAccess(@Param("id") Long id);
 }

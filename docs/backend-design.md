@@ -799,3 +799,23 @@ Relevant files (all read-only inputs): C:\Users\godsa\Desktop\Audio Workshop\doc
 - Tests: `ClipSchemaTest` (the database refuses a DONE clip without output, a bad state, negative sizes; cascade), `QuotaServiceTest` (count limit, byte limit with reservations, free states, every live state, overrides, other users), `QuotaRaceTest` (8 threads, room for 3, 20 repetitions; verified to fail 20 of 20 when the lock is removed), `ClipVersionTest` (second writer refused), `LimitsServiceTest` (15 s cache with a fake clock, no cache with 0, fail closed).
 - Not in this task (by design): the shrink of the reservation after probing the duration and the release when an upload fails (S1-14), delete (S1-15), the sweep (S1-16 and later).
 
+
+### Account endpoints added in S1-29
+
+- `GET /me` also returns `hasPassword` (false for a Google-only account).
+- `POST /me/password` `{currentPassword,newPassword}` -> 204 and the refresh cookie cleared. New password rules as at sign-up; wrong current password 403 `CURRENT_PASSWORD_INVALID` (counted in `LoginAttempts`, locks like sign-in, 429 `TOO_MANY_ATTEMPTS`); Google-only 409 `NO_PASSWORD`; same password 422 `PASSWORD_UNCHANGED`. All refresh tokens are revoked in the same transaction as the hash change.
+- `POST /me/logout-all` -> 204, revokes every refresh token of the user and clears the cookie.
+- `DELETE /me` now checks the lock first and counts a wrong confirmation (closes L80); the count is written outside the transaction that rolls back.
+
+### Admin tools added in S1-30
+
+All under `/api/v1/admin/**` (role ADMIN, read from the database on every request). The admin never sees a password, a hash, a token, or the title or audio of a clip; the list returns only counts and sizes through `AccountUsageReader` (defined in `user`, implemented in `clip`, so `identity` still does not know the clips).
+
+- `GET /admin/users?q=&page=&size=` (page of 20, search = e-mail contains, `%` and `_` literal). Fields: status (effective: an expired suspension reads ACTIVE), suspendedUntil, hasPassword/hasGoogle, emailVerified, createdAt, lastActiveAt, clipCount, usedBytes.
+- `POST /admin/users/{id}/password-reset` and `/verification-email`: queue the mail through the outbox with the normal cooldown (429 `MAIL_RECENTLY_SENT`). The admin never sets a password: the person chooses it from the link.
+- `POST /admin/users/{id}/suspend {days 1..365, reason}` / `unsuspend`: status SUSPENDED with `suspended_until`, every refresh token revoked. The end is applied lazily at the next sign-in (`AccountStanding`) and written down by `HousekeepingJob`.
+- `POST /admin/bans {email, reason}` / `GET /admin/bans` / `POST /admin/bans/{id}/remove`: the address goes in `banned_emails` (survives deleting the account); an existing account becomes BANNED and is signed out everywhere. Checked at password sign-up, at the Google login and at the end of the Google sign-up; an unban reopens a BANNED account.
+- `DELETE /admin/users/{id} {confirmEmail, reason}`: same closing and erasing as the owner's deletion, without a password. Admin accounts and the caller are never targets (403 `ADMIN_TARGET_FORBIDDEN`).
+- `GET /admin/invite-codes` (note, state, uses, who used it; never the code), `POST /admin/invite-codes/{id}/revoke`, and `note` on create.
+- `GET /admin/audit?page=` : every action above with the admin's and the target's e-mail, copied in because the account may be deleted afterwards (L120).
+- Migration `V10__admin_tools.sql`: status BANNED, `users.suspended_until`, `banned_emails`, `admin_audit_log`, `invite_codes.note`.
