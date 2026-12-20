@@ -1498,3 +1498,10 @@ An administrator who knows a user's password can act as that user, and the user 
 The identity code must not know about clips, which an architecture test enforces. So the `user` package defines a small interface, `AccountUsageReader`, that returns only a count and a byte total per user, and the clip package implements it with one grouped query for the whole page. The admin therefore sees how much each person stores but never a title, a file or an audio stream, and the dependency arrow still points from the feature to the shared package, not the other way.
 
 **ملاحظة:** نفس فكرة الـ eraser: الواجهة في `user` والتنفيذ في `clip`، والأدمن بيشوف أعداد بس.
+
+## Q180. A confirmation link is opened on a phone, but the sign-up page waits on the laptop. How do you move the laptop on, without leaking which e-mails have accounts?
+
+**Answer:**
+Two cases. In the same browser, another tab can tell the waiting tab through a `BroadcastChannel`: no server call, so nothing leaks. On another device the page can only find out by asking the server, and a plain "is this e-mail confirmed?" endpoint is an account-enumeration hole, because anyone could ask about any address. The safe design gives the browser a secret, random ticket when it registers and the page polls with that ticket; only the registering browser can ask. For a small private tool I did the cheap part (clear "I confirmed it, sign in" button, a hint for the other-device case, same-browser signal) and recorded the ticket as a known limitation.
+
+**ملاحظة:** المشكلة ظهرت في أول تجربة حقيقية على الإنتاج، وهو بالظبط سبب التجربة اليدوية: السلوك الحقيقي بيكشف مشاكل ما بتظهرش في الاختبارات. قرار التأجيل اتسجّل في الـ ledger (L128).

@@ -6,6 +6,7 @@ import { FormMessage } from '../../shared/ui/FormMessage'
 import { AuthCard } from './AuthCard'
 import { authApi } from './authApi'
 import { takeHashToken } from './hashToken'
+import { announceVerified } from './verifiedSignal'
 
 type State = { kind: 'working' } | { kind: 'done' } | { kind: 'failed'; message: string }
 
@@ -22,7 +23,10 @@ export function VerifyEmailPage() {
     if (!token || started.current) return
     started.current = true
     authApi.verifyEmail(token).then(
-      () => setState({ kind: 'done' }),
+      () => {
+        setState({ kind: 'done' })
+        announceVerified()
+      },
       (error) =>
         setState({ kind: 'failed', message: error instanceof ApiError ? error.message : t('error.generic') }),
     )
@@ -34,6 +38,7 @@ export function VerifyEmailPage() {
       {state.kind === 'done' ? (
         <>
           <FormMessage kind="info">{t('verify.done')}</FormMessage>
+          <p>{t('verify.otherDevice')}</p>
           <LinkButton to="/login" variant="primary" state={{ notice: 'verified' }}>
             {t('nav.signIn')}
           </LinkButton>

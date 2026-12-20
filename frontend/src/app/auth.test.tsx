@@ -193,6 +193,18 @@ describe('sign out', () => {
   })
 })
 
+describe('header', () => {
+  it('keeps Sign out away from the page tabs', async () => {
+    signedInServer()
+    renderAt('/clips')
+    await screen.findByRole('heading', { name: 'My clips' })
+    const tabs = within(screen.getByRole('navigation', { name: 'Main' }))
+    expect(tabs.getAllByRole('link').length).toBeGreaterThanOrEqual(2)
+    expect(tabs.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+})
+
 describe('register', () => {
   async function stepOne(email = 'new@b.com', password = 'A-long-enough-pass-1') {
     await userEvent.type(await screen.findByLabelText('E-mail'), email)
@@ -302,6 +314,40 @@ describe('register', () => {
     ])
   })
 
+  async function registerUpToCheckEmail() {
+    server.use(
+      http.post(`${URL}/auth/register`, () =>
+        HttpResponse.json({ status: 'VERIFICATION_PENDING' }, { status: 202 }),
+      ),
+    )
+    const router = renderAt('/register')
+    await stepOne()
+    await userEvent.type(await screen.findByLabelText('Invite code'), 'CODE-1')
+    await userEvent.click(screen.getByLabelText(/I accept the terms/))
+    await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    await screen.findByRole('heading', { name: 'Check your e-mail' })
+    return router
+  }
+
+  it('the check-your-e-mail screen has one clear next step: sign in', async () => {
+    const router = await registerUpToCheckEmail()
+    expect(screen.queryByRole('link', { name: 'I already have an account' })).not.toBeInTheDocument()
+    expect(screen.getByText(/another device, such as your phone/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'I confirmed it, sign in' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    // The person only claimed it, so the login page must not say "confirmed".
+    expect(router.state.location.state).toBeNull()
+  })
+
+  it('moves to sign in by itself when the address is confirmed in another tab of this browser', async () => {
+    const router = await registerUpToCheckEmail()
+    const other = new BroadcastChannel('split-email-verified')
+    other.postMessage('verified')
+    other.close()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+    expect(router.state.location.state).toEqual({ notice: 'verified' })
+  })
+
   it('needs the terms ticked', async () => {
     renderAt('/register')
     await stepOne()
@@ -341,6 +387,22 @@ describe('e-mail confirmation and password reset', () => {
     expect(await screen.findByText('Your e-mail is confirmed.')).toBeInTheDocument()
     expect(body).toEqual({ token: 'abc123' })
     expect(window.location.hash).toBe('')
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('tells a person who confirmed on another device to go back and sign in, and tells other tabs', async () => {
+    server.use(http.post(`${URL}/auth/verify-email`, () => new HttpResponse(null, { status: 204 })))
+    const heard = new Promise<string>((resolve) => {
+      const channel = new BroadcastChannel('split-email-verified')
+      channel.onmessage = (event) => {
+        resolve(String(event.data))
+        channel.close()
+      }
+    })
+    window.history.replaceState(null, '', '/verify-email#token=abc123')
+    renderAt('/verify-email')
+    expect(await screen.findByText(/go back to it and sign in there/)).toBeInTheDocument()
+    expect(await heard).toBe('verified')
     window.history.replaceState(null, '', '/')
   })
 

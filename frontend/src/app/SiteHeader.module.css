@@ -18,14 +18,36 @@
   text-decoration: none;
 }
 
-.nav {
+.nav,
+.end {
   display: flex;
   align-items: center;
   gap: 0.6rem;
 }
 
+/* Tabs next to the logo; .end (language, sign out) is pushed to the far side. */
+.tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-inline-end: auto;
+}
+
+.end {
+  margin-inline-start: auto;
+}
+
 @media (max-width: 520px) {
   .nav a:last-child {
     display: none; /* on a phone the hero button already says "start" */
+  }
+
+  .header {
+    flex-wrap: wrap;
+  }
+
+  .tabs {
+    order: 3;
+    width: 100%;
   }
 }

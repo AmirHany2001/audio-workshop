@@ -22,25 +22,28 @@ export function SiteHeader() {
       <Link to="/" className={styles.logo} dir="ltr" aria-label="SPLIT">
         SPLIT
       </Link>
-      <nav className={styles.nav}>
+      {status === 'signedIn' ? (
+        // The tabs sit next to the logo; sign out is at the far end, away from them, so it is never hit by mistake.
+        <nav className={styles.tabs} aria-label={t('nav.main')}>
+          <LinkButton to="/clips" variant="ghost">
+            {t('nav.clips')}
+          </LinkButton>
+          {me.data?.role === 'ADMIN' ? (
+            <LinkButton to="/admin" variant="ghost">
+              {t('nav.admin')}
+            </LinkButton>
+          ) : null}
+          <LinkButton to="/account" variant="ghost">
+            {t('nav.account')}
+          </LinkButton>
+        </nav>
+      ) : null}
+      <div className={status === 'signedIn' ? styles.end : styles.nav}>
         <LanguageToggle />
         {status === 'signedIn' ? (
-          <>
-            <LinkButton to="/clips" variant="ghost">
-              {t('nav.clips')}
-            </LinkButton>
-            {me.data?.role === 'ADMIN' ? (
-              <LinkButton to="/admin" variant="ghost">
-                {t('nav.admin')}
-              </LinkButton>
-            ) : null}
-            <LinkButton to="/account" variant="ghost">
-              {t('nav.account')}
-            </LinkButton>
-            <Button variant="secondary" onClick={() => void signOut()}>
-              {t('nav.signOut')}
-            </Button>
-          </>
+          <Button variant="secondary" onClick={() => void signOut()}>
+            {t('nav.signOut')}
+          </Button>
         ) : (
           <>
             <LinkButton to="/login" variant="ghost">
@@ -51,7 +54,7 @@ export function SiteHeader() {
             </LinkButton>
           </>
         )}
-      </nav>
+      </div>
     </header>
   )
 }

@@ -62,6 +62,8 @@ Accounts and mail
 - [ ] Admin creates an invite code (`POST /admin/invite-codes`); the code looks like `XXXX-XXXX-XXXX`.
 - [ ] Register with the code; the verification mail arrives in seconds (check spam too); the link opens `/verify-email`
   and verifies; login works. Before verifying, login answers "confirm your e-mail".
+- [ ] Open the confirmation link on a phone while the laptop waits on "Check your e-mail": the phone says to go back and sign in; the laptop's "I confirmed it, sign in" works (L128). Open the link in another tab of the same browser: the waiting tab moves to sign in by itself. (Done once on 2026-12-20: mail arrived in seconds.)
+- [ ] Signed in: Sign out is at the far end of the header, away from the page tabs.
 - [ ] Register again with the same address: the answer looks the same, the owner gets the "someone tried to register" mail.
 - [ ] Resend the verification mail; the old link stops working; a second click within a minute sends nothing new.
 - [ ] Wrong password 5 times: the account locks with a wait time; a correct password during the lock does not unlock.

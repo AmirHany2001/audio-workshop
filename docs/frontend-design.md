@@ -49,6 +49,12 @@ Home (done), sign in and register, clips and upload, editor, account and delete 
 - **A new result resets the tools** (the component is keyed by clip, state and `doneAt`), because the old numbers belonged to the old audio.
 - Not here yet: rename (L103), unsaved-changes warning (L112), "keep the original" (L111).
 
+## Header and the check-your-e-mail screen (after the first production test)
+
+- Signed in, the header has the page tabs (Clips, Admin, Account) next to the logo and the language switch and **Sign out at the far end**, so nobody hits Sign out while switching tabs. On a phone the tabs wrap to their own row.
+- The "Check your e-mail" screen has one clear next step, **"I confirmed it, sign in"**; resend is a quiet link below it. The words "I already have an account" stay only on the register form, where they make sense.
+- The confirmation page tells a person who opened the link on another device to go back and sign in. When the link is opened in another tab of the same browser, that tab sends a `BroadcastChannel` message and the waiting screen moves to sign in by itself. Nothing is asked of the server, so no address is revealed (L128 for the other-device case).
+
 ## Account page (S1-29)
 
 - **Route** `/account` (behind `RequireAuth`), link "Account" in the header. Data from `GET /me` (now with `hasPassword`).

@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import { ApiError } from '../../shared/api/ApiError'
 import { Button, LinkButton } from '../../shared/ui/Button'
 import { CheckboxField } from '../../shared/ui/CheckboxField'
@@ -12,6 +13,7 @@ import { applyServerFieldErrors, fieldMessage } from '../../shared/ui/formErrors
 import { AuthCard } from './AuthCard'
 import styles from '../../shared/ui/Card.module.css'
 import { authApi } from './authApi'
+import { listenForVerified } from './verifiedSignal'
 import { GoogleButton } from './GoogleButton'
 import { PasswordRules } from '../../shared/password/PasswordRules'
 import { registerSchema, RULE_VALUES, type RegisterValues } from './schemas'
@@ -151,7 +153,10 @@ export function RegisterPage() {
 /** The same screen for a new address and for one that already has an account, so it reveals nothing. */
 function CheckEmail({ email }: { email: string }) {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const [again, setAgain] = useState<'idle' | 'sent' | 'failed'>('idle')
+  // Confirmed in another tab of this browser: go to sign in without waiting for a click.
+  useEffect(() => listenForVerified(() => navigate('/login', { state: { notice: 'verified' } })), [navigate])
   async function resend() {
     try {
       await authApi.resendVerification(email)
@@ -165,12 +170,13 @@ function CheckEmail({ email }: { email: string }) {
       <p className={styles.intro}>{t('checkEmail.spam')}</p>
       {again === 'sent' ? <FormMessage kind="info">{t('login.resent')}</FormMessage> : null}
       {again === 'failed' ? <FormMessage kind="error">{t('error.generic')}</FormMessage> : null}
-      <Button variant="secondary" onClick={resend}>
+      <LinkButton to="/login" variant="primary">
+        {t('checkEmail.confirmed')}
+      </LinkButton>
+      <p className={styles.intro}>{t('checkEmail.otherDevice')}</p>
+      <Button variant="ghost" onClick={resend}>
         {t('login.resend')}
       </Button>
-      <LinkButton to="/login" variant="ghost" small>
-        {t('register.toLogin')}
-      </LinkButton>
     </AuthCard>
   )
 }
