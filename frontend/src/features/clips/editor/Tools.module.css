@@ -29,10 +29,56 @@
   cursor: pointer;
 }
 
+/* A round on/off switch instead of the square tick box. */
 .switch input {
-  inline-size: 1.1rem;
-  block-size: 1.1rem;
-  accent-color: var(--pine);
+  appearance: none;
+  position: relative;
+  flex: none;
+  inline-size: 2.5rem;
+  block-size: 1.45rem;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(206, 223, 217, 0.12);
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.switch input::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.2rem; /* logical, so it also works right to left */
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  border-radius: 50%;
+  background: var(--mint);
+  transform: translateY(-50%);
+  transition: inset-inline-start 0.18s ease;
+}
+
+.switch input:checked {
+  background: var(--pine);
+  border-color: var(--pine);
+}
+
+.switch input:checked::before {
+  inset-inline-start: calc(100% - 1.05rem - 0.2rem);
+  background: var(--heading);
+}
+
+.switch input:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch input,
+  .switch input::before {
+    transition: none;
+  }
 }
 
 .title {
