@@ -73,7 +73,8 @@ public class EditJobHandler {
                     }
                     files.add(file);
                 }
-                result = engine.merge(files, dir, merge.crossfadeMs());
+                result = merge.mix() ? engine.mix(files, merge.gains(), merge.startsMs(), dir)
+                        : engine.merge(files, dir, merge.crossfadeMs());
             } else {
                 JobStateWriter.JobInput input = writer.inputOf(job.clipId());
                 sourceKey = input == null ? null : input.sourceKey();

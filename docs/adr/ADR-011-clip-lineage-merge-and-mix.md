@@ -56,3 +56,4 @@ Quality of repeated edits is traded for a small, safe model. The deliberate gap 
 - While a merge is queued or running, its inputs cannot be deleted or edited again (409 `CLIP_BUSY`). The merge also bumps the version of every input, so a change at the very same moment fails instead of pulling the file away.
 - A merge inserts the new clip as QUEUED with room reserved (clip count and bytes, under the same user lock as an upload); an input is never deleted by the merge job.
 - `clip_sources` exists (V11) with `gain` for MIX; `source_output_id` (temporary stems) comes with the separation stage.
+- **MIX built (2026-12-21, V12 adds `start_offset_ms`).** Inputs play together, each with `gain` 0 to 2.00 and a start time; the result lasts until the latest end; amix runs with `normalize=0` (100% means 100%, no hidden division by the input count) and a limiter at 0.95 prevents clipping. Mute and solo are screen features (gain 0), not server features.

@@ -20,6 +20,15 @@ public interface EditEngine {
         throw new UnsupportedOperationException("This engine cannot merge");
     }
 
+    /**
+     * Plays the files at the same time: file i is scaled by {@code gains[i]} and starts {@code startsMs[i]} after the
+     * beginning. The result is as long as the latest end. Writes one standard MP3 inside {@code workDir}.
+     */
+    default EngineResult mix(List<Path> sources, List<Double> gains, List<Integer> startsMs, Path workDir)
+            throws EngineException {
+        throw new UnsupportedOperationException("This engine cannot mix");
+    }
+
     /** Convert only (no operations). */
     default EngineResult render(Path source, Path workDir) throws EngineException {
         return render(source, workDir, EditPlan.convertOnly());

@@ -163,6 +163,35 @@ final class FfmpegCommandBuilder {
         return List.copyOf(cmd);
     }
 
+    /**
+     * The command that plays {@code sources} at the same time. Each input is scaled and delayed, amix adds them with
+     * NO division by the input count (so 100% means 100%), and a limiter keeps the sum from clipping.
+     */
+    static List<String> buildMix(String ffmpegPath, List<Path> sources, List<Double> gains, List<Integer> startsMs,
+            Path output) {
+        List<String> cmd = new ArrayList<>(List.of(ffmpegPath, "-hide_banner", "-nostdin", "-y", "-loglevel", "error"));
+        for (Path source : sources) {
+            cmd.addAll(List.of("-i", source.toAbsolutePath().toString()));
+        }
+        cmd.addAll(List.of("-filter_complex", mixGraph(gains, startsMs), "-map", "[out]", "-vn",
+                "-map_metadata", "-1", "-ar", String.valueOf(SAMPLE_RATE), "-ac", String.valueOf(CHANNELS),
+                "-c:a", "libmp3lame", "-b:a", BITRATE, output.toAbsolutePath().toString()));
+        return List.copyOf(cmd);
+    }
+
+    /** One scaled, delayed branch per input, then the sum. Only numbers are written. */
+    static String mixGraph(List<Double> gains, List<Integer> startsMs) {
+        StringBuilder g = new StringBuilder();
+        for (int i = 0; i < gains.size(); i++) {
+            g.append("[").append(i).append(":a]volume=").append(String.format(java.util.Locale.ROOT, "%.2f", gains.get(i)))
+                    .append(",adelay=").append(startsMs.get(i)).append("|").append(startsMs.get(i)).append("[m").append(i).append("];");
+        }
+        for (int i = 0; i < gains.size(); i++) {
+            g.append("[m").append(i).append("]");
+        }
+        return g.append("amix=inputs=").append(gains.size()).append(":duration=longest:normalize=0,alimiter=limit=0.95[out]").toString();
+    }
+
     /** The filter graph: a plain join for 0 ms, otherwise one crossfade after another. Only numbers are written. */
     static String mergeGraph(int count, int crossfadeMs) {
         StringBuilder g = new StringBuilder();

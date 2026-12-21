@@ -1530,3 +1530,10 @@ A merge is a new clip with its own row and file; the inputs are never touched, a
 Concurrency: while the merge job is queued or running, its inputs cannot be deleted or edited again (a query on `clip_sources` joined to the derived clip's state), and the merge bumps each input's JPA version (`OPTIMISTIC_FORCE_INCREMENT`), so a delete in the same instant fails its own save instead of removing a file the job is about to read. The job handler has a separate branch for merges and never deletes an input's file (the single-clip path deletes its source, which is the opposite). The crossfade is FFmpeg's `acrossfade` chained once per join, and the expected length (sum minus one overlap per join) is checked against what ffprobe says.
 
 **ملاحظة:** أخطر نقطة كانت إن مسار المعالجة العادي بيمسح الملف المصدر بعد النجاح، فلازم مسار الدمج ما يمسحش ملفات المدخلات أبدًا. واختبار FFmpeg حقيقي بيتأكد إنها لسه موجودة في التخزين.
+
+## Q184. Why can FFmpeg's `amix` make a mix quieter than you expect, and how do you fix it?
+
+**Answer:**
+By default `amix` divides every input by the number of inputs so the sum cannot clip. Mix three clips and each one plays at a third, so a slider that says 100% would not mean 100%. We turn that off (`normalize=0`) so the gain of each input is exactly what the user set, and then we protect against the clipping ourselves: the sum can pass full scale (digital clipping, a harsh crackle), so a limiter (`alimiter`) at the end holds the peaks under 0.95. Each input is first scaled with `volume` and shifted with `adelay` for its start time, and the result lasts until the latest end (`duration=longest`). The trade-off is that the limiter slightly changes the loudness of very loud mixes, so a browser preview without the same limiter will not match the server result exactly.
+
+**ملاحظة:** الـmute والـsolo مش محتاجين كود على السيرفر: الـmute يعني gain = 0 والـsolo يعني الباقي gain = 0. والاختبار بيقيس بـFFmpeg حقيقي إن 25% بيقلل حوالي 12 ديسيبل، وإن البداية المتأخرة بتسيب صمت قبلها.

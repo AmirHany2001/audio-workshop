@@ -55,22 +55,26 @@ class JobStateWriter {
     }
 
     /** The files a merge joins (in order) and how much they overlap. */
-    record MergeInput(List<String> keys, int crossfadeMs) {
+    record MergeInput(boolean mix, List<String> keys, int crossfadeMs, List<Double> gains, List<Integer> startsMs) {
     }
 
     /** Null when the clip is not the result of a merge (it has no rows in clip_sources). */
     @Transactional(readOnly = true)
     MergeInput mergeInputOf(UUID clipId, Long jobId) {
-        List<String> keys = jdbc.sql("""
-                SELECT c.output_key FROM clip_sources cs JOIN clips c ON c.id = cs.source_clip_id
+        record Row(String key, double gain, int start) {
+        }
+        List<Row> rows = jdbc.sql("""
+                SELECT c.output_key, cs.gain, cs.start_offset_ms FROM clip_sources cs
+                JOIN clips c ON c.id = cs.source_clip_id
                 WHERE cs.derived_clip_id = :id ORDER BY cs.position
-                """).param("id", clipId).query((rs, i) -> rs.getString(1)).list();
-        if (keys.isEmpty()) {
+                """).param("id", clipId).query((rs, i) -> new Row(rs.getString(1), rs.getDouble(2), rs.getInt(3))).list();
+        if (rows.isEmpty()) {
             return null;
         }
-        int crossfade = jdbc.sql("SELECT COALESCE((params->>'crossfadeMs')::int, 0) FROM edit_jobs WHERE id = :j")
-                .param("j", jobId).query(Integer.class).single();
-        return new MergeInput(keys, crossfade);
+        var params = jdbc.sql("SELECT COALESCE((params->>'crossfadeMs')::int, 0), COALESCE(params->>'kind', 'merge') = 'mix' FROM edit_jobs WHERE id = :j")
+                .param("j", jobId).query((rs, i) -> new Object[] {rs.getInt(1), rs.getBoolean(2)}).single();
+        return new MergeInput((Boolean) params[1], rows.stream().map(Row::key).toList(), (Integer) params[0],
+                rows.stream().map(Row::gain).toList(), rows.stream().map(Row::start).toList());
     }
 
     /** Job DONE and clip DONE together. False = fenced out: nothing changed. */

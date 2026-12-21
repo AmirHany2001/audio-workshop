@@ -96,7 +96,8 @@ class ArchitectureTest {
         noClasses().that().resideOutsideOfPackage("com.split.clip..")
                 .and().doNotHaveFullyQualifiedName("com.split.editing.JobQueue")
                 .and().doNotHaveFullyQualifiedName("com.split.editing.JobStateWriter")
-                .and().doNotHaveFullyQualifiedName("com.split.editing.MergeService")   // loads every input with findOwned
+                .and().doNotHaveFullyQualifiedName("com.split.editing.MergeService")
+                .and().doNotHaveFullyQualifiedName("com.split.editing.MixService")   // loads every input with findOwned
                 .should().dependOnClassesThat().haveFullyQualifiedName("com.split.clip.ClipRepository")
                 .because("another class loading a clip by its id would skip the owner check").check(main);
     }

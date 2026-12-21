@@ -38,7 +38,11 @@ public enum EditingErrorCode implements ErrorCode {
     /** A clip is shorter than twice the crossfade, so the overlap would eat all of it. */
     MERGE_CLIP_TOO_SHORT_FOR_CROSSFADE(HttpStatus.UNPROCESSABLE_CONTENT, "error.mergeClipTooShortForCrossfade"),
     /** The merged result would be longer than the limit. */
-    MERGE_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT, "error.mergeTooLong");
+    MERGE_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT, "error.mergeTooLong"),
+    /** A mix needs 2 to 10 inputs, each with a gain from 0 to 2 and a start from 0. */
+    MIX_INVALID_INPUTS(HttpStatus.UNPROCESSABLE_CONTENT, "error.mixInvalidInputs"),
+    /** The mixed result would be longer than the limit. */
+    MIX_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT, "error.mixTooLong");
 
     private final HttpStatus status;
     private final String messageKey;

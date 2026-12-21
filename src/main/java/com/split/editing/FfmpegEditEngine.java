@@ -75,6 +75,21 @@ class FfmpegEditEngine implements EditEngine {
         return execute(FfmpegCommandBuilder.buildMerge(ffmpegPath, sources, output, crossfadeMs), workDir, output, expectedMs);
     }
 
+    @Override
+    public EngineResult mix(List<Path> sources, List<Double> gains, List<Integer> startsMs, Path workDir)
+            throws EngineException {
+        long expectedMs = 0;
+        for (int i = 0; i < sources.size(); i++) {
+            MediaInfo info = probeOrFail(sources.get(i), "EDIT_FAILED");
+            if (!info.hasAudio()) {
+                throw new EngineException("EDIT_FAILED", "A clip to mix has no audio stream");
+            }
+            expectedMs = Math.max(expectedMs, startsMs.get(i) + info.durationMs());
+        }
+        Path output = workDir.resolve("result.mp3");
+        return execute(FfmpegCommandBuilder.buildMix(ffmpegPath, sources, gains, startsMs, output), workDir, output, expectedMs);
+    }
+
     private EngineResult execute(List<String> command, Path workDir, Path output, long expectedMs) throws EngineException {
         ProcessResult result;
         try {

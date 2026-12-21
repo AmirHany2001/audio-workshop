@@ -12,16 +12,18 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Joins saved clips into a NEW clip. The inputs are never changed. */
+/** Joins saved clips one after another (merge) or plays them together (mix) into a NEW clip. Inputs are never changed. */
 @RestController
 @RequestMapping("/api/v1/clips")
 class MergeController {
 
     private final MergeService merges;
+    private final MixService mixes;
     private final ClipQueries clips;
 
-    MergeController(MergeService merges, ClipQueries clips) {
+    MergeController(MergeService merges, MixService mixes, ClipQueries clips) {
         this.merges = merges;
+        this.mixes = mixes;
         this.clips = clips;
     }
 
@@ -29,6 +31,13 @@ class MergeController {
     @PostMapping("/merge")
     ResponseEntity<ClipResponse> merge(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody MergeRequest request) {
         UUID id = merges.enqueue(user.id(), request.clipIds(), request.crossfadeMs());
+        return ResponseEntity.accepted().body(clips.get(user.id(), id));
+    }
+
+    /** 202 Accepted, like a merge. */
+    @PostMapping("/mix")
+    ResponseEntity<ClipResponse> mix(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody MixRequest request) {
+        UUID id = mixes.enqueue(user.id(), request.inputs());
         return ResponseEntity.accepted().body(clips.get(user.id(), id));
     }
 }
