@@ -187,6 +187,40 @@ describe('ready-made sounds', () => {
   })
 })
 
+describe('the timeline above the rows', () => {
+  it('shows each sound as a tag at its second, moved with the arrow keys and in step with the row number', async () => {
+    open('/mix?clips=c1,c2')
+    const user = userEvent.setup()
+    await screen.findByText('First song')
+    fireEvent.change(screen.getByRole('slider', { name: 'Position in the mix' }), {
+      target: { value: '12000' },
+    })
+    await user.click(await screen.findByRole('button', { name: 'Add Door closes at the playhead' }))
+
+    const tag = await screen.findByRole('slider', { name: 'Move Door closes in time' })
+    expect(tag).toHaveAttribute('aria-valuenow', '12000')
+    expect(tag).toHaveAttribute('aria-valuetext', 'starts at 12.0 seconds')
+
+    tag.focus()
+    await user.keyboard('{ArrowRight}{ArrowRight}')
+    expect(tag).toHaveAttribute('aria-valuenow', '12200')
+    expect(screen.getByRole('textbox', { name: 'Second where Door closes starts' })).toHaveValue('12.2')
+
+    await user.keyboard('{Shift>}{ArrowLeft}{/Shift}')
+    expect(tag).toHaveAttribute('aria-valuenow', '11200')
+
+    await user.click(screen.getByRole('button', { name: 'Start Door closes 0.1 seconds later' }))
+    expect(tag).toHaveAttribute('aria-valuenow', '11300')
+  })
+
+  it('has no tag for a clip, only for sounds', async () => {
+    open('/mix?clips=c1,c2')
+    await screen.findByText('First song')
+    expect(screen.getByTestId('timeline')).toBeInTheDocument()
+    expect(screen.queryAllByRole('slider', { name: /in time$/ })).toHaveLength(0)
+  })
+})
+
 describe('making the mix', () => {
   it('sends the heard rows with their level and start, then returns to the list', async () => {
     let sent: unknown = null

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   audible,
+  draggedStart,
+  msAtPointer,
   parseSeconds,
   peaksOf,
   problems,
   resultLengthMs,
   shifted,
+  snapped,
   toRequest,
   type Row,
 } from './mixModel'
@@ -102,5 +105,29 @@ describe('the picture of the sound', () => {
     expect(peaks[1]).toBeCloseTo(0.2)
     expect(peaks.slice(2)).toEqual([1, 0])
     expect(peaksOf(new Float32Array(), 4)).toEqual([])
+  })
+})
+
+describe('dragging', () => {
+  it('snaps to a tenth of a second', () => {
+    expect(snapped(14873)).toBe(14900)
+    expect(snapped(14849)).toBe(14800)
+  })
+
+  it('finds the moment under the pointer and keeps it inside the timeline', () => {
+    expect(msAtPointer(600, 100, 1000, 20000)).toBe(10000)
+    expect(msAtPointer(50, 100, 1000, 20000)).toBe(0)
+    expect(msAtPointer(5000, 100, 1000, 20000)).toBe(20000)
+    expect(msAtPointer(300, 100, 0, 20000)).toBe(0)
+  })
+
+  it('moves a block by the distance of the pointer and keeps it from leaving the timeline', () => {
+    // 1000 px is 20 s, so 50 px is 1 s
+    expect(draggedStart(5000, 50, 1000, 20000, 2000)).toBe(6000)
+    expect(draggedStart(5000, -50, 1000, 20000, 2000)).toBe(4000)
+    expect(draggedStart(5000, -900, 1000, 20000, 2000)).toBe(0)
+    expect(draggedStart(5000, 900, 1000, 20000, 2000)).toBe(18000)
+    expect(draggedStart(5030, 0, 1000, 20000, 2000)).toBe(5030)
+    expect(draggedStart(5000, 10, 0, 20000, 2000)).toBe(5000)
   })
 })

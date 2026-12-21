@@ -1,0 +1,11 @@
+.shape {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.shape path {
+  stroke: var(--text);
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+}

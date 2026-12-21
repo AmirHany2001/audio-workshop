@@ -23,6 +23,7 @@ import {
 } from './mixModel'
 import { createMixPlayer, type MixPlayer } from './mixPlayer'
 import { SoundPicker } from './SoundPicker'
+import { Timeline } from './Timeline'
 import styles from './MixPage.module.css'
 
 type Decoded = { buffer: AudioBuffer; peaks: number[] }
@@ -45,6 +46,8 @@ export function MixPage() {
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
+  const [selected, setSelected] = useState<number | null>(null)
+  const scrubbing = useRef(false)
   const [previewFailed, setPreviewFailed] = useState(false)
   const player = useRef<MixPlayer | null>(null)
   const loading = useRef(new Set<string>())
@@ -138,7 +141,7 @@ export function MixPage() {
     if (!playing) return
     let frame = 0
     const tick = () => {
-      setPosition(player.current?.positionMs() ?? 0)
+      if (!scrubbing.current) setPosition(player.current?.positionMs() ?? 0)
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -149,6 +152,22 @@ export function MixPage() {
   useEffect(() => {
     for (const row of list) player.current?.setGain(row.key, heardKeys.has(row.key) ? row.gain : 0)
   })
+
+  const mainRow = list.reduce<Row | null>(
+    (best, r) => (r.kind === 'clip' && (best === null || r.durationMs > best.durationMs) ? r : best),
+    null,
+  )
+
+  function seek(ms: number, phase: 'move' | 'end') {
+    scrubbing.current = phase === 'move'
+    setPosition(ms)
+    if (phase === 'end' && playing) void play(ms)
+  }
+
+  function select(key: number) {
+    setSelected(key)
+    document.getElementById(`mix-row-${key}`)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }
 
   async function play(from: number) {
     const started = from >= timelineMs ? 0 : from
@@ -270,6 +289,18 @@ export function MixPage() {
         </label>
       </div>
 
+      <Timeline
+        main={mainRow}
+        mainPeaks={mainRow ? (decoded.get(cacheKey(mainRow))?.peaks ?? null) : null}
+        sounds={list.filter((r) => r.kind === 'sound')}
+        timelineMs={timelineMs}
+        positionMs={position}
+        selectedKey={selected}
+        onSeek={seek}
+        onMove={(key, startMs) => update(key, { startMs })}
+        onSelect={select}
+      />
+
       <ul className={styles.rows}>
         {list.map((row, index) => (
           <MixRow
@@ -279,6 +310,7 @@ export function MixPage() {
             timelineMs={timelineMs}
             peaks={decoded.get(cacheKey(row))?.peaks ?? null}
             heard={heardKeys.has(row.key)}
+            selected={selected === row.key}
             onChange={(patch) => update(row.key, patch)}
             onRepeat={() => {
               if (list.length >= MAX_INPUTS) return

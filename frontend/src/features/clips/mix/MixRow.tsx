@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MAX_GAIN, NUDGE_MS, parseSeconds, secondsText, shifted, type Row } from './mixModel'
+import { Shape } from './Shape'
+import { useBlockDrag } from './useBlockDrag'
 import styles from './MixRow.module.css'
 
 type Props = {
@@ -9,29 +11,10 @@ type Props = {
   timelineMs: number
   peaks: number[] | null
   heard: boolean
+  selected: boolean
   onChange: (patch: Partial<Row>) => void
   onRepeat: () => void
   onRemove: () => void
-}
-
-/** The picture of the sound: one thin line for the loudest sample of each part. */
-function Shape({ peaks }: { peaks: number[] }) {
-  const d = peaks
-    .map((p, i) => {
-      const half = Math.max(0.04, p) * 20
-      return `M${i + 0.5} ${20 - half}V${20 + half}`
-    })
-    .join('')
-  return (
-    <svg
-      viewBox={`0 0 ${peaks.length} 40`}
-      preserveAspectRatio="none"
-      className={styles.shape}
-      aria-hidden="true"
-    >
-      <path d={d} />
-    </svg>
-  )
 }
 
 /**
@@ -39,17 +22,39 @@ function Shape({ peaks }: { peaks: number[] }) {
  * a number in seconds with an "earlier" and a "later" button: they move this row in time, they do not reorder
  * anything (everything in a mix plays together).
  */
-export function MixRow({ row, index, timelineMs, peaks, heard, onChange, onRepeat, onRemove }: Props) {
+export function MixRow({
+  row,
+  index,
+  timelineMs,
+  peaks,
+  heard,
+  selected,
+  onChange,
+  onRepeat,
+  onRemove,
+}: Props) {
   const { t } = useTranslation()
   const [startText, setStartText] = useState(secondsText(row.startMs))
   // The number follows the row when the buttons (or a new start from the playhead) change it.
   useEffect(() => setStartText(secondsText(row.startMs)), [row.startMs])
+  const lane = useRef<HTMLDivElement>(null)
+  const drag = useBlockDrag({
+    startMs: row.startMs,
+    durationMs: row.durationMs,
+    timelineMs,
+    lane,
+    onMove: (startMs) => onChange({ startMs }),
+  })
   const percent = Math.round(row.gain * 100)
   const left = (row.startMs / timelineMs) * 100
   const width = Math.min(100 - left, (row.durationMs / timelineMs) * 100)
 
   return (
-    <li className={`${styles.row} ${heard ? '' : styles.silent}`} aria-label={row.name}>
+    <li
+      id={`mix-row-${row.key}`}
+      className={`${styles.row} ${heard ? '' : styles.silent} ${selected ? styles.picked : ''}`}
+      aria-label={row.name}
+    >
       <div className={styles.head}>
         <span className={styles.name} dir="auto">
           <span className={styles.kind}>{row.kind === 'sound' ? t('mix.kindSound') : t('mix.kindClip')}</span>
@@ -136,8 +141,13 @@ export function MixRow({ row, index, timelineMs, peaks, heard, onChange, onRepea
         </div>
       </div>
 
-      <div className={styles.lane} dir="ltr" data-testid={`lane-${index}`}>
-        <div className={styles.block} style={{ insetInlineStart: `${left}%`, inlineSize: `${width}%` }}>
+      <div ref={lane} className={styles.lane} dir="ltr" data-testid={`lane-${index}`}>
+        <div
+          className={styles.block}
+          style={{ insetInlineStart: `${left}%`, inlineSize: `${width}%` }}
+          title={t('mix.dragHelp')}
+          {...drag}
+        >
           {peaks ? <Shape peaks={peaks} /> : <span className={styles.loading}>{t('mix.loadingRow')}</span>}
         </div>
       </div>

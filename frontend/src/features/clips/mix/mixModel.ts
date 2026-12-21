@@ -94,3 +94,31 @@ export function peaksOf(samples: Float32Array, buckets: number): number[] {
   }
   return out
 }
+
+/** Dragging moves in whole tenths of a second, so the number in the row stays tidy (14.9, not 14.8734). */
+export const SNAP_MS = 100
+export const snapped = (ms: number) => Math.round(ms / SNAP_MS) * SNAP_MS
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
+
+/** The moment on the timeline under a pointer, for a lane that starts at {@code left} and is {@code width} wide. */
+export function msAtPointer(clientX: number, left: number, width: number, timelineMs: number): number {
+  if (width <= 0) return 0
+  return clamp(snapped(((clientX - left) / width) * timelineMs), 0, timelineMs)
+}
+
+/**
+ * Where a block that began at {@code startMs} starts after the pointer moved {@code dxPx} sideways. It stays inside
+ * the timeline as it was when the drag began (the timeline grows only when the number is typed), so the block
+ * under the pointer never jumps while it is held.
+ */
+export function draggedStart(
+  startMs: number,
+  dxPx: number,
+  widthPx: number,
+  timelineMs: number,
+  durationMs: number,
+): number {
+  if (widthPx <= 0 || dxPx === 0) return startMs
+  return clamp(snapped(startMs + (dxPx / widthPx) * timelineMs), 0, Math.max(0, timelineMs - durationMs))
+}

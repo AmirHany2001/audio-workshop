@@ -1,0 +1,115 @@
+.wrap {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.timeline {
+  position: relative;
+  block-size: 150px;
+  padding-block-start: 34px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.wave {
+  position: relative;
+  block-size: 100%;
+  border-radius: 6px;
+  margin-inline: 0;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.block {
+  position: absolute;
+  inset-block: 3px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.marker {
+  position: absolute;
+  inset-block: 4px 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.flip {
+  align-items: flex-end;
+  transform: translateX(-100%);
+}
+
+.tag {
+  max-inline-size: 140px;
+  padding: 0.15rem 0.55rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid var(--pine);
+  background: var(--mauve);
+  color: var(--heading);
+  font-size: 0.8rem;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.tag:active {
+  cursor: grabbing;
+}
+
+.tag:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.selected {
+  background: var(--pine);
+}
+
+.stem {
+  flex: 1;
+  inline-size: 0;
+  margin-inline-start: 6px;
+  border-inline-start: 2px dashed var(--pine);
+}
+
+.flip .stem {
+  margin-inline: 0 6px;
+}
+
+.playhead {
+  position: absolute;
+  inset-block: 0;
+  z-index: 3;
+  inline-size: 2px;
+  background: var(--scarlet);
+  pointer-events: none;
+}
+
+.handle {
+  position: absolute;
+  inset-block-end: -6px;
+  inset-inline-start: -7px;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background: var(--scarlet);
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
