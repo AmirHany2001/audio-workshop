@@ -6,8 +6,6 @@ import com.split.clip.ClipRepository;
 import com.split.clip.ClipState;
 import com.split.clip.QuotaService;
 import com.split.platform.ApiException;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -43,18 +41,16 @@ public class MergeService {
     private final QuotaService quota;
     private final JdbcClient jdbc;
     private final EditJobRepository jobs;
-    private final EntityManager em;
     private final Clock clock;
     private final ApplicationEventPublisher events;
     private final long maxMergeMs;
 
-    MergeService(ClipRepository clips, QuotaService quota, JdbcClient jdbc, EditJobRepository jobs, EntityManager em,
+    MergeService(ClipRepository clips, QuotaService quota, JdbcClient jdbc, EditJobRepository jobs,
             Clock clock, ApplicationEventPublisher events, @Value("${app.edits.max-merge-ms:1200000}") long maxMergeMs) {
         this.clips = clips;
         this.quota = quota;
         this.jdbc = jdbc;
         this.jobs = jobs;
-        this.em = em;
         this.clock = clock;
         this.events = events;
         this.maxMergeMs = maxMergeMs;
@@ -105,9 +101,16 @@ public class MergeService {
         }
         long room = Math.min(maxOutputBytes(), resultMs / 1000 * BYTES_PER_SECOND + HEADROOM_BYTES);
         try {
-            // A new version for every input: anyone changing one of them at the same moment (a delete, another edit)
-            // fails its own save instead of pulling the file from under this merge.
-            inputs.values().forEach(c -> em.lock(c, LockModeType.OPTIMISTIC_FORCE_INCREMENT));
+            // A new version for every input, written NOW and only if nobody changed it since we read it (a finishing
+            // job also writes to its clip just after DONE). The row stays locked until we commit, so anyone changing
+            // one of them at the same moment fails its own save instead of pulling the file from under this merge.
+            for (Clip c : inputs.values()) {
+                int changed = jdbc.sql("UPDATE clips SET version = version + 1 WHERE id = :id AND version = :v")
+                        .param("id", c.getId()).param("v", c.getVersion()).update();
+                if (changed != 1) {
+                    throw new ApiException(ClipErrorCode.CLIP_BUSY);
+                }
+            }
             Clip merged = quota.reserveForMerge(ownerId, title(ids, inputs), room);
             clips.saveAndFlush(merged);
             for (int i = 0; i < ids.size(); i++) {

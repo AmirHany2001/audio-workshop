@@ -60,6 +60,9 @@ class MergeJobFfmpegTest {
         queue.enqueue(owner, clip);
         runner.drain();
         await(clip, "DONE");
+        // the job still deletes the source and clears its key just after DONE: wait for that to finish
+        JobRunnerTest.awaitTrue("source key cleared", () -> jdbc.sql("SELECT source_key IS NULL FROM clips WHERE id = :c")
+                .param("c", clip).query(Boolean.class).single());
         return clip;
     }
 
