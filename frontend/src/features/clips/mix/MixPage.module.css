@@ -1,0 +1,68 @@
+.page {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1rem;
+  max-width: 860px;
+  margin: 2.5rem auto;
+  padding-inline: 1.25rem;
+}
+
+.page h1 {
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+}
+
+.back {
+  color: var(--text-muted);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.seek {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.seek input {
+  flex: 1;
+  accent-color: var(--scarlet);
+}
+
+.time {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+}
+
+.apply {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.result {
+  margin: 0;
+  font-weight: 600;
+}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useNavigate } from 'react-router'
 import { Reveal } from '../../shared/motion/Reveal'
 import { Button } from '../../shared/ui/Button'
 import { FormMessage } from '../../shared/ui/FormMessage'
@@ -15,6 +16,7 @@ import styles from './ClipsPage.module.css'
 export function ClipsPage() {
   const { t } = useTranslation()
   const clips = useClips()
+  const navigate = useNavigate()
   // The ids in the order they were ticked: that is the first order of the merge. A clip that is gone or not finished
   // any more is dropped here, so the list can refresh by itself without leaving a stale tick.
   const [ticked, setTicked] = useState<string[]>([])
@@ -77,7 +79,12 @@ export function ClipsPage() {
       ) : null}
 
       {chosen.length > 0 ? (
-        <SelectionBar count={chosen.length} onMerge={() => setMerging(true)} onClear={() => setTicked([])} />
+        <SelectionBar
+          count={chosen.length}
+          onMerge={() => setMerging(true)}
+          onMix={() => void navigate(`/mix?clips=${chosen.join(',')}`)}
+          onClear={() => setTicked([])}
+        />
       ) : null}
       {merging && clips.data ? (
         <MergeDialog

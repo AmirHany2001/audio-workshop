@@ -1,0 +1,145 @@
+.row {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+  list-style: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.silent {
+  opacity: 0.55;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.kind {
+  margin-inline-end: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  background: var(--mauve);
+  color: var(--heading);
+}
+
+.buttons {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.buttons button,
+.start button {
+  min-inline-size: 2rem;
+  block-size: 2rem;
+  padding-inline: 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.buttons button.on {
+  background: var(--pine);
+  color: var(--heading);
+  border-color: var(--pine);
+}
+
+.buttons button:focus-visible,
+.start button:focus-visible,
+.start input:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.start button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: flex-end;
+}
+
+.level {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1 1 200px;
+  font-size: 0.9rem;
+}
+
+.level input {
+  accent-color: var(--pine);
+}
+
+.start {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+}
+
+.startLabel {
+  margin-inline-end: 0.2rem;
+}
+
+.start input {
+  inline-size: 4.2rem;
+  block-size: 2rem;
+  padding-inline: 0.4rem;
+  text-align: center;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+}
+
+.lane {
+  position: relative;
+  block-size: 44px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.block {
+  position: absolute;
+  inset-block: 2px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.shape {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.shape path {
+  stroke: var(--text);
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.8;
+}
+
+.loading {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}

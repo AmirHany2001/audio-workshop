@@ -1,0 +1,73 @@
+.picker {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.picker h3 {
+  font-size: 1.05rem;
+}
+
+.group h4 {
+  margin: 0.4rem 0 0.2rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.group ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.group li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.soundName {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.soundName small {
+  color: var(--text-muted);
+}
+
+.group button {
+  min-inline-size: 2rem;
+  block-size: 2rem;
+  padding-inline: 0.6rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.group button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.group button[aria-pressed='true'] {
+  background: var(--pine);
+}
+
+.group button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
