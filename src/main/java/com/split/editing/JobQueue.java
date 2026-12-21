@@ -77,6 +77,9 @@ public class JobQueue {
         if (from != ClipState.UPLOADED && from != ClipState.DONE && !(retry && clip.getSourceKey() != null)) {
             throw new ApiException(ClipErrorCode.CLIP_NOT_READY);   // FAILED clips whose source is gone cannot retry
         }
+        if (clips.isInputOfActiveMerge(clipId)) {
+            throw new ApiException(ClipErrorCode.CLIP_BUSY);   // a merge is about to read this clip's file
+        }
         boolean again = from == ClipState.DONE;
         Integer length = again ? clip.getOutputDurationMs() : clip.getSourceDurationMs();
         long resultMs = validator.validate(ops, length);

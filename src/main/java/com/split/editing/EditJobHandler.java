@@ -8,7 +8,9 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
@@ -53,20 +55,38 @@ public class EditJobHandler {
         Path dir = null;
         String outputKey = null;
         try {
-            JobStateWriter.JobInput input = writer.inputOf(job.clipId());
-            String sourceKey = input == null ? null : input.sourceKey();
-            if (sourceKey == null) {
-                finishFailed(job, "SOURCE_MISSING", "The clip has no source");
-                return;
-            }
             Files.createDirectories(workRoot);
             dir = Files.createTempDirectory(workRoot, "job-" + job.jobId() + "-");
-            Path source = dir.resolve("source");
-            try (InputStream in = storage.open(sourceKey)) {
-                Files.copy(in, source, StandardCopyOption.REPLACE_EXISTING);
+            JobStateWriter.MergeInput merge = writer.mergeInputOf(job.clipId(), job.jobId());
+            String sourceKey = null;   // stays null for a merge: its inputs are other clips' files and are never deleted
+            EditEngine.EngineResult result;
+            if (merge != null) {
+                if (merge.keys().stream().anyMatch(java.util.Objects::isNull)) {
+                    finishFailed(job, "SOURCE_MISSING", "A clip to merge has no file");
+                    return;
+                }
+                List<Path> files = new ArrayList<>();
+                for (int i = 0; i < merge.keys().size(); i++) {
+                    Path file = dir.resolve("in-" + i + ".mp3");
+                    try (InputStream in = storage.open(merge.keys().get(i))) {
+                        Files.copy(in, file, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                    files.add(file);
+                }
+                result = engine.merge(files, dir, merge.crossfadeMs());
+            } else {
+                JobStateWriter.JobInput input = writer.inputOf(job.clipId());
+                sourceKey = input == null ? null : input.sourceKey();
+                if (sourceKey == null) {
+                    finishFailed(job, "SOURCE_MISSING", "The clip has no source");
+                    return;
+                }
+                Path source = dir.resolve("source");
+                try (InputStream in = storage.open(sourceKey)) {
+                    Files.copy(in, source, StandardCopyOption.REPLACE_EXISTING);
+                }
+                result = engine.render(source, dir, new EditPlan(input.ops(), input.sourceIsStandardMp3()));   // no transaction, no connection
             }
-
-            EditEngine.EngineResult result = engine.render(source, dir, new EditPlan(input.ops(), input.sourceIsStandardMp3()));   // no transaction, no connection
 
             if (result.sizeBytes() > writer.maxOutputBytes()) {
                 throw new EngineException("OUTPUT_TOO_LARGE", "The result is larger than the allowed size");
@@ -75,7 +95,7 @@ public class EditJobHandler {
             storage.put(outputKey, result.output(), result.contentType());
             if (writer.complete(job, worker.id(), outputKey, result.sizeBytes(), result.durationMs())) {
                 log.info("job_done attempt={} durationMs={}", job.attempt(), (System.nanoTime() - startedNs) / 1_000_000);
-                if (deleteQuietly(sourceKey)) {
+                if (sourceKey != null && deleteQuietly(sourceKey)) {
                     clearSourceKeyQuietly(job, sourceKey);
                 }   // otherwise the key stays on the clip and the sweep deletes the object later
             } else {

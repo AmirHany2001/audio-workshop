@@ -29,6 +29,16 @@ public interface ClipRepository extends JpaRepository<Clip, UUID> {
             """)
     java.util.Optional<Clip> findOwned(@Param("id") UUID id, @Param("ownerId") Long ownerId);
 
+    /**
+     * True while this clip is a source of a merge that is queued or running. Such a clip may not be deleted or edited
+     * again: the merge job is about to read its file.
+     */
+    @Query(value = """
+            select exists (select 1 from clip_sources cs join clips d on d.id = cs.derived_clip_id
+                           where cs.source_clip_id = :id and d.state in ('QUEUED','PROCESSING'))
+            """, nativeQuery = true)
+    boolean isInputOfActiveMerge(@Param("id") UUID id);
+
     /** Every source object key of the user, whatever the clip state (account deletion). */
     @Query("select c.sourceKey from Clip c where c.owner.id = :ownerId and c.sourceKey is not null")
     List<String> sourceKeysOf(@Param("ownerId") Long ownerId);

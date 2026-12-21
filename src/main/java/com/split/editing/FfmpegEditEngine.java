@@ -57,6 +57,25 @@ class FfmpegEditEngine implements EditEngine {
         long expectedMs = plan.resultLengthMs(afterTrimMs);
         String filters = FfmpegCommandBuilder.filters(plan, afterTrimMs);
         List<String> command = FfmpegCommandBuilder.build(ffmpegPath, source, output, trim, copy, filters);
+        return execute(command, workDir, output, expectedMs);
+    }
+
+    @Override
+    public EngineResult merge(List<Path> sources, Path workDir, int crossfadeMs) throws EngineException {
+        long expectedMs = 0;
+        for (Path source : sources) {
+            MediaInfo info = probeOrFail(source, "EDIT_FAILED");
+            if (!info.hasAudio()) {
+                throw new EngineException("EDIT_FAILED", "A clip to merge has no audio stream");
+            }
+            expectedMs += info.durationMs();
+        }
+        expectedMs -= (long) (sources.size() - 1) * crossfadeMs;
+        Path output = workDir.resolve("result.mp3");
+        return execute(FfmpegCommandBuilder.buildMerge(ffmpegPath, sources, output, crossfadeMs), workDir, output, expectedMs);
+    }
+
+    private EngineResult execute(List<String> command, Path workDir, Path output, long expectedMs) throws EngineException {
         ProcessResult result;
         try {
             result = executor.run(command, workDir, timeout, 0);

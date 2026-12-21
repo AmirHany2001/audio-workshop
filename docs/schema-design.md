@@ -180,7 +180,8 @@ CREATE UNIQUE INDEX uq_edit_jobs_one_active_sep ON edit_jobs (input_clip_id)
 CREATE UNIQUE INDEX uq_edit_jobs_one_preview ON edit_jobs (owner_id)
   WHERE type = 'PREVIEW' AND state IN ('QUEUED','PROCESSING');
 
--- Which clips a derived clip was made from (merge, mix, edit again). Provenance only: ADR-011.
+-- Which clips a derived clip was made from (merge, mix). Provenance only: ADR-011. Built in V11 (merge, 2026-12-21)
+-- without source_output_id, which comes with the separation stage.
 CREATE TABLE clip_sources (
   derived_clip_id UUID         NOT NULL REFERENCES clips(id) ON DELETE CASCADE,
   position        SMALLINT     NOT NULL CHECK (position >= 0),     -- order for MERGE

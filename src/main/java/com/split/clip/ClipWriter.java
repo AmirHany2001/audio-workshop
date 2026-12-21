@@ -47,6 +47,9 @@ class ClipWriter {
                 // UPLOADED, DONE, FAILED, EXPIRED may be deleted
             }
         }
+        if (clips.isInputOfActiveMerge(id)) {
+            throw new ApiException(ClipErrorCode.CLIP_BUSY);
+        }
         clip.setState(ClipState.DELETED);
         clip.setQuotaBytes(0);
         return new Keys(clip.getSourceKey(), clip.getOutputKey());

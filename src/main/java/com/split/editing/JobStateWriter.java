@@ -54,6 +54,25 @@ class JobStateWriter {
         }).orElse(null);
     }
 
+    /** The files a merge joins (in order) and how much they overlap. */
+    record MergeInput(List<String> keys, int crossfadeMs) {
+    }
+
+    /** Null when the clip is not the result of a merge (it has no rows in clip_sources). */
+    @Transactional(readOnly = true)
+    MergeInput mergeInputOf(UUID clipId, Long jobId) {
+        List<String> keys = jdbc.sql("""
+                SELECT c.output_key FROM clip_sources cs JOIN clips c ON c.id = cs.source_clip_id
+                WHERE cs.derived_clip_id = :id ORDER BY cs.position
+                """).param("id", clipId).query((rs, i) -> rs.getString(1)).list();
+        if (keys.isEmpty()) {
+            return null;
+        }
+        int crossfade = jdbc.sql("SELECT COALESCE((params->>'crossfadeMs')::int, 0) FROM edit_jobs WHERE id = :j")
+                .param("j", jobId).query(Integer.class).single();
+        return new MergeInput(keys, crossfade);
+    }
+
     /** Job DONE and clip DONE together. False = fenced out: nothing changed. */
     @Transactional
     boolean complete(JobQueue.ClaimedJob job, String workerId, String outputKey, long sizeBytes, int durationMs) {

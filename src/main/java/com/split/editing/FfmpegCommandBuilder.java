@@ -148,6 +148,43 @@ final class FfmpegCommandBuilder {
         return chain.isEmpty() ? null : String.join(",", chain);
     }
 
+    /**
+     * The command that joins {@code sources} (all standard MP3s) into one file. The one encode at the end is the only
+     * generation loss; the overlap itself is the crossfade filter, so there is no gap and no click at a join.
+     */
+    static List<String> buildMerge(String ffmpegPath, List<Path> sources, Path output, int crossfadeMs) {
+        List<String> cmd = new ArrayList<>(List.of(ffmpegPath, "-hide_banner", "-nostdin", "-y", "-loglevel", "error"));
+        for (Path source : sources) {
+            cmd.addAll(List.of("-i", source.toAbsolutePath().toString()));
+        }
+        cmd.addAll(List.of("-filter_complex", mergeGraph(sources.size(), crossfadeMs), "-map", "[out]", "-vn",
+                "-map_metadata", "-1", "-ar", String.valueOf(SAMPLE_RATE), "-ac", String.valueOf(CHANNELS),
+                "-c:a", "libmp3lame", "-b:a", BITRATE, output.toAbsolutePath().toString()));
+        return List.copyOf(cmd);
+    }
+
+    /** The filter graph: a plain join for 0 ms, otherwise one crossfade after another. Only numbers are written. */
+    static String mergeGraph(int count, int crossfadeMs) {
+        StringBuilder g = new StringBuilder();
+        if (crossfadeMs == 0) {
+            for (int i = 0; i < count; i++) {
+                g.append("[").append(i).append(":a]");
+            }
+            return g.append("concat=n=").append(count).append(":v=0:a=1[out]").toString();
+        }
+        String previous = "[0:a]";
+        for (int i = 1; i < count; i++) {
+            String next = i == count - 1 ? "[out]" : "[x" + i + "]";
+            g.append(previous).append("[").append(i).append(":a]acrossfade=d=").append(seconds(crossfadeMs))
+                    .append(":c1=tri:c2=tri").append(next);
+            if (i < count - 1) {
+                g.append(";");
+            }
+            previous = next;
+        }
+        return g.toString();
+    }
+
     /** 2500 becomes "2.500". Locale-proof, numbers only. */
     static String seconds(long millis) {
         return String.format(Locale.ROOT, "%d.%03d", millis / 1000, millis % 1000);

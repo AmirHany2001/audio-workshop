@@ -1521,3 +1521,12 @@ The list of operations is a sealed interface, and the JSON `type` picks one of i
 Real FFmpeg tests found two things a unit test would have missed: the echo adds one delay of tail to the length (the length check would have failed for long delays), and ten equaliser bands one octave wide add up, so -12 dB on every band became -17 dB; a width of 0.7 octave fixed it.
 
 **ملاحظة:** الدرس إن اختبار FFmpeg الحقيقي بيكشف حاجات الاختبار النظري مش هيشوفها: طول الصدى، وتراكم نطاقات الإيكولايزر.
+
+## Q183. How do you merge clips safely: ownership, concurrency, and not destroying the inputs?
+
+**Answer:**
+A merge is a new clip with its own row and file; the inputs are never touched, and a small table (`clip_sources`) only remembers which clips it came from and in what order. Every input id is loaded with the owner-checked lookup, in one place, so someone else's clip or a missing one gives the same 404 and nothing is revealed (an IDOR guard, enforced by an ArchUnit rule that lists the only classes allowed to read clips by id). The new clip is created QUEUED with its space reserved under the same user-row lock as an upload, so two merges at once cannot both pass the quota check.
+
+Concurrency: while the merge job is queued or running, its inputs cannot be deleted or edited again (a query on `clip_sources` joined to the derived clip's state), and the merge bumps each input's JPA version (`OPTIMISTIC_FORCE_INCREMENT`), so a delete in the same instant fails its own save instead of removing a file the job is about to read. The job handler has a separate branch for merges and never deletes an input's file (the single-clip path deletes its source, which is the opposite). The crossfade is FFmpeg's `acrossfade` chained once per join, and the expected length (sum minus one overlap per join) is checked against what ffprobe says.
+
+**ملاحظة:** أخطر نقطة كانت إن مسار المعالجة العادي بيمسح الملف المصدر بعد النجاح، فلازم مسار الدمج ما يمسحش ملفات المدخلات أبدًا. واختبار FFmpeg حقيقي بيتأكد إنها لسه موجودة في التخزين.

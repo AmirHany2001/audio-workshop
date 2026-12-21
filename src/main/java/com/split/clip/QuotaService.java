@@ -54,6 +54,24 @@ public class QuotaService {
     }
 
     /**
+     * Creates the clip a merge will produce (QUEUED, no upload), after checking the clip count and the bytes under the
+     * same user-row lock as an upload. Joins the caller's transaction: the lock is held until that commits.
+     *
+     * @throws ApiException QUOTA_EXCEEDED
+     */
+    @Transactional
+    public Clip reserveForMerge(Long userId, String title, long reservedBytes) {
+        User user = users.lockById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("No such user " + userId));
+        EffectiveLimits allowed = limits.forUser(user);
+        QuotaUsage used = clips.usageOf(userId, ClipState.freeOfQuota());
+        if (used.clips() + 1 > allowed.maxClips() || used.bytes() + reservedBytes > allowed.maxBytes()) {
+            throw new ApiException(ClipErrorCode.QUOTA_EXCEEDED);
+        }
+        return clips.save(Clip.forMerge(user, title, reservedBytes, clock.instant()));
+    }
+
+    /**
      * Checks that the account can hold {@code additionalBytes} more, under the same user-row lock as an upload, so two
      * edits at once cannot both pass. Joins the caller's transaction: the lock is held until that commits.
      *

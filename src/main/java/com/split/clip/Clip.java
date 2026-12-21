@@ -104,6 +104,16 @@ public class Clip {
         return clip;
     }
 
+    /**
+     * A new clip that a merge will produce: it has no upload, so it starts QUEUED with the room for its result already
+     * reserved. Its sources are in clip_sources.
+     */
+    public static Clip forMerge(User owner, String title, long quotaBytes, Instant now) {
+        Clip clip = reserve(owner, title, "merge", quotaBytes, now);
+        clip.state = ClipState.QUEUED;
+        return clip;
+    }
+
     /** The job produced the result. The row's CHECK needs the output, the finish time and the expiry together. */
     public void markDone(String outputKey, long sizeBytes, int durationMs, Instant now, Instant expiresAt) {
         this.state = ClipState.DONE;

@@ -30,7 +30,15 @@ public enum EditingErrorCode implements ErrorCode {
     /** Echo delay outside 50 to 1000 ms or decay outside 0.1 to 0.9. */
     EDIT_INVALID_ECHO(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidEcho"),
     /** Reverse or loop on audio longer than the limit (FFmpeg keeps the audio in memory for them). */
-    EDIT_TOO_LONG_FOR_EFFECT(HttpStatus.UNPROCESSABLE_CONTENT, "error.editTooLongForEffect");
+    EDIT_TOO_LONG_FOR_EFFECT(HttpStatus.UNPROCESSABLE_CONTENT, "error.editTooLongForEffect"),
+    /** A merge needs 2 to 10 clips. */
+    MERGE_INVALID_INPUTS(HttpStatus.UNPROCESSABLE_CONTENT, "error.mergeInvalidInputs"),
+    /** The crossfade is not from 0 to 5000 ms. */
+    MERGE_INVALID_CROSSFADE(HttpStatus.UNPROCESSABLE_CONTENT, "error.mergeInvalidCrossfade"),
+    /** A clip is shorter than twice the crossfade, so the overlap would eat all of it. */
+    MERGE_CLIP_TOO_SHORT_FOR_CROSSFADE(HttpStatus.UNPROCESSABLE_CONTENT, "error.mergeClipTooShortForCrossfade"),
+    /** The merged result would be longer than the limit. */
+    MERGE_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT, "error.mergeTooLong");
 
     private final HttpStatus status;
     private final String messageKey;

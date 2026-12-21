@@ -90,12 +90,13 @@ class ArchitectureTest {
                 .areAssignableTo(org.springframework.transaction.PlatformTransactionManager.class).check(main);
     }
 
-    /** The IDOR guard (design section D): a clip is loaded through its repository only by the clip feature and the job code. */
+    /** The IDOR guard (design section D): a clip is loaded through its repository only by the clip feature and the job code (the queue, the job writer and the merge, which uses only the owner-checked lookup). */
     @Test
     void onlyTheClipFeatureAndTheJobCodeReadClipsThroughTheRepository() {
         noClasses().that().resideOutsideOfPackage("com.split.clip..")
                 .and().doNotHaveFullyQualifiedName("com.split.editing.JobQueue")
                 .and().doNotHaveFullyQualifiedName("com.split.editing.JobStateWriter")
+                .and().doNotHaveFullyQualifiedName("com.split.editing.MergeService")   // loads every input with findOwned
                 .should().dependOnClassesThat().haveFullyQualifiedName("com.split.clip.ClipRepository")
                 .because("another class loading a clip by its id would skip the owner check").check(main);
     }

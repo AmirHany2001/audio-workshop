@@ -48,3 +48,11 @@ Quality of repeated edits is traded for a small, safe model. The deliberate gap 
 - Saved stems are independent clips; each has a `clip_sources` row pointing at the source clip.
 - No "quick mix" screen (author decision). To mix two uploaded files the user uploads both (each becomes a saved clip), mixes them from "my projects", saves the mix, and may delete the inputs.
 - Preview of a mix in the browser (Web Audio API) takes at most 3 simultaneous tracks, because each decoded stem needs about 100 MB of browser memory.
+
+## Update 2026-12-21 (author decisions while building MERGE)
+- **Editing ONE clip keeps replacing it** (Trim, Fade and the rest on a finished clip give a new result in the same clip, as built in Stage 1). The author decided this on purpose: the original upload must not be kept (copyright footprint, ADR-015), so a result that replaces the clip is the honest model. The line above that said "every further edit produces a new clip" is changed: only **MERGE and MIX** produce a new, independent clip.
+- **MERGE has a crossfade** (an overlap where one clip fades out while the next fades in). Default 2 seconds, 0 to 5 seconds, 0 means a plain join. Every clip must be at least twice as long as the crossfade. Result length = sum of the lengths minus one crossfade per join. One FFmpeg encode makes it, so it costs one generation of quality.
+- Inputs: 2 to 10 clips, the same clip may appear twice, 20 minutes at most for the result. A clip that is not the caller's, or does not exist, is a 404; the caller's own clip that is not finished is a 409 (`CLIP_NOT_READY`), because telling an owner about their own clip reveals nothing.
+- While a merge is queued or running, its inputs cannot be deleted or edited again (409 `CLIP_BUSY`). The merge also bumps the version of every input, so a change at the very same moment fails instead of pulling the file away.
+- A merge inserts the new clip as QUEUED with room reserved (clip count and bytes, under the same user lock as an upload); an input is never deleted by the merge job.
+- `clip_sources` exists (V11) with `gain` for MIX; `source_output_id` (temporary stems) comes with the separation stage.
