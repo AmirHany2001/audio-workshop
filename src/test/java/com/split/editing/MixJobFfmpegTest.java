@@ -107,7 +107,7 @@ class MixJobFfmpegTest {
         String keyA = jdbc.sql("SELECT output_key FROM clips WHERE id = :c").param("c", a).query(String.class).single();
         long expected = Math.max(durationOf(a), 1500L + durationOf(b));
 
-        UUID mixed = run(new MixRequest.Input(a, 1.0, 0), new MixRequest.Input(b, 1.0, 1500));
+        UUID mixed = run(new MixRequest.Input(a, null, 1.0, 0), new MixRequest.Input(b, null, 1.0, 1500));
 
         Path file = download(mixed);
         var info = probe.probe(file);
@@ -123,12 +123,12 @@ class MixJobFfmpegTest {
         UUID a = finishedClip();
         UUID b = finishedClip();
 
-        Path loud = download(run(new MixRequest.Input(a, 1.0, 0), new MixRequest.Input(b, 0.0, 0)));
-        Path quiet = download(run(new MixRequest.Input(a, 0.25, 0), new MixRequest.Input(b, 0.0, 0)));
+        Path loud = download(run(new MixRequest.Input(a, null, 1.0, 0), new MixRequest.Input(b, null, 0.0, 0)));
+        Path quiet = download(run(new MixRequest.Input(a, null, 0.25, 0), new MixRequest.Input(b, null, 0.0, 0)));
         // 0.25 is -12 dB
         assertThat(meanDb(loud, "0.2", "1.0") - meanDb(quiet, "0.2", "1.0")).isBetween(10.0, 14.0);
 
-        Path late = download(run(new MixRequest.Input(a, 0.0, 0), new MixRequest.Input(b, 1.0, 1500)));
+        Path late = download(run(new MixRequest.Input(a, null, 0.0, 0), new MixRequest.Input(b, null, 1.0, 1500)));
         assertThat(meanDb(late, "0.1", "1.0")).as("before the start").isLessThan(-60);
         assertThat(meanDb(late, "1.7", "0.6")).as("after the start").isGreaterThan(-40);
         for (Path p : List.of(loud, quiet, late)) {
@@ -142,7 +142,7 @@ class MixJobFfmpegTest {
         UUID b = finishedClip();
         UUID c = finishedClip();
 
-        Path file = download(run(new MixRequest.Input(a, 2.0, 0), new MixRequest.Input(b, 2.0, 0), new MixRequest.Input(c, 2.0, 0)));
+        Path file = download(run(new MixRequest.Input(a, null, 2.0, 0), new MixRequest.Input(b, null, 2.0, 0), new MixRequest.Input(c, null, 2.0, 0)));
 
         var r = new ProcessExecutor().run(List.of("ffmpeg", "-hide_banner", "-nostdin", "-i", file.toString(), "-af", "volumedetect",
                 "-f", "null", "-"), null, Duration.ofSeconds(30), 1 << 16);

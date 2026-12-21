@@ -57,6 +57,17 @@ Nothing needs to be bought or requested. Everything below is free to use private
 | Brevo or Resend | Transactional email | Free tier limits and sender setup to verify | Memory |
 | Hugging Face Spaces, Oracle Always Free | Possible worker hosts | Free limits and rules to verify; may not allow what we need | Searched / Memory |
 
+## Ready-made sounds (the MIX sound library, Stage 2)
+Source: Kenney (kenney.nl). Both packs say "License (Creative Commons Zero, CC0)" in their own `License.txt`, which is kept next to the files in `sound-library/source/`: commercial use allowed, credit not required (the catalog still stores the credit). Checked on the pack pages on 2026-12-21.
+
+| Pack | Page | Licence | Files used |
+| --- | --- | --- | --- |
+| RPG Audio (50 files) | https://kenney.nl/assets/rpg-audio | CC0 1.0 | 17 (doors, book, coins, cloth, knife, latch, pot, chop, creak) |
+| Impact Sounds (130 files) | https://kenney.nl/assets/impact-sounds | CC0 1.0 | 20 (footsteps, hits, metal, glass, bell, plank, pickaxe) |
+
+The list of the 37 sounds, with names in English and Arabic, is `sound-library/catalog.json`. `python sound-library/build.py` turns them into standard MP3s (peak at -3 dB) inside `src/main/resources/sounds/`. A new pack needs its licence checked and added to this table first; never CC-BY-NC, never "free but do not redistribute".
+Note: these packs have no clapping; real claps need a CC0 sound from Freesound (check the licence on each file's own page).
+
 ## Music copyright
 The audio users upload is not covered by any licence above. The user is responsible for having the right to use it (ADR-001). The tool stores clips privately for 30 days and offers no sharing.
 

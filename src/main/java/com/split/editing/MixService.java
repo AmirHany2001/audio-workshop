@@ -6,6 +6,8 @@ import com.split.clip.ClipRepository;
 import com.split.clip.ClipState;
 import com.split.clip.QuotaService;
 import com.split.platform.ApiException;
+import com.split.sound.SoundCatalog;
+import com.split.sound.SoundErrorCode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -39,16 +41,18 @@ public class MixService {
     private final EditJobRepository jobs;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final SoundCatalog sounds;
     private final long maxMixMs;
 
     MixService(ClipRepository clips, QuotaService quota, JdbcClient jdbc, EditJobRepository jobs, Clock clock,
-            ApplicationEventPublisher events, @Value("${app.edits.max-merge-ms:1200000}") long maxMixMs) {
+            ApplicationEventPublisher events, SoundCatalog sounds, @Value("${app.edits.max-merge-ms:1200000}") long maxMixMs) {
         this.clips = clips;
         this.quota = quota;
         this.jdbc = jdbc;
         this.jobs = jobs;
         this.clock = clock;
         this.events = events;
+        this.sounds = sounds;
         this.maxMixMs = maxMixMs;
     }
 
@@ -76,21 +80,33 @@ public class MixService {
         for (MixRequest.Input in : requested) {
             double gain = in.gain() == null ? 1.0 : in.gain();
             int start = in.startMs() == null ? 0 : in.startMs();
-            if (Double.isNaN(gain) || gain < 0 || gain > 2.0 || start < 0 || start > maxMixMs) {
+            if ((in.clipId() == null) == (in.soundId() == null)   // exactly one of the two
+                    || Double.isNaN(gain) || gain < 0 || gain > 2.0 || start < 0 || start > maxMixMs) {
                 throw new ApiException(EditingErrorCode.MIX_INVALID_INPUTS);
             }
             gains.add(BigDecimal.valueOf(gain).setScale(2, RoundingMode.HALF_UP));
             starts.add(start);
         }
+        if (requested.stream().allMatch(in -> in.clipId() == null)) {
+            throw new ApiException(EditingErrorCode.MIX_INVALID_INPUTS);   // at least one of the user's own clips
+        }
         Map<UUID, Clip> inputs = new LinkedHashMap<>();
+        Map<UUID, SoundCatalog.ActiveSound> usedSounds = new LinkedHashMap<>();
         for (MixRequest.Input in : requested) {
-            if (!inputs.containsKey(in.clipId())) {
+            if (in.soundId() != null) {
+                usedSounds.computeIfAbsent(in.soundId(), id -> sounds.activeById(id)
+                        .orElseThrow(() -> new ApiException(SoundErrorCode.SOUND_NOT_FOUND)));
+            } else if (!inputs.containsKey(in.clipId())) {
                 inputs.put(in.clipId(), clips.findOwned(in.clipId(), ownerId)
                         .orElseThrow(() -> new ApiException(ClipErrorCode.CLIP_NOT_FOUND)));
             }
         }
         List<Long> lengths = new ArrayList<>();
         for (MixRequest.Input in : requested) {
+            if (in.soundId() != null) {
+                lengths.add((long) usedSounds.get(in.soundId()).durationMs());
+                continue;
+            }
             Clip c = inputs.get(in.clipId());
             if (c.getState() != ClipState.DONE || c.getOutputDurationMs() == null || c.getOutputKey() == null) {
                 throw new ApiException(ClipErrorCode.CLIP_NOT_READY);
@@ -110,15 +126,17 @@ public class MixService {
                     throw new ApiException(ClipErrorCode.CLIP_BUSY);
                 }
             }
-            List<String> names = requested.stream().map(in -> inputs.get(in.clipId()).getTitle()).toList();
+            List<String> names = requested.stream().map(in -> in.soundId() != null
+                    ? usedSounds.get(in.soundId()).nameEn() : inputs.get(in.clipId()).getTitle()).toList();
             String title = "Mix: " + String.join(" + ", names);
             Clip mixed = quota.reserveForMerge(ownerId, title.length() <= 200 ? title : title.substring(0, 199) + "…", room);
             clips.saveAndFlush(mixed);
             for (int i = 0; i < requested.size(); i++) {
                 jdbc.sql("""
-                        INSERT INTO clip_sources (derived_clip_id, position, source_clip_id, gain, start_offset_ms)
-                        VALUES (:d, :p, :s, :g, :o)
+                        INSERT INTO clip_sources (derived_clip_id, position, source_clip_id, source_sound_id, gain, start_offset_ms)
+                        VALUES (:d, :p, :s, :snd, :g, :o)
                         """).param("d", mixed.getId()).param("p", i).param("s", requested.get(i).clipId())
+                        .param("snd", requested.get(i).soundId())
                         .param("g", gains.get(i)).param("o", starts.get(i)).update();
             }
             EditJob job = jobs.saveAndFlush(EditJob.forClip(mixed.getOwner(), mixed, clock.instant()));

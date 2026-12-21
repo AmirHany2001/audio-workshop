@@ -142,10 +142,13 @@ class MixEndpointTest {
         String[] eleven = new String[11];
         java.util.Arrays.fill(eleven, in(a, null, null));
         mix(alice, body(eleven)).andExpect(status().isUnprocessableContent());
-        for (String bad : new String[] {"", "not json", "{}", "{\"inputs\":null}", "{\"inputs\":[{}, {}]}",
-                "{\"inputs\":[{\"clipId\":\"x\"},{\"clipId\":\"y\"}]}"}) {
+        for (String bad : new String[] {"", "not json", "{}", "{\"inputs\":null}", "{\"inputs\":[{\"clipId\":\"x\"},{\"clipId\":\"y\"}]}"}) {
             mix(alice, bad).andExpect(status().isBadRequest());
         }
+        // an input with neither a clip nor a sound, or with both, is a rule of the request
+        mix(alice, body("{}", in(a, null, null))).andExpect(status().isUnprocessableContent());
+        mix(alice, body("{\"clipId\":\"" + a + "\",\"soundId\":\"" + UUID.randomUUID() + "\"}", in(a, null, null)))
+                .andExpect(status().isUnprocessableContent());
     }
 
     @Test

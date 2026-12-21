@@ -1,0 +1,372 @@
+[
+ {
+  "slug": "door-open-1",
+  "file": "source/rpg-audio/doorOpen_1.ogg",
+  "nameEn": "Door opens",
+  "nameAr": "باب بيتفتح",
+  "category": "doors",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "door-open-2",
+  "file": "source/rpg-audio/doorOpen_2.ogg",
+  "nameEn": "Door opens (heavy)",
+  "nameAr": "باب تقيل بيتفتح",
+  "category": "doors",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "door-close-1",
+  "file": "source/rpg-audio/doorClose_1.ogg",
+  "nameEn": "Door closes",
+  "nameAr": "باب بيتقفل",
+  "category": "doors",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "door-close-2",
+  "file": "source/rpg-audio/doorClose_3.ogg",
+  "nameEn": "Door slams",
+  "nameAr": "باب بيتخبط",
+  "category": "doors",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "creak",
+  "file": "source/rpg-audio/creak1.ogg",
+  "nameEn": "Creak",
+  "nameAr": "صرير",
+  "category": "doors",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "footstep-wood",
+  "file": "source/impact-sounds/footstep_wood_000.ogg",
+  "nameEn": "Footstep on wood",
+  "nameAr": "خطوة على خشب",
+  "category": "footsteps",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "footstep-concrete",
+  "file": "source/impact-sounds/footstep_concrete_000.ogg",
+  "nameEn": "Footstep on concrete",
+  "nameAr": "خطوة على أسمنت",
+  "category": "footsteps",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "footstep-grass",
+  "file": "source/impact-sounds/footstep_grass_000.ogg",
+  "nameEn": "Footstep on grass",
+  "nameAr": "خطوة على عشب",
+  "category": "footsteps",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "footstep-snow",
+  "file": "source/impact-sounds/footstep_snow_000.ogg",
+  "nameEn": "Footstep in snow",
+  "nameAr": "خطوة على تلج",
+  "category": "footsteps",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "footstep-carpet",
+  "file": "source/impact-sounds/footstep_carpet_000.ogg",
+  "nameEn": "Footstep on carpet",
+  "nameAr": "خطوة على سجادة",
+  "category": "footsteps",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "punch",
+  "file": "source/impact-sounds/impactPunch_medium_000.ogg",
+  "nameEn": "Punch",
+  "nameAr": "لكمة",
+  "category": "hits",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "punch-heavy",
+  "file": "source/impact-sounds/impactPunch_heavy_000.ogg",
+  "nameEn": "Heavy punch",
+  "nameAr": "لكمة قوية",
+  "category": "hits",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "thud",
+  "file": "source/impact-sounds/impactSoft_heavy_000.ogg",
+  "nameEn": "Heavy thud",
+  "nameAr": "وقعة تقيلة",
+  "category": "hits",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "tap",
+  "file": "source/impact-sounds/impactGeneric_light_000.ogg",
+  "nameEn": "Light tap",
+  "nameAr": "نقرة خفيفة",
+  "category": "hits",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "wood-hit-heavy",
+  "file": "source/impact-sounds/impactWood_heavy_000.ogg",
+  "nameEn": "Heavy wood hit",
+  "nameAr": "ضربة خشب قوية",
+  "category": "hits",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "wood-hit-light",
+  "file": "source/impact-sounds/impactWood_light_000.ogg",
+  "nameEn": "Light wood knock",
+  "nameAr": "طرقة خشب خفيفة",
+  "category": "hits",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "plank",
+  "file": "source/impact-sounds/impactPlank_medium_000.ogg",
+  "nameEn": "Plank hit",
+  "nameAr": "ضربة لوح خشب",
+  "category": "hits",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "metal-hit-heavy",
+  "file": "source/impact-sounds/impactMetal_heavy_000.ogg",
+  "nameEn": "Heavy metal clang",
+  "nameAr": "خبطة معدن قوية",
+  "category": "metal and glass",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "metal-hit-light",
+  "file": "source/impact-sounds/impactMetal_light_000.ogg",
+  "nameEn": "Light metal tap",
+  "nameAr": "نقرة معدن خفيفة",
+  "category": "metal and glass",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "plate",
+  "file": "source/impact-sounds/impactPlate_heavy_000.ogg",
+  "nameEn": "Metal plate hit",
+  "nameAr": "ضربة صاج",
+  "category": "metal and glass",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "tin",
+  "file": "source/impact-sounds/impactTin_medium_000.ogg",
+  "nameEn": "Tin can hit",
+  "nameAr": "خبطة علبة صفيح",
+  "category": "metal and glass",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "glass-heavy",
+  "file": "source/impact-sounds/impactGlass_heavy_000.ogg",
+  "nameEn": "Glass smash",
+  "nameAr": "كسر إزاز",
+  "category": "metal and glass",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "glass-light",
+  "file": "source/impact-sounds/impactGlass_light_000.ogg",
+  "nameEn": "Glass clink",
+  "nameAr": "رنة إزاز",
+  "category": "metal and glass",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "bell",
+  "file": "source/impact-sounds/impactBell_heavy_000.ogg",
+  "nameEn": "Bell",
+  "nameAr": "جرس",
+  "category": "metal and glass",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "pickaxe",
+  "file": "source/impact-sounds/impactMining_000.ogg",
+  "nameEn": "Pickaxe on stone",
+  "nameAr": "فاس على حجر",
+  "category": "hits",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/impact-sounds"
+ },
+ {
+  "slug": "book-open",
+  "file": "source/rpg-audio/bookOpen.ogg",
+  "nameEn": "Book opens",
+  "nameAr": "كتاب بيتفتح",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "book-close",
+  "file": "source/rpg-audio/bookClose.ogg",
+  "nameEn": "Book closes",
+  "nameAr": "كتاب بيتقفل",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "page-flip",
+  "file": "source/rpg-audio/bookFlip1.ogg",
+  "nameEn": "Page flip",
+  "nameAr": "قلب ورقة",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "coins",
+  "file": "source/rpg-audio/handleCoins.ogg",
+  "nameEn": "Coins",
+  "nameAr": "فلوس معدنية",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "cloth",
+  "file": "source/rpg-audio/cloth1.ogg",
+  "nameEn": "Cloth rustle",
+  "nameAr": "حفيف قماش",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "drop-leather",
+  "file": "source/rpg-audio/dropLeather.ogg",
+  "nameEn": "Leather bag drop",
+  "nameAr": "وقعة شنطة جلد",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "latch",
+  "file": "source/rpg-audio/metalLatch.ogg",
+  "nameEn": "Metal latch",
+  "nameAr": "ترباس",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "metal-click",
+  "file": "source/rpg-audio/metalClick.ogg",
+  "nameEn": "Metal click",
+  "nameAr": "كليك معدن",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "pot",
+  "file": "source/rpg-audio/metalPot1.ogg",
+  "nameEn": "Metal pot",
+  "nameAr": "حلة معدن",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "knife-slice",
+  "file": "source/rpg-audio/knifeSlice.ogg",
+  "nameEn": "Knife slice",
+  "nameAr": "شفرة سكينة",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "draw-knife",
+  "file": "source/rpg-audio/drawKnife1.ogg",
+  "nameEn": "Knife drawn",
+  "nameAr": "سحب سكينة",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ },
+ {
+  "slug": "chop",
+  "file": "source/rpg-audio/chop.ogg",
+  "nameEn": "Chop",
+  "nameAr": "تقطيع",
+  "category": "objects",
+  "licence": "CC0 1.0",
+  "credit": "Kenney (kenney.nl)",
+  "sourceUrl": "https://kenney.nl/assets/rpg-audio"
+ }
+]

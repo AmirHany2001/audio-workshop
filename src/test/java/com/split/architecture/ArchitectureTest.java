@@ -68,6 +68,11 @@ class ArchitectureTest {
         onlyDependsOn("clip", "config", "identity", "media", "platform", "storage", "user").check(main);
     }
 
+    @Test
+    void soundLibraryDependsOnLittle() {
+        onlyDependsOn("sound", "config", "platform", "storage").check(main);
+    }
+
     // ---- layers inside the code --------------------------------------------------------------------------------
 
     @Test

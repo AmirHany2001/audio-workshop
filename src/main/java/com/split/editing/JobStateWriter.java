@@ -64,8 +64,9 @@ class JobStateWriter {
         record Row(String key, double gain, int start) {
         }
         List<Row> rows = jdbc.sql("""
-                SELECT c.output_key, cs.gain, cs.start_offset_ms FROM clip_sources cs
-                JOIN clips c ON c.id = cs.source_clip_id
+                SELECT COALESCE(c.output_key, s.object_key), cs.gain, cs.start_offset_ms FROM clip_sources cs
+                LEFT JOIN clips c ON c.id = cs.source_clip_id
+                LEFT JOIN sound_effects s ON s.id = cs.source_sound_id
                 WHERE cs.derived_clip_id = :id ORDER BY cs.position
                 """).param("id", clipId).query((rs, i) -> new Row(rs.getString(1), rs.getDouble(2), rs.getInt(3))).list();
         if (rows.isEmpty()) {
