@@ -1512,3 +1512,12 @@ Two cases. In the same browser, another tab can tell the waiting tab through a `
 Google will not publish an OAuth app (move it out of "Testing", where only listed test users can sign in) without a public privacy policy link, and the law expects one anyway for a site that collects e-mail addresses. I wrote it from the code, not from a template: what is stored (e-mail, password hash, Google id, files, consent, security records), what is not (no analytics, no ads, admin sees only counts), how long (until deletion; automatic deletion is only planned, and the text says "planned", not "30 days"), and who processes data (hosting, database, storage, mail). Each sentence can be checked against the schema or the code. The text carries a version that the backend stores when someone accepts it, so a later change can be told apart from what a user agreed to. It is a draft, not legal advice, and an open limitation says so.
 
 **ملاحظة:** أهم نقطة: ما نكتبش في الخصوصية وعد مش موجود في الكود (زي "نحذف بعد 30 يوم") عشان الصفحة تفضل صادقة. ورقم الإصدار في النص لازم يطابق اللي بيتسجل وقت الموافقة.
+
+## Q182. How did you add five new audio effects without letting users send commands to FFmpeg?
+
+**Answer:**
+The list of operations is a sealed interface, and the JSON `type` picks one of its records (PITCH, REVERSE, LOOP, EQ, ECHO). A user never sends text, only numbers, and each number is checked against a range before anything is queued (pitch -12 to 12 semitones and not zero, loop 2 to 10, ten equaliser gains of -12 to +12 dB, echo delay and decay). The filter text is then built by our own code with the numbers formatted without a locale, so a comma or a string cannot reach FFmpeg. The order of the filters is fixed (speed, pitch, reverse, loop, eq, echo, fade, volume, normalize), so the same request always gives the same result and fade positions can be computed from the final length.
+
+Real FFmpeg tests found two things a unit test would have missed: the echo adds one delay of tail to the length (the length check would have failed for long delays), and ten equaliser bands one octave wide add up, so -12 dB on every band became -17 dB; a width of 0.7 octave fixed it.
+
+**ملاحظة:** الدرس إن اختبار FFmpeg الحقيقي بيكشف حاجات الاختبار النظري مش هيشوفها: طول الصدى، وتراكم نطاقات الإيكولايزر.

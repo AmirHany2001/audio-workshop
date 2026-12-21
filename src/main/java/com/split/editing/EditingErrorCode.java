@@ -20,7 +20,17 @@ public enum EditingErrorCode implements ErrorCode {
     /** A negative fade, both fades zero, or fades longer than the result. */
     EDIT_INVALID_FADE(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidFade"),
     /** Volume change outside -40 to +20 dB, or not a number. */
-    EDIT_INVALID_VOLUME(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidVolume");
+    EDIT_INVALID_VOLUME(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidVolume"),
+    /** Pitch change outside -12 to +12 semitones, or zero (nothing to do). */
+    EDIT_INVALID_PITCH(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidPitch"),
+    /** Loop count outside 2 to 10. */
+    EDIT_INVALID_LOOP(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidLoop"),
+    /** Not ten gains, a gain outside -12 to +12 dB, or all gains zero. */
+    EDIT_INVALID_EQ(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidEq"),
+    /** Echo delay outside 50 to 1000 ms or decay outside 0.1 to 0.9. */
+    EDIT_INVALID_ECHO(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidEcho"),
+    /** Reverse or loop on audio longer than the limit (FFmpeg keeps the audio in memory for them). */
+    EDIT_TOO_LONG_FOR_EFFECT(HttpStatus.UNPROCESSABLE_CONTENT, "error.editTooLongForEffect");
 
     private final HttpStatus status;
     private final String messageKey;

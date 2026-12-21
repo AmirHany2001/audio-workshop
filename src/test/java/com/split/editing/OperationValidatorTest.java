@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class OperationValidatorTest {
 
-    private final OperationValidator validator = new OperationValidator(10, 1000);
+    private final OperationValidator validator = new OperationValidator(10, 1000, 600_000);
 
     private void rejects(List<Operation> ops, Integer length, EditingErrorCode code) {
         assertThatThrownBy(() -> validator.validate(ops, length)).isInstanceOf(ApiException.class)

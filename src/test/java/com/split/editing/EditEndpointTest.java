@@ -193,7 +193,7 @@ class EditEndpointTest {
         UUID clip = uploaded();
         for (String body : new String[] {
                 "", "not json", "{}", "{\"ops\":null}", "{\"ops\":[null]}",
-                "{\"ops\":[{\"type\":\"REVERSE\"}]}",
+                "{\"ops\":[{\"type\":\"CHORUS\"}]}",
                 "{\"ops\":[{\"startMs\":0,\"endMs\":2000}]}",
                 "{\"ops\":[{\"type\":\"TRIM\",\"startMs\":\"abc\",\"endMs\":2000}]}",
                 "{\"ops\":[{\"type\":\"TRIM\",\"startMs\":0,\"endMs\":99999999999999999999999}]}"}) {
@@ -306,6 +306,10 @@ class EditEndpointTest {
                 new Case(ops("{\"type\":\"FADE\",\"inMs\":0,\"outMs\":0}"), "EDIT_INVALID_FADE"),
                 new Case(ops("{\"type\":\"FADE\",\"inMs\":6000,\"outMs\":6000}"), "EDIT_INVALID_FADE"),
                 new Case(ops("{\"type\":\"VOLUME\",\"db\":25}"), "EDIT_INVALID_VOLUME"),
+                new Case(ops("{\"type\":\"PITCH\",\"semitones\":13}"), "EDIT_INVALID_PITCH"),
+                new Case(ops("{\"type\":\"LOOP\",\"times\":1}"), "EDIT_INVALID_LOOP"),
+                new Case(ops("{\"type\":\"EQ\",\"gainsDb\":[1,2,3]}"), "EDIT_INVALID_EQ"),
+                new Case(ops("{\"type\":\"ECHO\",\"delayMs\":10,\"decay\":0.5}"), "EDIT_INVALID_ECHO"),
                 new Case(ops("{\"type\":\"SPEED\",\"factor\":1.2}", "{\"type\":\"SPEED\",\"factor\":1.5}"),
                         "EDIT_DUPLICATE_OPERATION")}) {
             edit(alice, clip, c.body()).andExpect(status().isUnprocessableContent())
@@ -318,7 +322,7 @@ class EditEndpointTest {
     void anUnknownKindOrAWrongTypeOfNumberIsA400() throws Exception {
         UUID clip = uploaded();
 
-        edit(alice, clip, ops("{\"type\":\"REVERSE\"}")).andExpect(status().isBadRequest());
+        edit(alice, clip, ops("{\"type\":\"CHORUS\"}")).andExpect(status().isBadRequest());   // not built (yet)
         edit(alice, clip, ops("{\"type\":\"SPEED\",\"factor\":\"fast\"}")).andExpect(status().isBadRequest());
         edit(alice, clip, ops("{\"type\":\"SPEED\"}")).andExpect(status().isBadRequest());   // the number is missing
         assertThat(jobs()).isZero();

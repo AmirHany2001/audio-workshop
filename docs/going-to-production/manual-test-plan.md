@@ -76,7 +76,7 @@ Sessions
 - [ ] Phone browser: login, refresh, logout.
 
 Google
-- [ ] Google login for a user that already has `google_sub`: lands on `/auth/callback?status=ok`, then is signed in,
+- [x] (2026-12-20, production: Google sign-in as the admin account worked: account chooser, a clean consent screen with the privacy and terms links and no "unverified" warning, then My clips with the Admin tab; the account had no `google_sub` yet, so it was linked by rule 3. Still to test: Cancel, a second Google account without an invite, and the sign-in a second time.) Google login for a user that already has `google_sub`: lands on `/auth/callback?status=ok`, then is signed in,
   and no token is visible in the URL or history.
 - [ ] Press Cancel at Google: lands on the frontend with a clear error, nothing is created.
 - [ ] New Google user (no account): lands on the invite step; wrong code is refused with a clear message and the form

@@ -176,3 +176,12 @@ F9 decisions (author, 2026-11-28, later):
 - Open for later: a "quick mix" screen where several files are uploaded and mixed directly without first taking quota slots.
 
 Decided (author, 2026-11-28): no "quick mix" screen. To mix two uploaded files, the user uploads both (each becomes a saved clip), mixes them from "my projects", saves the mix, and may delete the inputs afterwards.
+
+## F7. More effects and ready-made sound effects (author, 2026-12-21)
+
+Request: besides the planned Stage 2 tools (pitch, EQ, echo/reverb, reverse, loop), the author wants **both** kinds of "sound effects": (1) processing effects that change the clip's own sound (chorus, compressor and similar), and (2) ready-made sounds (clap, door, hit) that can be laid over a clip.
+
+Assessment:
+- Kind 1 is the same pattern as the Stage 1 tools: a typed operation, an FFmpeg filter (`chorus`, `acompressor`, `flanger`, `aphaser`, `agate`...), validation of the numbers, a control on the edit screen. Low risk. The final list is chosen with the author when the slice starts.
+- Kind 2 needs a **library of sounds** and a **licence** for each (only public-domain or properly licensed sounds, recorded in `docs/licences.md`), plus a way to place a sound at a time position. It uses `MIX` (overlay with per-input gain) and needs a start offset per input, which `clip_sources` must carry. Build it after `MIX`.
+- **The edit screen will not hold this many tools.** Today the tools are listed one under the other (5 now, about 15 after Stage 2). The author decided (2026-12-21) this must be redesigned before the list grows (groups or tabs, a tool picker, a search or favourites); the author will say how when we reach that screen. Planned as the first piece of Stage 2 UI work, before adding tools beyond a few. See `frontend-design.md`.

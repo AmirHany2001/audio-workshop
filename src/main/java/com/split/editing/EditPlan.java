@@ -37,14 +37,43 @@ public record EditPlan(List<Operation> ops, boolean sourceIsStandardMp3) {
         return find(Normalize.class) != null;
     }
 
-    /** True when the audio must be decoded and filtered (anything but a plain trim or convert). */
-    public boolean needsFilters() {
-        return speed() != null || fade() != null || volume() != null || normalize();
+    public Pitch pitch() {
+        return find(Pitch.class);
     }
 
-    /** How long the result will be, given how long the part after the trim is. */
+    public boolean reverse() {
+        return find(Reverse.class) != null;
+    }
+
+    public Loop loop() {
+        return find(Loop.class);
+    }
+
+    public Eq eq() {
+        return find(Eq.class);
+    }
+
+    public Echo echo() {
+        return find(Echo.class);
+    }
+
+    /** True when the audio must be decoded and filtered (anything but a plain trim or convert). */
+    public boolean needsFilters() {
+        return ops.stream().anyMatch(op -> !(op instanceof Trim));
+    }
+
+    /**
+     * How long the result will be, given how long the part after the trim is: speed, then the loop, then the echo,
+     * whose last repeat rings on for one delay after the audio ends (FFmpeg's aecho adds that tail, measured).
+     */
     public long resultLengthMs(long afterTrimMs) {
         Speed speed = speed();
-        return speed == null ? afterTrimMs : Math.round(afterTrimMs / speed.factor());
+        long ms = speed == null ? afterTrimMs : Math.round(afterTrimMs / speed.factor());
+        Loop loop = loop();
+        if (loop != null) {
+            ms *= loop.times();
+        }
+        Echo echo = echo();
+        return echo == null ? ms : ms + echo.delayMs();
     }
 }

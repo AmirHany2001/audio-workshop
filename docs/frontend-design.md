@@ -75,3 +75,17 @@ Home (done), sign in and register, clips and upload, editor, account and delete 
 - **Four tabs:** Accounts (search by e-mail, paged; badges for admin, Google-only, unconfirmed, suspended until, banned; counts and size only), Invites (create with note and uses, the new code is shown once with a copy button, list with state and who used it, revoke after confirming), Bans (ban an address with no account, lift a ban), Log (the audit lines, newest first).
 - **Account actions:** send the password link, send the confirmation again, suspend (1, 3, 7, 30, 90 or 365 days, reason), lift, ban (reason), delete (the e-mail must be typed; the button stays disabled until it matches). Nothing is offered on an administrator's row. The server's message is shown when it refuses.
 - **Moved to `shared/format.ts`:** `formatBytes`, `formatDuration`, `formatDate`, now used by clips and admin.
+
+## Open design problem: the edit screen has too many tools (decided 2026-12-21)
+
+The edit screen stacks every tool under the others. With 5 tools it is fine; with the Stage 2 additions (about 15, plus sound effects) it is too long. Needs a redesign before Stage 2 adds tools: group the tools (for example Cut, Level, Tone, Effects, Sounds), or tabs, or a picker. The author will say how when we reach it. The BandLab splitter reference (memory: stem-screen-design-reference-bandlab) is a style guide for the mixer rows, not for this problem.
+
+### Direction chosen for it (author, 2026-12-21, from a live prototype)
+
+- Tools are floating text, no boxes or borders. They are grouped in categories (Cut and level, Tone, Effects, Sounds) shown as floating text in a row.
+- Switching category: a thin scarlet wave under the category names glides to the chosen one, and the new tools fly in from that side (mirrored in Arabic), one after another. The chosen tool has a small scarlet line under it, no box. Hover lifts the tool a little.
+- **Numbers the author approved by eye** (the first values hurt his eyes, the second were too slow): wave ripple speed `3` (phase = seconds x 3), ripple height 3 (in a 14px tall rail), 3.5 waves across the width, glide 0.75 s with `cubic-bezier(.45,.05,.25,1)`, tools fly in 55px over 0.65 s with 80 ms between them. Wave stroke 2px, scarlet at 95% opacity.
+- Time based (not per frame), so it is the same speed on every screen. Everything stops with `prefers-reduced-motion`.
+- The two background waves (`ParallaxWaves`) should also drift on their own, slowly (about 26 s and 40 s per cycle, opposite directions), not only on scroll. Not built yet; the author liked it, to be done with this screen or earlier.
+- **Decided (author, 2026-12-21): collect, then apply once.** The user picks tools and sets their values; each becomes a chip in a chain under the tools (for example Trim, then Fade, then Volume; removable and re-orderable, since the order changes the sound); one Apply button sends the whole list in one request (`ops` is already a list) and makes one new clip. Why: every Apply re-encodes the MP3 (quality loss each time), each result counts against the clip quota, each job costs server time, and the order matters. The price is that the result cannot be heard before Apply; answered later with a quick browser preview for simple tools and the `PREVIEW` job type of the plan.
+- **Decided (author, 2026-12-21): the self-drifting background waves are built together with this screen**, not before.

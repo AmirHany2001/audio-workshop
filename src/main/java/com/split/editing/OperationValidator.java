@@ -11,16 +11,19 @@ public class OperationValidator {
 
     private final int maxOperations;
     private final long minResultMs;
+    private final long maxEffectMs;
 
     OperationValidator(@Value("${app.edits.max-operations:10}") int maxOperations,
-            @Value("${app.edits.min-result-ms:1000}") long minResultMs) {
+            @Value("${app.edits.min-result-ms:1000}") long minResultMs,
+            @Value("${app.edits.max-effect-ms:600000}") long maxEffectMs) {
         this.maxOperations = maxOperations;
         this.minResultMs = minResultMs;
+        this.maxEffectMs = maxEffectMs;
     }
 
     /**
      * Checks every operation and each kind at most once. The operations are looked at in the fixed order (trim, speed,
-     * fade, volume, normalize), whatever order the request had, because that is the order FFmpeg applies them in.
+     * pitch, reverse, loop, eq, echo, fade, volume, normalize), whatever order the request had, because that is the order FFmpeg applies them in.
      *
      * @param sourceDurationMs how long the clip is now (null only when the clip has no length yet)
      * @return the length the result will have, in ms (the source length when nothing changes it)
@@ -52,6 +55,36 @@ public class OperationValidator {
                 length = Math.round(length / f);
             }
         }
+        Pitch pitch = find(ops, Pitch.class);
+        if (pitch != null && (pitch.semitones() == 0 || pitch.semitones() < Pitch.MIN || pitch.semitones() > Pitch.MAX)) {
+            throw new ApiException(EditingErrorCode.EDIT_INVALID_PITCH);
+        }
+        boolean reverse = find(ops, Reverse.class) != null;
+        Loop loop = find(ops, Loop.class);
+        if (loop != null) {
+            if (loop.times() < Loop.MIN || loop.times() > Loop.MAX) {
+                throw new ApiException(EditingErrorCode.EDIT_INVALID_LOOP);
+            }
+            if (length >= 0) {
+                length = Math.multiplyExact(length, (long) loop.times());
+            }
+        }
+        Echo echoForLength = find(ops, Echo.class);
+        if (echoForLength != null && length >= 0 && echoForLength.delayMs() > 0) {
+            length += echoForLength.delayMs();   // the last repeat rings on for one delay (see EditPlan.resultLengthMs)
+        }
+        if ((reverse || loop != null) && length > maxEffectMs) {
+            throw new ApiException(EditingErrorCode.EDIT_TOO_LONG_FOR_EFFECT);
+        }
+        Eq eq = find(ops, Eq.class);
+        if (eq != null && !validEq(eq)) {
+            throw new ApiException(EditingErrorCode.EDIT_INVALID_EQ);
+        }
+        Echo echo = find(ops, Echo.class);
+        if (echo != null && (echo.delayMs() < Echo.MIN_DELAY_MS || echo.delayMs() > Echo.MAX_DELAY_MS
+                || !Double.isFinite(echo.decay()) || echo.decay() < Echo.MIN_DECAY || echo.decay() > Echo.MAX_DECAY)) {
+            throw new ApiException(EditingErrorCode.EDIT_INVALID_ECHO);
+        }
         if (length >= 0 && length < minResultMs) {
             throw new ApiException(EditingErrorCode.EDIT_TOO_SHORT);
         }
@@ -68,6 +101,21 @@ public class OperationValidator {
             throw new ApiException(EditingErrorCode.EDIT_INVALID_VOLUME);
         }
         return length;
+    }
+
+    private static boolean validEq(Eq eq) {
+        List<Double> gains = eq.gainsDb();
+        if (gains == null || gains.size() != Eq.BANDS_HZ.length) {
+            return false;
+        }
+        boolean anyChange = false;
+        for (Double g : gains) {
+            if (g == null || !Double.isFinite(g) || g < Eq.MIN_DB || g > Eq.MAX_DB) {
+                return false;
+            }
+            anyChange |= g != 0;
+        }
+        return anyChange;
     }
 
     private static <T extends Operation> T find(List<Operation> ops, Class<T> type) {

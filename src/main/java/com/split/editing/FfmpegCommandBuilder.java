@@ -75,7 +75,7 @@ final class FfmpegCommandBuilder {
     }
 
     /**
-     * The audio filter chain in the FIXED order: speed, fade, volume, (limiter), normalize. (The trim is not a filter:
+     * The audio filter chain in the FIXED order: speed, pitch, reverse, loop, eq, echo, fade, volume, (limiter), normalize. (The trim is not a filter:
      * it is cut by -ss and -t before the filters see the audio.) The same list of operations always gives the same
      * chain, whatever order the user sent them in. Only validated numbers are written, formatted without a locale.
      *
@@ -87,6 +87,42 @@ final class FfmpegCommandBuilder {
         Speed speed = plan.speed();
         if (speed != null) {
             chain.add(String.format(Locale.ROOT, "atempo=%.6f", speed.factor()));
+        }
+        Pitch pitch = plan.pitch();
+        if (pitch != null) {
+            // Playing the samples at another rate shifts the pitch AND the speed; atempo then puts the speed back.
+            // The rate is rounded to a whole number and atempo uses the same number, so the length stays exact.
+            // aresample first: the source may not be 44.1 kHz.
+            int rate = (int) Math.round(SAMPLE_RATE * Math.pow(2, pitch.semitones() / 12.0));
+            chain.add("aresample=" + SAMPLE_RATE);
+            chain.add("asetrate=" + rate);
+            chain.add("aresample=" + SAMPLE_RATE);
+            chain.add(String.format(Locale.ROOT, "atempo=%.6f", (double) SAMPLE_RATE / rate));
+        }
+        if (plan.reverse()) {
+            chain.add("areverse");
+        }
+        Loop loop = plan.loop();
+        if (loop != null) {
+            // size: how many samples of the clip to keep for the repeats (more than the clip has, so all of it).
+            chain.add("aloop=loop=" + (loop.times() - 1) + ":size=2147483647");
+        }
+        Eq eq = plan.eq();
+        boolean eqBoost = false;
+        if (eq != null) {
+            for (int i = 0; i < Eq.BANDS_HZ.length; i++) {
+                double g = eq.gainsDb().get(i);
+                // w=0.7 octave: measured so that ten bands set to the same gain give about that gain (with w=1 the
+                // neighbours add up and -12 on every band became -17 dB).
+                if (g != 0) {
+                    chain.add(String.format(Locale.ROOT, "equalizer=f=%d:t=o:w=0.7:g=%.2f", Eq.BANDS_HZ[i], g));
+                    eqBoost |= g > 0;
+                }
+            }
+        }
+        Echo echo = plan.echo();
+        if (echo != null) {
+            chain.add(String.format(Locale.ROOT, "aecho=0.8:0.9:%d:%.2f", echo.delayMs(), echo.decay()));
         }
         long resultMs = plan.resultLengthMs(afterTrimMs);
         Fade fade = plan.fade();
@@ -101,9 +137,10 @@ final class FfmpegCommandBuilder {
         Volume volume = plan.volume();
         if (volume != null) {
             chain.add(String.format(Locale.ROOT, "volume=%.2fdB", volume.db()));
-            if (volume.db() > 0 && !plan.normalize()) {
-                chain.add("alimiter=limit=0.95");   // a boost must not clip
-            }
+        }
+        boolean boost = (volume != null && volume.db() > 0) || eqBoost || echo != null;
+        if (boost && !plan.normalize()) {
+            chain.add("alimiter=limit=0.95");   // a boost (volume, eq or the echo adding up) must not clip
         }
         if (plan.normalize()) {
             chain.add("loudnorm=I=-16:TP=-1.5:LRA=11");
