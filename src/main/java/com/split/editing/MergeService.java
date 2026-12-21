@@ -70,10 +70,11 @@ public class MergeService {
      *         is not finished or is being changed right now, QUOTA_EXCEEDED when there is no room
      */
     @Transactional
-    public UUID enqueue(Long ownerId, List<UUID> ids, Integer crossfadeMs) {
+    public UUID enqueue(Long ownerId, List<UUID> ids, Integer crossfadeMs, String title) {
         if (ids == null || ids.size() < MIN_INPUTS || ids.size() > MAX_INPUTS) {
             throw new ApiException(EditingErrorCode.MERGE_INVALID_INPUTS);
         }
+        String newTitle = com.split.clip.ClipTitles.cleanOrDefault(title, "Merged");
         int crossfade = crossfadeMs == null ? DEFAULT_CROSSFADE_MS : crossfadeMs;
         if (crossfade < 0 || crossfade > MAX_CROSSFADE_MS) {
             throw new ApiException(EditingErrorCode.MERGE_INVALID_CROSSFADE);
@@ -111,7 +112,7 @@ public class MergeService {
                     throw new ApiException(ClipErrorCode.CLIP_BUSY);
                 }
             }
-            Clip merged = quota.reserveForMerge(ownerId, title(ids, inputs), room);
+            Clip merged = quota.reserveForMerge(ownerId, newTitle, room);
             clips.saveAndFlush(merged);
             for (int i = 0; i < ids.size(); i++) {
                 jdbc.sql("INSERT INTO clip_sources (derived_clip_id, position, source_clip_id) VALUES (:d, :p, :s)")
@@ -127,15 +128,6 @@ public class MergeService {
         } catch (DataIntegrityViolationException e) {
             throw new ApiException(EditingErrorCode.JOB_ALREADY_ACTIVE);
         }
-    }
-
-    private static String title(List<UUID> ids, Map<UUID, Clip> inputs) {
-        List<String> names = new ArrayList<>();
-        for (UUID id : ids) {
-            names.add(inputs.get(id).getTitle());
-        }
-        String joined = "Merge: " + String.join(" + ", names);
-        return joined.length() <= 200 ? joined : joined.substring(0, 199) + "…";
     }
 
     private long maxOutputBytes() {

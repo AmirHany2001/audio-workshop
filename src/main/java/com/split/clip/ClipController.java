@@ -21,7 +21,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,14 +43,16 @@ class ClipController {
     private final ClipQueries queries;
     private final ClipDownloads downloads;
     private final ClipDeleter deleter;
+    private final ClipRenamer renamer;
     private final ApiMessages messages;
 
     ClipController(UploadService uploads, ClipQueries queries, ClipDownloads downloads, ClipDeleter deleter,
-            ApiMessages messages) {
+            ClipRenamer renamer, ApiMessages messages) {
         this.uploads = uploads;
         this.queries = queries;
         this.downloads = downloads;
         this.deleter = deleter;
+        this.renamer = renamer;
         this.messages = messages;
     }
 
@@ -117,6 +121,14 @@ class ClipController {
     @GetMapping
     ClipListResponse list(@AuthenticationPrincipal AuthUser user) {
         return queries.list(user.id());
+    }
+
+    /** Renames a clip. Allowed in every state except while an upload or a job is working on it (409). */
+    @PatchMapping("/{id}")
+    ClipResponse rename(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id,
+            @jakarta.validation.Valid @RequestBody RenameRequest request) {
+        renamer.rename(user.id(), id, request.title());
+        return queries.get(user.id(), id);
     }
 
     @GetMapping("/{id}")

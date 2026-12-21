@@ -86,7 +86,7 @@ class LoginLockoutIntegrationTest {
         MvcResult locked = login(EMAIL, PASSWORD).andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("TOO_MANY_ATTEMPTS")).andReturn();
         long retryAfter = Long.parseLong(locked.getResponse().getHeader("Retry-After"));
-        assertThat(retryAfter).isBetween(1L, 15L * 60);
+        assertThat(retryAfter).isBetween(1L, 15L * 60 + 1);   // rounded up to a whole second, so a lock set a moment ago can show 901
     }
 
     @Test

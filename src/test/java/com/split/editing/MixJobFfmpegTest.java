@@ -85,7 +85,7 @@ class MixJobFfmpegTest {
     }
 
     private UUID run(MixRequest.Input... inputs) throws Exception {
-        UUID mixed = mixes.enqueue(owner, List.of(inputs));
+        UUID mixed = mixes.enqueue(owner, List.of(inputs), null);
         runner.drain();
         await(mixed, "DONE");
         return mixed;

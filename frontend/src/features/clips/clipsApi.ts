@@ -30,6 +30,9 @@ export const isActive = (clip: Clip) => ACTIVE.includes(clip.state)
 
 export const clipsApi = {
   list: () => apiFetch<ClipList>('/clips'),
+  rename: (id: string, title: string) => apiFetch<Clip>(`/clips/${id}`, { method: 'PATCH', body: { title } }),
+  merge: (input: { clipIds: string[]; crossfadeMs: number; title: string }) =>
+    apiFetch<Clip>('/clips/merge', { method: 'POST', body: input }),
   remove: (id: string) => apiFetch(`/clips/${id}`, { method: 'DELETE' }),
   download: (id: string) => apiFetch<Blob>(`/clips/${id}/download`, { parse: 'blob' }),
   upload: (file: File, options: { onProgress?: (fraction: number) => void; signal?: AbortSignal }) =>

@@ -39,6 +39,29 @@
   font-size: 0.9rem;
 }
 
+.select {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.select input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  accent-color: var(--pine);
+}
+
+.reason {
+  color: var(--text-muted);
+}
+
+.rename {
+  flex: 1;
+  display: grid;
+  gap: 0.5rem;
+}
+
 .busy {
   opacity: 0.9;
 }

@@ -85,7 +85,7 @@ class MergeJobFfmpegTest {
         List<String> keysBefore = inputs.stream().map(this::outputKey).toList();
         long total = inputs.stream().mapToLong(this::durationOf).sum();
 
-        UUID merged = merges.enqueue(owner, inputs, 500);
+        UUID merged = merges.enqueue(owner, inputs, 500, null);
         runner.drain();
         await(merged, "DONE");
 
@@ -114,7 +114,7 @@ class MergeJobFfmpegTest {
         UUID b = finishedClip();
         long total = durationOf(a) + durationOf(b);
 
-        UUID merged = merges.enqueue(owner, List.of(a, b), 0);
+        UUID merged = merges.enqueue(owner, List.of(a, b), 0, null);
         runner.drain();
         await(merged, "DONE");
 
@@ -125,7 +125,7 @@ class MergeJobFfmpegTest {
     void theOneCrossfadeInTheMiddleIsSmoothNotASilentGap() throws Exception {
         UUID a = finishedClip();
         UUID b = finishedClip();
-        UUID merged = merges.enqueue(owner, List.of(a, b), 1000);
+        UUID merged = merges.enqueue(owner, List.of(a, b), 1000, null);
         runner.drain();
         await(merged, "DONE");
 
@@ -147,7 +147,7 @@ class MergeJobFfmpegTest {
     void aMissingInputFileFailsTheMergeAndFreesTheSpaceButTouchesNothingElse() throws Exception {
         UUID a = finishedClip();
         UUID b = finishedClip();
-        UUID merged = merges.enqueue(owner, List.of(a, b), 500);
+        UUID merged = merges.enqueue(owner, List.of(a, b), 500, null);
         storage.delete(outputKey(b));   // the file of the second input disappears before the job runs
 
         runner.drain();

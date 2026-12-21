@@ -66,7 +66,7 @@ class SoundMixFfmpegTest {
         UUID sound = jdbc.sql("SELECT id FROM sound_effects WHERE slug = 'bell'").query(UUID.class).single();
 
         // the clip is silent from the point of view of this check only if we mute it: gain 0, so only the bell is heard
-        UUID mixed = mixes.enqueue(owner, List.of(new MixRequest.Input(clip, null, 0.0, 0), new MixRequest.Input(null, sound, 1.0, 1000)));
+        UUID mixed = mixes.enqueue(owner, List.of(new MixRequest.Input(clip, null, 0.0, 0), new MixRequest.Input(null, sound, 1.0, 1000)), null);
         runner.drain();
         JobRunnerTest.awaitTrue("mix DONE", () -> "DONE".equals(jdbc.sql("SELECT state FROM clips WHERE id = :c").param("c", mixed).query(String.class).single()));
 

@@ -71,10 +71,11 @@ public class MixService {
      *         is not finished or is being changed, QUOTA_EXCEEDED when there is no room
      */
     @Transactional
-    public UUID enqueue(Long ownerId, List<MixRequest.Input> requested) {
+    public UUID enqueue(Long ownerId, List<MixRequest.Input> requested, String requestedTitle) {
         if (requested == null || requested.size() < MergeService.MIN_INPUTS || requested.size() > MergeService.MAX_INPUTS) {
             throw new ApiException(EditingErrorCode.MIX_INVALID_INPUTS);
         }
+        String newTitle = com.split.clip.ClipTitles.cleanOrDefault(requestedTitle, "Mix");
         List<BigDecimal> gains = new ArrayList<>();
         List<Integer> starts = new ArrayList<>();
         for (MixRequest.Input in : requested) {
@@ -126,10 +127,7 @@ public class MixService {
                     throw new ApiException(ClipErrorCode.CLIP_BUSY);
                 }
             }
-            List<String> names = requested.stream().map(in -> in.soundId() != null
-                    ? usedSounds.get(in.soundId()).nameEn() : inputs.get(in.clipId()).getTitle()).toList();
-            String title = "Mix: " + String.join(" + ", names);
-            Clip mixed = quota.reserveForMerge(ownerId, title.length() <= 200 ? title : title.substring(0, 199) + "…", room);
+            Clip mixed = quota.reserveForMerge(ownerId, newTitle, room);
             clips.saveAndFlush(mixed);
             for (int i = 0; i < requested.size(); i++) {
                 jdbc.sql("""

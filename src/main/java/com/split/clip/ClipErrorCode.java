@@ -21,7 +21,9 @@ public enum ClipErrorCode implements ErrorCode {
     /** The clip exists but has no result yet (still uploading, queued, processing, or failed). */
     CLIP_NOT_READY(HttpStatus.CONFLICT, "error.clipNotReady"),
     /** Deleting now would race with work in progress on the clip. */
-    CLIP_BUSY(HttpStatus.CONFLICT, "error.clipBusy");
+    CLIP_BUSY(HttpStatus.CONFLICT, "error.clipBusy"),
+    /** A new title that is empty (after trimming) or longer than 200 characters. */
+    CLIP_INVALID_TITLE(HttpStatus.UNPROCESSABLE_CONTENT, "error.clipInvalidTitle");
 
     private final HttpStatus status;
     private final String messageKey;

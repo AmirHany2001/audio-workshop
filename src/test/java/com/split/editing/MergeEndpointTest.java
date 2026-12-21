@@ -102,7 +102,7 @@ class MergeEndpointTest {
         assertThat(sources).containsExactly(a + ":0", b + ":1");
         assertThat(jdbc.sql("SELECT params->>'crossfadeMs' FROM edit_jobs").query(String.class).single()).isEqualTo("2000");
         assertThat(jdbc.sql("SELECT title FROM clips WHERE id = :c").param("c", merged).query(String.class).single())
-                .startsWith("Merge: ");
+                .isEqualTo("Merged");
         // 10 s + 10 s - 2 s overlap = 18 s: about 18 x 24000 bytes plus headroom, and not more than the room of a clip
         assertThat(jdbc.sql("SELECT quota_bytes FROM clips WHERE id = :c").param("c", merged).query(Long.class).single())
                 .isBetween(400_000L, 800_000L);
@@ -111,6 +111,19 @@ class MergeEndpointTest {
                     .query(String.class).single();
             assertThat(row).isEqualTo("DONE/out/x");
         }
+    }
+
+    @Test
+    void theNewClipTakesTheNameTheUserGaveOrMerged() throws Exception {
+        UUID a = done();
+        UUID b = done();
+        var named = merge(alice, "{\"clipIds\":[\"" + a + "\",\"" + b + "\"],\"title\":\"  Wedding intro \\u0001 \"}")
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.title").value("Wedding intro")).andReturn();
+        merge(alice, "{\"clipIds\":[\"" + a + "\",\"" + b + "\"],\"title\":\"   \"}")
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.title").value("Merged"));
+        merge(alice, "{\"clipIds\":[\"" + a + "\",\"" + b + "\"],\"title\":\"" + "x".repeat(201) + "\"}")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("CLIP_INVALID_TITLE"));
+        assertThat(named).isNotNull();
     }
 
     @Test

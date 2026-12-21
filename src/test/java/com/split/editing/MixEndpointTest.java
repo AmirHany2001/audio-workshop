@@ -101,10 +101,17 @@ class MixEndpointTest {
                 .param("d", mixed).query(String.class).list();
         assertThat(rows).containsExactly(a + ":1.00:0", b + ":0.50:12000");
         assertThat(jdbc.sql("SELECT params->>'kind' FROM edit_jobs").query(String.class).single()).isEqualTo("mix");
-        assertThat(jdbc.sql("SELECT title FROM clips WHERE id = :c").param("c", mixed).query(String.class).single()).startsWith("Mix: ");
+        assertThat(jdbc.sql("SELECT title FROM clips WHERE id = :c").param("c", mixed).query(String.class).single()).isEqualTo("Mix");
         // 12 s + 10 s = 22 s long: about 22 x 24000 bytes plus headroom
         assertThat(jdbc.sql("SELECT quota_bytes FROM clips WHERE id = :c").param("c", mixed).query(Long.class).single())
                 .isBetween(500_000L, 900_000L);
+    }
+
+    @Test
+    void theNewClipTakesTheNameTheUserGave() throws Exception {
+        UUID a = done();
+        mix(alice, "{\"inputs\":[" + in(a, null, null) + "," + in(a, null, "500") + "],\"title\":\"Rain on the roof\"}")
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.title").value("Rain on the roof"));
     }
 
     @Test

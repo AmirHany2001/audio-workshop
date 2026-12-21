@@ -6,6 +6,7 @@ import { Waveform } from '../../shared/motion/Waveform'
 import { Button, LinkButton } from '../../shared/ui/Button'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { FormMessage } from '../../shared/ui/FormMessage'
+import { TextField } from '../../shared/ui/TextField'
 import { clipsApi, isActive, type Clip } from './clipsApi'
 import { formatBytes, formatDate, formatDuration } from '../../shared/format'
 import { CLIPS_KEY } from './useClips'
@@ -13,12 +14,17 @@ import styles from './ClipCard.module.css'
 
 const KNOWN_ERRORS = ['EDIT_FAILED', 'EDIT_CRASHED', 'OUTPUT_INVALID', 'OUTPUT_TOO_LARGE', 'SOURCE_MISSING']
 
-export function ClipCard({ clip }: { clip: Clip }) {
+/** Ticking a clip to join it with others. Only finished clips can be ticked; the reason is shown when it cannot. */
+export type Selection = { checked: boolean; disabled: boolean; reason: string | null; onToggle: () => void }
+
+export function ClipCard({ clip, selection }: { clip: Clip; selection?: Selection }) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
   const [confirming, setConfirming] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
+  const [newTitle, setNewTitle] = useState(clip.title)
 
   // A blob address keeps the whole file in memory until it is released.
   useEffect(() => () => (audioUrl ? URL.revokeObjectURL(audioUrl) : undefined), [audioUrl])
@@ -28,6 +34,15 @@ export function ClipCard({ clip }: { clip: Clip }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CLIPS_KEY }),
     onError: (error) => setProblem(error instanceof ApiError ? error.message : t('error.generic')),
     onSettled: () => setConfirming(false),
+  })
+
+  const rename = useMutation({
+    mutationFn: () => clipsApi.rename(clip.id, newTitle.trim()),
+    onSuccess: () => {
+      setRenaming(false)
+      return queryClient.invalidateQueries({ queryKey: CLIPS_KEY })
+    },
+    onError: (error) => setProblem(error instanceof ApiError ? error.message : t('error.generic')),
   })
 
   const fetchFile = useMutation({
@@ -59,8 +74,50 @@ export function ClipCard({ clip }: { clip: Clip }) {
 
   return (
     <li className={styles.card}>
+      {selection ? (
+        <label className={styles.select}>
+          <input
+            type="checkbox"
+            checked={selection.checked}
+            disabled={selection.disabled}
+            onChange={selection.onToggle}
+            aria-label={t('merge.select', { title: clip.title })}
+          />
+          {selection.reason ? <span className={styles.reason}>{selection.reason}</span> : null}
+        </label>
+      ) : null}
       <div className={styles.head}>
-        <h3 dir="auto">{clip.title}</h3>
+        {renaming ? (
+          <form
+            className={styles.rename}
+            onSubmit={(event) => {
+              event.preventDefault()
+              setProblem(null)
+              rename.mutate()
+            }}
+          >
+            <TextField
+              label={t('clip.renameLabel')}
+              value={newTitle}
+              maxLength={200}
+              autoFocus
+              onChange={(event) => setNewTitle(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setRenaming(false)
+              }}
+            />
+            <div className={styles.actions}>
+              <Button type="submit" variant="secondary" disabled={rename.isPending || newTitle.trim() === ''}>
+                {rename.isPending ? t('auth.working') : t('clip.renameSave')}
+              </Button>
+              <Button variant="ghost" onClick={() => setRenaming(false)}>
+                {t('clip.cancel')}
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <h3 dir="auto">{clip.title}</h3>
+        )}
         <span className={`${styles.badge} ${clip.state === 'DONE' ? styles.done : ''}`}>
           {t(`clip.state.${clip.state}`)}
         </span>
@@ -101,6 +158,18 @@ export function ClipCard({ clip }: { clip: Clip }) {
               {t('clip.download')}
             </Button>
           </>
+        ) : null}
+        {!isActive(clip) && !renaming ? (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setNewTitle(clip.title)
+              setProblem(null)
+              setRenaming(true)
+            }}
+          >
+            {t('clip.rename')}
+          </Button>
         ) : null}
         <Button variant="ghost" onClick={() => setConfirming(true)}>
           {t('clip.delete')}

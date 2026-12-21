@@ -30,14 +30,14 @@ class MergeController {
     /** 202 Accepted: the new clip is QUEUED. The client asks GET /clips/{id} until it is DONE or FAILED. */
     @PostMapping("/merge")
     ResponseEntity<ClipResponse> merge(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody MergeRequest request) {
-        UUID id = merges.enqueue(user.id(), request.clipIds(), request.crossfadeMs());
+        UUID id = merges.enqueue(user.id(), request.clipIds(), request.crossfadeMs(), request.title());
         return ResponseEntity.accepted().body(clips.get(user.id(), id));
     }
 
     /** 202 Accepted, like a merge. */
     @PostMapping("/mix")
     ResponseEntity<ClipResponse> mix(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody MixRequest request) {
-        UUID id = mixes.enqueue(user.id(), request.inputs());
+        UUID id = mixes.enqueue(user.id(), request.inputs(), request.title());
         return ResponseEntity.accepted().body(clips.get(user.id(), id));
     }
 }

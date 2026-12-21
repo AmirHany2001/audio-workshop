@@ -108,7 +108,7 @@ class SoundMixEndpointTest {
                 .param("d", mixed).query(String.class).list();
         assertThat(rows).containsExactly(clip + "|-|1.00|0", "-|" + door + "|0.80|9800");
         assertThat(jdbc.sql("SELECT title FROM clips WHERE id = :c").param("c", mixed).query(String.class).single())
-                .contains("Door closes");
+                .isEqualTo("Mix");
         assertThat(soundMs).isPositive();
     }
 

@@ -76,6 +76,14 @@ Home (done), sign in and register, clips and upload, editor, account and delete 
 - **Account actions:** send the password link, send the confirmation again, suspend (1, 3, 7, 30, 90 or 365 days, reason), lift, ban (reason), delete (the e-mail must be typed; the button stays disabled until it matches). Nothing is offered on an administrator's row. The server's message is shown when it refuses.
 - **Moved to `shared/format.ts`:** `formatBytes`, `formatDuration`, `formatDate`, now used by clips and admin.
 
+## Library: choosing, merging and renaming clips (Stage 2, slice 1)
+- Each clip card has a checkbox (`features/clips/ClipCard.tsx`). Only DONE clips can be ticked; once something is ticked, a disabled box says why in words ("Only finished clips can be joined", or the 10 place limit). The ticked ids are kept in the order of ticking (that is the first merge order) and a clip that disappears or stops being DONE drops out by itself while the list refreshes.
+- `SelectionBar` (sticky under the list) says "Selected: n" (`role="status"`), has Merge (needs 2) and Clear. The MIX button comes with the mix screen, not before.
+- `MergeDialog`: rows with up, down, **repeat** (the same clip right after itself) and remove; an overlap slider 0 to 5 s (default 2 s, remembered for the browser session); a name field that starts as "Merged" / "مدموج"; the length of the result calculated with the server's formula; the server's rules shown as text before sending (fewer than 2 or more than 10 places, a clip shorter than twice the overlap, more than 20 minutes, no room for another clip). The rules are in `mergeModel.ts`, with tests. The server stays the judge: its error message is shown as it comes.
+- The title of the new clip is chosen by the person (the server uses "Merged" or "Mix" when none is sent). The names of the source clips are never put in the title; they are stored in `clip_sources` and may be shown later as a short grey line.
+- **Rename** on every clip that is not queued or working: an inline field and Save, `PATCH /clips/{id}`. The server refuses a name that is empty or over 200 characters, and a clip that a job is writing (409).
+- Not built here: dragging to reorder (the arrows work with a keyboard and a screen reader), a focus trap in the dialog (Escape closes it), the mix screen.
+
 ## Open design problem: the edit screen has too many tools (decided 2026-12-21)
 
 The edit screen stacks every tool under the others. With 5 tools it is fine; with the Stage 2 additions (about 15, plus sound effects) it is too long. Needs a redesign before Stage 2 adds tools: group the tools (for example Cut, Level, Tone, Effects, Sounds), or tabs, or a picker. The author will say how when we reach it. The BandLab splitter reference (memory: stem-screen-design-reference-bandlab) is a style guide for the mixer rows, not for this problem.
