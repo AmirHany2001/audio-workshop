@@ -5,16 +5,7 @@ import { Button } from '../../../shared/ui/Button'
 import { FormMessage } from '../../../shared/ui/FormMessage'
 import { decodeMono } from './decodeMono'
 import { chain, type Draft } from './editModel'
-import {
-  MAX_PREVIEW_SOURCE_MS,
-  PREVIEW_MS,
-  blockingTools,
-  renderPreview,
-  toWav,
-  windowFor,
-  type Spot,
-  type Window,
-} from './preview'
+import { MAX_PREVIEW_SOURCE_MS, blockingTools, renderPreview, toWav, windowFor, type Window } from './preview'
 import styles from './PreviewPanel.module.css'
 
 type Props = {
@@ -27,8 +18,6 @@ type Props = {
   /** The request would be refused, so there is nothing sensible to play. */
   invalid: boolean
 }
-
-const SPOTS: Spot[] = ['start', 'end', 'here']
 
 /** Hear 20 seconds of the result before making it. Nothing is sent to the server and no clip is used up. */
 export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, invalid }: Props) {
@@ -62,10 +51,7 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
         ? t('editor.preview.noAudio')
         : null
 
-  // A short result fits in one preview: three buttons would all play the same thing.
-  const short = resultMs <= PREVIEW_MS
-
-  async function hear(spot: Spot) {
+  async function hear() {
     if (!blob) return
     const mine = ++version.current
     setBusy(true)
@@ -75,7 +61,7 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
       if (decoded.current?.blob !== blob) decoded.current = { blob, audio: decodeMono(blob) }
       const { samples, sampleRate } = await decoded.current.audio
       if (version.current !== mine) return
-      const window = windowFor(spot, draft, sourceMs, resultMs, playheadMs)
+      const window = windowFor(draft, sourceMs, resultMs, playheadMs)
       const out = renderPreview(samples, sampleRate, draft, window)
       setPlaying(window)
       setUrl(URL.createObjectURL(new Blob([toWav(out, sampleRate)], { type: 'audio/wav' })))
@@ -90,16 +76,9 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
     <section className={styles.preview} aria-label={t('editor.preview.title')}>
       <h2 className={styles.title}>{t('editor.preview.title')}</h2>
       <div className={styles.buttons}>
-        {(short ? (['start'] as Spot[]) : SPOTS).map((spot) => (
-          <Button
-            key={spot}
-            variant="ghost"
-            disabled={reason !== null || invalid || busy}
-            onClick={() => void hear(spot)}
-          >
-            {t(short ? 'editor.preview.all' : `editor.preview.${spot}`)}
-          </Button>
-        ))}
+        <Button variant="ghost" disabled={reason !== null || invalid || busy} onClick={() => void hear()}>
+          {t('editor.preview.button')}
+        </Button>
       </div>
       {reason ? <p className={styles.note}>{reason}</p> : null}
       {busy ? (
@@ -108,7 +87,7 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
         </p>
       ) : null}
       {failed ? <FormMessage kind="error">{t('editor.preview.failed')}</FormMessage> : null}
-      {url && playing && !short ? (
+      {url && playing && playing.toMs - playing.fromMs < resultMs ? (
         <p className={styles.note}>
           {t('editor.preview.range', {
             from: formatDuration(playing.fromMs),

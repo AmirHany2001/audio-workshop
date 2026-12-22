@@ -353,10 +353,10 @@ describe('hearing the edit first', () => {
     const user = userEvent.setup()
     clipWithSound()
     await screen.findByTestId('wave')
-    expect(screen.queryByRole('button', { name: 'Hear the start' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Preview' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Fade' }))
-    await user.click(screen.getByRole('button', { name: 'Hear the start' }))
+    await user.click(screen.getByRole('button', { name: 'Preview' }))
     expect(await screen.findByLabelText('Hear it first', { selector: 'audio' })).toHaveAttribute(
       'src',
       'blob:preview',
@@ -371,18 +371,7 @@ describe('hearing the edit first', () => {
     clipWithSound()
     await screen.findByTestId('wave')
     await user.click(screen.getByRole('button', { name: 'Normalize' }))
-    expect(screen.getByRole('button', { name: 'Hear the end' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeDisabled()
     expect(screen.getByText('No preview with Normalize: the browser cannot imitate it.')).toBeInTheDocument()
-  })
-})
-
-describe('a result short enough to hear whole', () => {
-  it('has one button instead of three that would all do the same', async () => {
-    const user = userEvent.setup()
-    open('/clips/c1/edit', clip({ sourceDurationMs: 10000 }))
-    await screen.findByTestId('wave')
-    await user.click(screen.getByRole('button', { name: 'Fade' }))
-    expect(screen.getByRole('button', { name: 'Hear the result' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Hear the end' })).not.toBeInTheDocument()
   })
 })

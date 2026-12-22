@@ -17,22 +17,26 @@ describe('which tools can be heard', () => {
 })
 
 describe('the window that is played', () => {
-  it('is 20 seconds at the start or the end of the result, or all of a short one', () => {
+  it('is 20 seconds from the playhead, the start when it was not moved', () => {
     expect(PREVIEW_MS).toBe(20_000)
-    expect(windowFor('start', on('fade'), 60_000, 60_000, 0)).toEqual({ fromMs: 0, toMs: 20_000 })
-    expect(windowFor('end', on('fade'), 60_000, 60_000, 0)).toEqual({ fromMs: 40_000, toMs: 60_000 })
-    expect(windowFor('end', on('fade'), 8_000, 8_000, 0)).toEqual({ fromMs: 0, toMs: 8_000 })
+    expect(windowFor(on('fade'), 60_000, 60_000, 0)).toEqual({ fromMs: 0, toMs: 20_000 })
+    expect(windowFor(on('fade'), 60_000, 60_000, 25_000)).toEqual({ fromMs: 25_000, toMs: 45_000 })
+    expect(windowFor(on('reverse'), 60_000, 60_000, 0)).toEqual({ fromMs: 0, toMs: 20_000 })
+  })
+
+  it('is the last 20 seconds near the end, and all of a short result', () => {
+    expect(windowFor(on('fade'), 60_000, 60_000, 60_000)).toEqual({ fromMs: 40_000, toMs: 60_000 })
+    expect(windowFor(on('fade'), 8_000, 8_000, 5_000)).toEqual({ fromMs: 0, toMs: 8_000 })
   })
 
   it('finds the playhead of the original inside the result, after a cut, a speed or a reverse', () => {
     const cut = on('trim')
     cut.trim = { enabled: true, startMs: 10_000, endMs: 50_000 }
-    expect(windowFor('here', cut, 60_000, 40_000, 25_000)).toEqual({ fromMs: 15_000, toMs: 35_000 })
+    expect(windowFor(cut, 60_000, 40_000, 25_000)).toEqual({ fromMs: 15_000, toMs: 35_000 })
     const fast = on('speed')
     fast.speed.factor = 2
-    expect(windowFor('here', fast, 60_000, 30_000, 20_000).fromMs).toBe(10_000)
-    expect(windowFor('here', on('reverse'), 60_000, 60_000, 10_000).fromMs).toBe(50_000)
-    expect(windowFor('here', on('fade'), 60_000, 60_000, 60_000).fromMs).toBe(58_000)
+    expect(windowFor(fast, 60_000, 30_000, 10_000).fromMs).toBe(5_000)
+    expect(windowFor(on('reverse'), 60_000, 60_000, 50_000).fromMs).toBe(10_000)
   })
 })
 

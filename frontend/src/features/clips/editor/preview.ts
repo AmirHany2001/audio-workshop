@@ -13,33 +13,21 @@ export const MAX_PREVIEW_SOURCE_MS = 15 * 60 * 1000
 const NOT_HEARD: ToolId[] = ['pitch', 'normalize']
 export const blockingTools = (draft: Draft): ToolId[] => chain(draft).filter((id) => NOT_HEARD.includes(id))
 
-export type Spot = 'start' | 'end' | 'here'
 export type Window = { fromMs: number; toMs: number }
 
 /**
- * The part of the RESULT to play. "here" is the playhead of the waveform, which stands on the original clip, so it is
- * first turned into the moment of the result that shows that sound.
+ * The part of the RESULT to play: 20 seconds starting where the playhead stands. The playhead is on the original clip,
+ * so it is first turned into the moment of the result that shows that sound. Near the end it is the last 20 seconds.
  */
-export function windowFor(
-  spot: Spot,
-  draft: Draft,
-  sourceMs: number,
-  resultMs: number,
-  playheadMs: number,
-): Window {
-  const last = Math.max(0, resultMs - PREVIEW_MS)
-  let from = 0
-  if (spot === 'end') from = last
-  if (spot === 'here') {
-    const start = draft.trim.enabled ? draft.trim.startMs : 0
-    const end = draft.trim.enabled ? draft.trim.endMs : sourceMs
-    const factor = draft.speed.enabled ? draft.speed.factor : 1
-    const kept = (end - start) / factor
-    let at = Math.min(kept, Math.max(0, (playheadMs - start) / factor))
-    if (draft.reverse.enabled) at = kept - at
-    // Never so close to the end that there is nearly nothing to hear.
-    from = Math.min(at, Math.max(0, resultMs - 2000))
-  }
+export function windowFor(draft: Draft, sourceMs: number, resultMs: number, playheadMs: number): Window {
+  const start = draft.trim.enabled ? draft.trim.startMs : 0
+  const end = draft.trim.enabled ? draft.trim.endMs : sourceMs
+  const factor = draft.speed.enabled ? draft.speed.factor : 1
+  const kept = (end - start) / factor
+  let at = Math.min(kept, Math.max(0, (playheadMs - start) / factor))
+  // Reversed, the same sound is heard at the mirrored moment. An untouched playhead still means "from the start".
+  if (draft.reverse.enabled && playheadMs > start) at = kept - at
+  const from = Math.min(at, Math.max(0, resultMs - PREVIEW_MS))
   return { fromMs: Math.round(from), toMs: Math.round(Math.min(resultMs, from + PREVIEW_MS)) }
 }
 
