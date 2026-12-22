@@ -103,7 +103,7 @@ describe('opening the mix', () => {
     open('/clips')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('checkbox', { name: 'Select Second song to merge' }))
+    await user.click(await screen.findByRole('checkbox', { name: 'Select Second song to merge or mix' }))
     await user.click(screen.getByRole('button', { name: 'Mix' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Mix' })).toBeInTheDocument()

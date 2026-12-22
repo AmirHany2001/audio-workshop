@@ -39,17 +39,76 @@
   font-size: 0.9rem;
 }
 
-.select {
+.cardPicked {
+  border-color: var(--pine);
+  box-shadow: 0 0 0 1px var(--pine);
+}
+
+.selectRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   font-size: 0.85rem;
 }
 
-.select input {
-  inline-size: 1.15rem;
-  block-size: 1.15rem;
-  accent-color: var(--pine);
+/* A round pill that says what it is for, instead of a bare square. The real checkbox lies invisibly on top of it, so
+   clicking, the keyboard and screen readers work as with any checkbox. */
+.select {
+  position: relative;
+  display: inline-flex;
+}
+
+.selectBox {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.selectBox:disabled {
+  cursor: not-allowed;
+}
+
+.selectPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.selectBox:hover:not(:disabled) + .selectPill {
+  border-color: var(--pine);
+}
+
+.selectBox:checked + .selectPill {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--heading);
+}
+
+.selectBox:focus-visible + .selectPill {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+.selectBox:disabled + .selectPill {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selectPill {
+    transition: none;
+  }
 }
 
 .reason {

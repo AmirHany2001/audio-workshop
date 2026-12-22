@@ -178,7 +178,10 @@ function Editor({
         <p>{t('editor.result', { duration: formatDuration(Math.max(0, resultMs)) })}</p>
         {blocking.map((p) => (
           <FormMessage key={p} kind="error">
-            {t(`editor.problem.${p}`)}
+            {t(`editor.problem.${p}`, {
+              total: Number(((draft.fade.inMs + draft.fade.outMs) / 1000).toFixed(1)),
+              length: Number((Math.max(0, resultMs) / 1000).toFixed(1)),
+            })}
           </FormMessage>
         ))}
         {found.includes('nothing') ? <p className={styles.muted}>{t('editor.problem.nothing')}</p> : null}

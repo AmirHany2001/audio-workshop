@@ -45,7 +45,7 @@ function open(clips: unknown[] = CLIPS, quota = QUOTA) {
   )
 }
 
-const box = (title: string) => screen.findByRole('checkbox', { name: `Select ${title} to merge` })
+const box = (title: string) => screen.findByRole('checkbox', { name: `Select ${title} to merge or mix` })
 
 beforeEach(() => sessionStorage.clear())
 

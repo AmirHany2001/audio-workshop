@@ -73,18 +73,25 @@ export function ClipCard({ clip, selection }: { clip: Clip; selection?: Selectio
   const errorKey = clip.errorCode && KNOWN_ERRORS.includes(clip.errorCode) ? clip.errorCode : 'UNKNOWN'
 
   return (
-    <li className={styles.card}>
+    <li className={`${styles.card} ${selection?.checked ? styles.cardPicked : ''}`}>
       {selection ? (
-        <label className={styles.select}>
-          <input
-            type="checkbox"
-            checked={selection.checked}
-            disabled={selection.disabled}
-            onChange={selection.onToggle}
-            aria-label={t('merge.select', { title: clip.title })}
-          />
+        <div className={styles.selectRow}>
+          <label className={styles.select}>
+            <input
+              type="checkbox"
+              className={styles.selectBox}
+              checked={selection.checked}
+              disabled={selection.disabled}
+              onChange={selection.onToggle}
+              aria-label={t('merge.select', { title: clip.title })}
+            />
+            <span className={styles.selectPill}>
+              <span aria-hidden="true">{selection.checked ? '✓' : '+'}</span>
+              {selection.checked ? t('merge.picked') : t('merge.pick')}
+            </span>
+          </label>
           {selection.reason ? <span className={styles.reason}>{selection.reason}</span> : null}
-        </label>
+        </div>
       ) : null}
       <div className={styles.head}>
         {renaming ? (
