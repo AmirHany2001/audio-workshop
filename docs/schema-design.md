@@ -259,6 +259,7 @@ Retention (ADR-008), all catch-up safe:
 - Reminder 1: `state='DONE' AND reminder_7d_sent_at IS NULL AND expires_at <= now() + interval '7 days'`. Set the column only after the mail send succeeds.
 - Reminder 2: the same with 2 days and `reminder_2d_sent_at`.
 - Purge: `state='DONE' AND expires_at <= now() AND reminder_2d_sent_at IS NOT NULL`, and the clip is not an input of a QUEUED or PROCESSING job (look it up through `clip_sources` joined to `edit_jobs`, and through `edit_jobs.input_clip_id`). Delete the storage object first, tolerate not-found, then mark `DELETED` (tombstone), clear the keys and set `quota_bytes = 0`. Using a clip as an input never changes its `expires_at`.
+- As built (Stage 3, 2026-12-22): a late second reminder moves `expires_at` two days ahead; a removed clip is deleted like a user delete (no tombstone); one mail per person lists all due clips.
 
 Derived clip (ADR-011), one transaction:
 1. Lock the user row (`FOR UPDATE`), check count and bytes quota.

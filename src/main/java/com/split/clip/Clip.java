@@ -90,6 +90,13 @@ public class Clip {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    /** Set by {@code ClipRetention} when the reminder mail really left; cleared when a new result starts a new life. */
+    @Column(name = "reminder_7d_sent_at")
+    private Instant firstReminderSentAt;
+
+    @Column(name = "reminder_2d_sent_at")
+    private Instant secondReminderSentAt;
+
     protected Clip() {
     }
 
@@ -124,6 +131,8 @@ public class Clip {
         // sourceKey stays until the source object is really deleted: it is the marker the sweep uses if the delete fails
         this.doneAt = now;
         this.expiresAt = expiresAt;
+        this.firstReminderSentAt = null;
+        this.secondReminderSentAt = null;
         this.errorCode = null;
     }
 

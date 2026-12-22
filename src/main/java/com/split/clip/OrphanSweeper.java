@@ -149,7 +149,7 @@ class OrphanSweeper {
     }
 
     /** Files first (a missing file is fine), then the row. False if the row was not DELETED any more. */
-    private boolean purge(UUID id) {
+    boolean purge(UUID id) {
         var keys = jdbc.sql("SELECT source_key, output_key FROM clips WHERE id = :id AND state = 'DELETED'")
                 .param("id", id).query((rs, n) -> new String[] {rs.getString(1), rs.getString(2)}).optional();
         if (keys.isEmpty()) {

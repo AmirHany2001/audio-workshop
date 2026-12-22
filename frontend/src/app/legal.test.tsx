@@ -20,7 +20,7 @@ describe('privacy notice and terms of use', () => {
     renderAt('/privacy')
     expect(await screen.findByRole('heading', { level: 1, name: 'Privacy notice' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'What we keep' })).toBeInTheDocument()
-    expect(screen.getByText(/Today nothing is deleted automatically/)).toBeInTheDocument()
+    expect(screen.getByText(/deleted automatically 30 days after/)).toBeInTheDocument()
   })
 
   it('the terms say the person uploading is responsible for the files', async () => {

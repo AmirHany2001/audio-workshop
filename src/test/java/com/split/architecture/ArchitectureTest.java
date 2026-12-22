@@ -65,7 +65,7 @@ class ArchitectureTest {
 
     @Test
     void clipDoesNotKnowEditing() {
-        onlyDependsOn("clip", "config", "identity", "media", "platform", "storage", "user").check(main);
+        onlyDependsOn("clip", "config", "identity", "mail", "media", "platform", "storage", "user").check(main);
     }
 
     @Test
