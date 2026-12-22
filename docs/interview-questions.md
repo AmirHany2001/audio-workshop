@@ -1579,3 +1579,10 @@ Do not let the screen promise something the server will not do. Our edit tools a
 Keep the API exact and make the screen friendly on top of it. The server's equaliser takes ten gains in decibels; the screen shows three sliders (low, middle, high), each setting a few bands together, with the ten behind a button for those who want them, and the slider shows the average when the bands differ. The echo takes a delay in milliseconds and a decay; the screen offers "light", "room" and "big hall" that fill in those two numbers, which stay visible and adjustable. The presets are only client-side shortcuts, so the server contract does not change and nothing new needs validating there. The same rules the server enforces (a pitch of zero is not an operation, a flat equaliser is nothing, reverse and loop are limited in length) are copied into small pure functions so the person sees the problem before sending, while the server remains the real judge.
 
 **ملاحظة:** الأزرار الجاهزة بتملى نفس الأرقام اللي السيرفر فاهمها، فمفيش تغيير في الباك إند.
+
+## Q191. How do you preview a server-side audio edit in the browser without lying to the user?
+
+**Answer:**
+Reproduce the server's pipeline as pure functions over the samples, in the same order and with the same numbers (the same echo formula, the same filter width, linear fades), and test them on tiny inputs: an impulse shows the echo, a ramp shows cut, reverse and loop, a later window must equal the same part of the whole. Only the piece that will be played is computed, starting a little earlier so that echo and filters are already running. What the browser cannot imitate (pitch shifting, loudness normalization) is not faked and not silently skipped: the preview is switched off and names the tool. A preview made before the last change is thrown away, and a line says it is close, not identical, because the real judge is the server. One honest cost: the browser must decode the whole file to cut a piece out of it, so the preview has a length cap.
+
+**ملاحظة:** المعاينة الناقصة أسوأ من مفيش معاينة، عشان كده لو فيه أداة مش بتتقلّد الأزرار بتتقفل ويتكتب السبب.

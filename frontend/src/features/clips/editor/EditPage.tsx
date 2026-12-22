@@ -27,6 +27,7 @@ import {
   type ToolId,
 } from './editModel'
 import { EditorWave } from './EditorWave'
+import { PreviewPanel } from './PreviewPanel'
 import { Tools } from './Tools'
 import { clipKey, useClip } from './useClip'
 import styles from './EditPage.module.css'
@@ -95,6 +96,7 @@ function Editor({
   const sizeBytes = currentSizeBytes(clip)
   const [draft, setDraft] = useState<Draft>(() => initialDraft(durationMs))
   const [problem, setProblem] = useState<string | null>(null)
+  const [playheadMs, setPlayheadMs] = useState(0)
 
   const drawable = hasAudio(clip) && sizeBytes != null && sizeBytes <= WAVEFORM_MAX_BYTES
   const audio = useQuery({
@@ -169,6 +171,7 @@ function Editor({
           onTrim={(startMs, endMs) => setDraft((d) => ({ ...d, trim: { ...d.trim, startMs, endMs } }))}
           rate={draft.speed.enabled ? draft.speed.factor : 1}
           gain={draft.volume.enabled ? previewGain(draft.volume.db) : 1}
+          onTime={setPlayheadMs}
         />
       ) : (
         <p className={styles.muted}>
@@ -185,6 +188,15 @@ function Editor({
       ) : null}
 
       <Tools clipId={clip.id} resultMs={Math.max(0, resultMs)} draft={draft} onChange={setDraft} />
+
+      <PreviewPanel
+        blob={audio.data}
+        draft={draft}
+        sourceMs={durationMs}
+        resultMs={Math.max(0, resultMs)}
+        playheadMs={playheadMs}
+        invalid={blocking.length > 0}
+      />
 
       <section className={styles.summary} aria-live="polite">
         <p>{t('editor.result', { duration: formatDuration(Math.max(0, resultMs)) })}</p>

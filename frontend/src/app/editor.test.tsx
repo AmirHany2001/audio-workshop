@@ -12,6 +12,11 @@ vi.mock('../features/clips/editor/EditorWave', () => ({
   EditorWave: ({ blob }: { blob: Blob }) => <div data-testid="wave">{blob.size}</div>,
 }))
 
+// jsdom cannot decode audio: the preview gets one second of silence instead.
+vi.mock('../features/clips/editor/decodeMono', () => ({
+  decodeMono: async () => ({ samples: new Float32Array(1000), sampleRate: 1000 }),
+}))
+
 const URL = 'http://localhost/api/v1'
 const TOKEN = { accessToken: 'access-1', tokenType: 'Bearer', expiresIn: 900 }
 const QUOTA = { clipsUsed: 1, clipsMax: 10, bytesUsed: 1024, bytesMax: 500 * 1024 * 1024 }
@@ -254,7 +259,7 @@ describe('the new tools on the screen', () => {
     await user.click(screen.getByRole('button', { name: 'Loop' }))
     await user.click(screen.getByRole('button', { name: 'Echo' }))
     await user.click(screen.getByRole('button', { name: 'Big hall' }))
-    expect(screen.getByText(/not heard in the player/)).toBeInTheDocument()
+    expect(screen.getByText(/The player above does not apply/)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Apply the edits' }))
 
@@ -336,5 +341,37 @@ describe('leaving a category, for every tool', () => {
 
     expect(screen.queryByTestId('tool-detail')).not.toBeInTheDocument()
     expect(screen.queryByRole('slider', { name: /dB|semitones|times|Speed|Strength|Repeats/ })).toBeNull()
+  })
+})
+
+describe('hearing the edit first', () => {
+  const clipWithSound = () => open('/clips/c1/edit', clip())
+
+  it('offers nothing until a tool is chosen, then plays a preview that a change throws away', async () => {
+    globalThis.URL.createObjectURL = vi.fn(() => 'blob:preview')
+    globalThis.URL.revokeObjectURL = vi.fn()
+    const user = userEvent.setup()
+    clipWithSound()
+    await screen.findByTestId('wave')
+    expect(screen.queryByRole('button', { name: 'Hear the start' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Fade' }))
+    await user.click(screen.getByRole('button', { name: 'Hear the start' }))
+    expect(await screen.findByLabelText('Hear it first', { selector: 'audio' })).toHaveAttribute(
+      'src',
+      'blob:preview',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
+    expect(screen.queryByLabelText('Hear it first', { selector: 'audio' })).not.toBeInTheDocument()
+  })
+
+  it('is switched off, with the reason, when a tool cannot be imitated', async () => {
+    const user = userEvent.setup()
+    clipWithSound()
+    await screen.findByTestId('wave')
+    await user.click(screen.getByRole('button', { name: 'Normalize' }))
+    expect(screen.getByRole('button', { name: 'Hear the end' })).toBeDisabled()
+    expect(screen.getByText('No preview with Normalize: the browser cannot imitate it.')).toBeInTheDocument()
   })
 })

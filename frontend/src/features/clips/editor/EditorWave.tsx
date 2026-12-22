@@ -13,19 +13,21 @@ type Props = {
   /** Preview only: the speed and a volume cut. The saved result always comes from the server. */
   rate: number
   gain: number
+  /** Where the playhead stands on the original clip, for the preview. */
+  onTime?: (ms: number) => void
 }
 
 const REGION_COLOR = 'rgba(255, 58, 32, 0.2)'
 
 /** The waveform with play, and the trim region to drag. Time runs left to right, even on the Arabic page. */
-export function EditorWave({ blob, trim, onTrim, rate, gain }: Props) {
+export function EditorWave({ blob, trim, onTrim, rate, gain, onTime }: Props) {
   const { t } = useTranslation()
   const container = useRef<HTMLDivElement>(null)
   const wave = useRef<WaveSurfer | null>(null)
   const region = useRef<Region | null>(null)
   const regions = useRef<ReturnType<typeof RegionsPlugin.create> | null>(null)
-  const latest = useRef({ trim, onTrim })
-  latest.current = { trim, onTrim }
+  const latest = useRef({ trim, onTrim, onTime })
+  latest.current = { trim, onTrim, onTime }
   const [ready, setReady] = useState(false)
   const [playing, setPlaying] = useState(false)
 
@@ -49,6 +51,7 @@ export function EditorWave({ blob, trim, onTrim, rate, gain }: Props) {
     wave.current = ws
     regions.current = plugin
     ws.on('ready', () => setReady(true))
+    ws.on('timeupdate', (seconds) => latest.current.onTime?.(Math.round(seconds * 1000)))
     ws.on('play', () => setPlaying(true))
     ws.on('pause', () => setPlaying(false))
     plugin.on('region-updated', (updated) => {
