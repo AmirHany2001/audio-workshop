@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -233,6 +233,63 @@ describe('categories and the chain of chosen tools', () => {
     expect(screen.getByRole('link', { name: 'Open the Mix screen with this clip' })).toHaveAttribute(
       'href',
       '/mix?clips=c1',
+    )
+  })
+})
+
+describe('the new tools on the screen', () => {
+  it('sends pitch, loop and a chosen echo with their numbers', async () => {
+    const user = userEvent.setup()
+    let body: unknown
+    open('/clips/c1/edit', clip())
+    server.use(
+      http.post(`${URL}/clips/c1/edits`, async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json(clip({ state: 'QUEUED' }), { status: 202 })
+      }),
+    )
+    await user.click(await screen.findByRole('tab', { name: 'Tone' }))
+    await user.click(screen.getByRole('button', { name: 'Pitch' }))
+    await user.click(screen.getByRole('tab', { name: 'Effects' }))
+    await user.click(screen.getByRole('button', { name: 'Loop' }))
+    await user.click(screen.getByRole('button', { name: 'Echo' }))
+    await user.click(screen.getByRole('button', { name: 'Big hall' }))
+    expect(screen.getByText(/not heard in the player/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Apply the edits' }))
+
+    await waitFor(() =>
+      expect(body).toEqual({
+        ops: [
+          { type: 'PITCH', semitones: 2 },
+          { type: 'LOOP', times: 2 },
+          { type: 'ECHO', delayMs: 600, decay: 0.6 },
+        ],
+      }),
+    )
+  })
+
+  it('asks to move a slider before an equaliser can be applied, and offers the ten bands', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    await user.click(await screen.findByRole('tab', { name: 'Tone' }))
+    await user.click(screen.getByRole('button', { name: 'Equaliser' }))
+    const apply = screen.getByRole('button', { name: 'Apply the edits' })
+    expect(apply).toBeDisabled()
+
+    fireEvent.change(screen.getByLabelText('Low (bass): 0 dB'), { target: { value: '6' } })
+    expect(apply).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Ten separate bands' }))
+    expect(screen.getByLabelText('31 Hz: +6 dB')).toBeInTheDocument()
+  })
+
+  it('says in words where the fades will be', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    await user.click(await screen.findByRole('button', { name: 'Fade' }))
+    expect(screen.getByTestId('fade-explain')).toHaveTextContent(
+      /louder from 0 to 1 s\. It gets quieter from \d+(\.\d)? to \d+/,
     )
   })
 })

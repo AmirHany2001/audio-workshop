@@ -17,7 +17,15 @@ import {
   WAVEFORM_MAX_BYTES,
   canEdit,
 } from './editApi'
-import { buildOps, initialDraft, previewGain, problems, resultDurationMs, type Draft } from './editModel'
+import {
+  buildOps,
+  initialDraft,
+  previewGain,
+  problems,
+  resultDurationMs,
+  type Draft,
+  type ToolId,
+} from './editModel'
 import { EditorWave } from './EditorWave'
 import { Tools } from './Tools'
 import { clipKey, useClip } from './useClip'
@@ -172,7 +180,11 @@ function Editor({
         </p>
       )}
 
-      <Tools clipId={clip.id} draft={draft} onChange={setDraft} />
+      {['pitch', 'reverse', 'loop', 'eq', 'echo'].some((id) => draft[id as ToolId].enabled) ? (
+        <p className={styles.muted}>{t('editor.notHeard')}</p>
+      ) : null}
+
+      <Tools clipId={clip.id} resultMs={Math.max(0, resultMs)} draft={draft} onChange={setDraft} />
 
       <section className={styles.summary} aria-live="polite">
         <p>{t('editor.result', { duration: formatDuration(Math.max(0, resultMs)) })}</p>

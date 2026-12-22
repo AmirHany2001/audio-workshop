@@ -190,3 +190,43 @@
   inline-size: 100%;
   accent-color: var(--scarlet);
 }
+
+.textButton {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mint);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.preset {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.preset[aria-pressed='true'] {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--heading);
+}
+
+.preset:focus-visible,
+.textButton:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}

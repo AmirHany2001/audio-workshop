@@ -6,10 +6,46 @@
 export const MIN_RESULT_MS = 1000
 export const SPEED = { min: 0.5, max: 2, step: 0.05 } as const
 export const VOLUME = { min: -40, max: 20, step: 1 } as const
+export const PITCH = { min: -12, max: 12, step: 1 } as const
+export const LOOP = { min: 2, max: 10, step: 1 } as const
+export const ECHO_DELAY = { min: 50, max: 1000, step: 10 } as const
+export const ECHO_DECAY = { min: 0.1, max: 0.9, step: 0.05 } as const
+export const EQ_DB = { min: -12, max: 12, step: 1 } as const
+/** The ten centre frequencies of the server's equaliser. */
+export const EQ_BANDS_HZ = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const
+/** Reverse and loop keep the sound in the server's memory, so the result may be at most this long. */
+export const MAX_EFFECT_MS = 10 * 60 * 1000
+
+/** The three simple sliders of the equaliser, each moving a few of the ten bands together. */
+export const EQ_GROUPS = { low: [0, 1, 2, 3], mid: [4, 5, 6], high: [7, 8, 9] } as const
+export type EqGroup = keyof typeof EQ_GROUPS
+
+export const ECHO_PRESETS = {
+  light: { delayMs: 150, decay: 0.25 },
+  room: { delayMs: 250, decay: 0.4 },
+  hall: { delayMs: 600, decay: 0.6 },
+} as const
+export type EchoPreset = keyof typeof ECHO_PRESETS
+
+/** What a simple slider shows: the average of its bands (they can differ after using the ten sliders). */
+export function groupGain(gains: number[], group: EqGroup): number {
+  const bands: readonly number[] = EQ_GROUPS[group]
+  return Math.round(bands.reduce((sum, i) => sum + gains[i]!, 0) / bands.length)
+}
+
+export function withGroupGain(gains: number[], group: EqGroup, db: number): number[] {
+  const bands: readonly number[] = EQ_GROUPS[group]
+  return gains.map((g, i) => (bands.includes(i) ? db : g))
+}
 
 export type Draft = {
   trim: { enabled: boolean; startMs: number; endMs: number }
   speed: { enabled: boolean; factor: number }
+  pitch: { enabled: boolean; semitones: number }
+  reverse: { enabled: boolean }
+  loop: { enabled: boolean; times: number }
+  eq: { enabled: boolean; gains: number[] }
+  echo: { enabled: boolean; delayMs: number; decay: number }
   fade: { enabled: boolean; inMs: number; outMs: number }
   volume: { enabled: boolean; db: number }
   normalize: { enabled: boolean }
@@ -18,14 +54,31 @@ export type Draft = {
 export type Operation =
   | { type: 'TRIM'; startMs: number; endMs: number }
   | { type: 'SPEED'; factor: number }
+  | { type: 'PITCH'; semitones: number }
+  | { type: 'REVERSE' }
+  | { type: 'LOOP'; times: number }
+  | { type: 'EQ'; gainsDb: number[] }
+  | { type: 'ECHO'; delayMs: number; decay: number }
   | { type: 'FADE'; inMs: number; outMs: number }
   | { type: 'VOLUME'; db: number }
   | { type: 'NORMALIZE' }
 
-export type ToolId = 'trim' | 'speed' | 'fade' | 'volume' | 'normalize'
+export type ToolId =
+  'trim' | 'speed' | 'pitch' | 'reverse' | 'loop' | 'eq' | 'echo' | 'fade' | 'volume' | 'normalize'
 
 /** The order the server applies the tools in, whatever order the person chose them in. */
-export const TOOL_ORDER: ToolId[] = ['trim', 'speed', 'fade', 'volume', 'normalize']
+export const TOOL_ORDER: ToolId[] = [
+  'trim',
+  'speed',
+  'pitch',
+  'reverse',
+  'loop',
+  'eq',
+  'echo',
+  'fade',
+  'volume',
+  'normalize',
+]
 
 /** The tools that are on, in the order they will be applied: the chain of chips. */
 export function chain(draft: Draft): ToolId[] {
@@ -37,39 +90,52 @@ export function withTool(draft: Draft, id: ToolId, enabled: boolean): Draft {
 }
 
 /** The categories the tools are grouped in on screen. A category with no tools is not shown. */
-export const CATEGORIES: { id: 'cutLevel' | 'tone' | 'sounds'; tools: ToolId[] }[] = [
+export const CATEGORIES: { id: 'cutLevel' | 'tone' | 'effects' | 'sounds'; tools: ToolId[] }[] = [
   { id: 'cutLevel', tools: ['trim', 'fade', 'volume', 'normalize'] },
-  { id: 'tone', tools: ['speed'] },
+  { id: 'tone', tools: ['speed', 'pitch', 'eq'] },
+  { id: 'effects', tools: ['echo', 'reverse', 'loop'] },
   { id: 'sounds', tools: [] },
 ]
 
-export type Problem = 'nothing' | 'range' | 'tooShort' | 'fade'
+export type Problem = 'nothing' | 'range' | 'tooShort' | 'fade' | 'pitchZero' | 'eqFlat' | 'tooLong'
 
 export function initialDraft(durationMs: number): Draft {
   return {
     trim: { enabled: false, startMs: 0, endMs: durationMs },
     speed: { enabled: false, factor: 1 },
+    pitch: { enabled: false, semitones: 2 },
+    reverse: { enabled: false },
+    loop: { enabled: false, times: 2 },
+    eq: { enabled: false, gains: EQ_BANDS_HZ.map(() => 0) },
+    echo: { enabled: false, ...ECHO_PRESETS.room },
     fade: { enabled: false, inMs: 1000, outMs: 1000 },
     volume: { enabled: false, db: 0 },
     normalize: { enabled: false },
   }
 }
 
-/** Only the tools that are switched on. The order does not matter: the server always applies trim, speed, fade, volume, normalize. */
+/** Only the tools that are switched on. The order does not matter: the server applies them in TOOL_ORDER. */
 export function buildOps(draft: Draft): Operation[] {
   const ops: Operation[] = []
   if (draft.trim.enabled) ops.push({ type: 'TRIM', startMs: draft.trim.startMs, endMs: draft.trim.endMs })
   if (draft.speed.enabled) ops.push({ type: 'SPEED', factor: draft.speed.factor })
+  if (draft.pitch.enabled) ops.push({ type: 'PITCH', semitones: draft.pitch.semitones })
+  if (draft.reverse.enabled) ops.push({ type: 'REVERSE' })
+  if (draft.loop.enabled) ops.push({ type: 'LOOP', times: draft.loop.times })
+  if (draft.eq.enabled) ops.push({ type: 'EQ', gainsDb: draft.eq.gains })
+  if (draft.echo.enabled) ops.push({ type: 'ECHO', delayMs: draft.echo.delayMs, decay: draft.echo.decay })
   if (draft.fade.enabled) ops.push({ type: 'FADE', inMs: draft.fade.inMs, outMs: draft.fade.outMs })
   if (draft.volume.enabled) ops.push({ type: 'VOLUME', db: draft.volume.db })
   if (draft.normalize.enabled) ops.push({ type: 'NORMALIZE' })
   return ops
 }
 
-/** How long the result will be: the kept part, divided by the speed. */
+/** How long the result will be: the kept part, divided by the speed, times the loop, plus the echo's tail. */
 export function resultDurationMs(draft: Draft, durationMs: number): number {
   let length = draft.trim.enabled ? draft.trim.endMs - draft.trim.startMs : durationMs
   if (draft.speed.enabled) length = Math.round(length / draft.speed.factor)
+  if (draft.loop.enabled) length *= draft.loop.times
+  if (draft.echo.enabled) length += draft.echo.delayMs
   return length
 }
 
@@ -81,6 +147,9 @@ export function problems(draft: Draft, durationMs: number): Problem[] {
   if (draft.trim.enabled && (startMs < 0 || startMs >= endMs || endMs > durationMs)) found.push('range')
   const length = resultDurationMs(draft, durationMs)
   if (length < MIN_RESULT_MS && !found.includes('range')) found.push('tooShort')
+  if (draft.pitch.enabled && draft.pitch.semitones === 0) found.push('pitchZero')
+  if (draft.eq.enabled && draft.eq.gains.every((g) => g === 0)) found.push('eqFlat')
+  if ((draft.reverse.enabled || draft.loop.enabled) && length > MAX_EFFECT_MS) found.push('tooLong')
   if (draft.fade.enabled) {
     const { inMs, outMs } = draft.fade
     if (inMs < 0 || outMs < 0 || (inMs === 0 && outMs === 0) || inMs + outMs > length) found.push('fade')

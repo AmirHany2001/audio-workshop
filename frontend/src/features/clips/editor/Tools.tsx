@@ -2,11 +2,33 @@ import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LinkButton } from '../../../shared/ui/Button'
 import { CategoryTabs } from './CategoryTabs'
-import { CATEGORIES, SPEED, VOLUME, chain, withTool, type Draft, type ToolId } from './editModel'
+import {
+  CATEGORIES,
+  ECHO_DECAY,
+  ECHO_DELAY,
+  ECHO_PRESETS,
+  EQ_BANDS_HZ,
+  EQ_DB,
+  EQ_GROUPS,
+  LOOP,
+  PITCH,
+  SPEED,
+  VOLUME,
+  chain,
+  groupGain,
+  withGroupGain,
+  withTool,
+  type Draft,
+  type EchoPreset,
+  type EqGroup,
+  type ToolId,
+} from './editModel'
 import styles from './Tools.module.css'
 
 type Props = {
   clipId: string
+  /** How long the result will be, to say where the fades are. */
+  resultMs: number
   draft: Draft
   onChange: (next: Draft) => void
 }
@@ -48,7 +70,40 @@ function SecondsField({
   )
 }
 
-export function Tools({ clipId, draft, onChange }: Props) {
+/** A labelled range slider. Numbers always run left to right. */
+function Slider({
+  label,
+  range,
+  value,
+  onChange,
+}: {
+  label: string
+  range: { min: number; max: number; step: number }
+  value: number
+  onChange: (value: number) => void
+}) {
+  const id = useId()
+  return (
+    <div className={styles.field}>
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="range"
+        dir="ltr"
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  )
+}
+
+const signed = (db: number) => `${db > 0 ? '+' : ''}${db}`
+const seconds = (ms: number) => Number((ms / 1000).toFixed(1))
+
+export function Tools({ clipId, resultMs, draft, onChange }: Props) {
   const { t, i18n } = useTranslation()
   const rtl = i18n.dir() === 'rtl'
   const [category, setCategory] = useState<string>(CATEGORIES[0]!.id)
@@ -57,8 +112,7 @@ export function Tools({ clipId, draft, onChange }: Props) {
   const [forward, setForward] = useState(true)
   const set = <K extends ToolId>(key: K, value: Partial<Draft[K]>) =>
     onChange({ ...draft, [key]: { ...draft[key], ...value } })
-  const sliderId = useId()
-  const volumeId = useId()
+  const [allBands, setAllBands] = useState(false)
 
   const current = CATEGORIES.find((c) => c.id === category) ?? CATEGORIES[0]!
   const fly = (forward ? 55 : -55) * (rtl ? -1 : 1)
@@ -141,21 +195,94 @@ export function Tools({ clipId, draft, onChange }: Props) {
             </div>
           ) : null}
           {selected === 'speed' ? (
-            <div className={styles.field}>
-              <label htmlFor={sliderId}>
-                {t('editor.speed.value', { value: draft.speed.factor.toFixed(2) })}
-              </label>
-              <input
-                id={sliderId}
-                type="range"
-                dir="ltr"
-                min={SPEED.min}
-                max={SPEED.max}
-                step={SPEED.step}
-                value={draft.speed.factor}
-                onChange={(e) => set('speed', { factor: Number(e.target.value) })}
+            <Slider
+              label={t('editor.speed.value', { value: draft.speed.factor.toFixed(2) })}
+              range={SPEED}
+              value={draft.speed.factor}
+              onChange={(factor) => set('speed', { factor })}
+            />
+          ) : null}
+          {selected === 'pitch' ? (
+            <Slider
+              label={t('editor.pitch.value', { value: signed(draft.pitch.semitones) })}
+              range={PITCH}
+              value={draft.pitch.semitones}
+              onChange={(semitones) => set('pitch', { semitones })}
+            />
+          ) : null}
+          {selected === 'loop' ? (
+            <Slider
+              label={t('editor.loop.value', { value: draft.loop.times })}
+              range={LOOP}
+              value={draft.loop.times}
+              onChange={(times) => set('loop', { times })}
+            />
+          ) : null}
+          {selected === 'eq' ? (
+            <>
+              {(Object.keys(EQ_GROUPS) as EqGroup[]).map((group) => (
+                <Slider
+                  key={group}
+                  label={t(`editor.eq.${group}`, { value: signed(groupGain(draft.eq.gains, group)) })}
+                  range={EQ_DB}
+                  value={groupGain(draft.eq.gains, group)}
+                  onChange={(db) => set('eq', { gains: withGroupGain(draft.eq.gains, group, db) })}
+                />
+              ))}
+              <button
+                type="button"
+                className={styles.textButton}
+                aria-expanded={allBands}
+                onClick={() => setAllBands(!allBands)}
+              >
+                {t('editor.eq.advanced')}
+              </button>
+              {allBands
+                ? EQ_BANDS_HZ.map((hz, i) => (
+                    <Slider
+                      key={hz}
+                      label={t('editor.eq.band', { hz, value: signed(draft.eq.gains[i]!) })}
+                      range={EQ_DB}
+                      value={draft.eq.gains[i]!}
+                      onChange={(db) =>
+                        set('eq', { gains: draft.eq.gains.map((g, at) => (at === i ? db : g)) })
+                      }
+                    />
+                  ))
+                : null}
+            </>
+          ) : null}
+          {selected === 'echo' ? (
+            <>
+              <div className={styles.presets} role="group" aria-label={t('editor.echo.presets')}>
+                {(Object.keys(ECHO_PRESETS) as EchoPreset[]).map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className={styles.preset}
+                    aria-pressed={
+                      draft.echo.delayMs === ECHO_PRESETS[name].delayMs &&
+                      draft.echo.decay === ECHO_PRESETS[name].decay
+                    }
+                    onClick={() => set('echo', ECHO_PRESETS[name])}
+                  >
+                    {t(`editor.echo.${name}`)}
+                  </button>
+                ))}
+              </div>
+              <Slider
+                label={t('editor.echo.delay', { value: draft.echo.delayMs / 1000 })}
+                range={ECHO_DELAY}
+                value={draft.echo.delayMs}
+                onChange={(delayMs) => set('echo', { delayMs })}
               />
-            </div>
+              <Slider
+                label={t('editor.echo.decay', { value: Math.round(draft.echo.decay * 100) })}
+                range={ECHO_DECAY}
+                value={draft.echo.decay}
+                onChange={(decay) => set('echo', { decay: Math.round(decay * 100) / 100 })}
+              />
+            </>
           ) : null}
           {selected === 'fade' ? (
             <div className={styles.row}>
@@ -171,22 +298,24 @@ export function Tools({ clipId, draft, onChange }: Props) {
               />
             </div>
           ) : null}
+          {selected === 'fade' && draft.fade.inMs + draft.fade.outMs <= resultMs ? (
+            <p className={styles.hint} data-testid="fade-explain">
+              {draft.fade.inMs > 0 ? `${t('editor.fade.explainIn', { to: seconds(draft.fade.inMs) })} ` : ''}
+              {draft.fade.outMs > 0
+                ? t('editor.fade.explainOut', {
+                    from: seconds(resultMs - draft.fade.outMs),
+                    to: seconds(resultMs),
+                  })
+                : ''}
+            </p>
+          ) : null}
           {selected === 'volume' ? (
-            <div className={styles.field}>
-              <label htmlFor={volumeId}>
-                {t('editor.volume.value', { value: `${draft.volume.db > 0 ? '+' : ''}${draft.volume.db}` })}
-              </label>
-              <input
-                id={volumeId}
-                type="range"
-                dir="ltr"
-                min={VOLUME.min}
-                max={VOLUME.max}
-                step={VOLUME.step}
-                value={draft.volume.db}
-                onChange={(e) => set('volume', { db: Number(e.target.value) })}
-              />
-            </div>
+            <Slider
+              label={t('editor.volume.value', { value: signed(draft.volume.db) })}
+              range={VOLUME}
+              value={draft.volume.db}
+              onChange={(db) => set('volume', { db })}
+            />
           ) : null}
         </div>
       ) : null}

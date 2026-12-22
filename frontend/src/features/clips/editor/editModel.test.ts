@@ -4,6 +4,8 @@ import {
   TOOL_ORDER,
   buildOps,
   chain,
+  groupGain,
+  withGroupGain,
   initialDraft,
   previewGain,
   problems,
@@ -131,5 +133,41 @@ describe('the chain of chosen tools', () => {
   it('every tool is in exactly one category', () => {
     const placed = CATEGORIES.flatMap((c) => c.tools).sort()
     expect(placed).toEqual([...TOOL_ORDER].sort())
+  })
+})
+
+describe('the new tools', () => {
+  const on = (...ids: Parameters<typeof withTool>[1][]) =>
+    ids.reduce((draft, id) => withTool(draft, id, true), initialDraft(30_000))
+
+  it('sends them with the server names, in the server order', () => {
+    expect(buildOps(on('echo', 'loop', 'eq', 'reverse', 'pitch'))).toEqual([
+      { type: 'PITCH', semitones: 2 },
+      { type: 'REVERSE' },
+      { type: 'LOOP', times: 2 },
+      { type: 'EQ', gainsDb: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+      { type: 'ECHO', delayMs: 250, decay: 0.4 },
+    ])
+  })
+
+  it('counts the loop and the echo tail in the length', () => {
+    expect(resultDurationMs(on('loop', 'echo'), 30_000)).toBe(60_250)
+  })
+
+  it('finds a pitch of zero, a flat equaliser, and a reverse or loop that is too long', () => {
+    const still = on('pitch')
+    still.pitch.semitones = 0
+    expect(problems(still, 30_000)).toContain('pitchZero')
+    expect(problems(on('eq'), 30_000)).toContain('eqFlat')
+    expect(problems(on('loop'), 6 * 60_000)).toContain('tooLong')
+    expect(problems(on('loop'), 5 * 60_000)).not.toContain('tooLong')
+    expect(problems(on('reverse'), 11 * 60_000)).toContain('tooLong')
+  })
+
+  it('moves a few bands together with a simple slider', () => {
+    const gains = withGroupGain(initialDraft(1000).eq.gains, 'low', 6)
+    expect(gains).toEqual([6, 6, 6, 6, 0, 0, 0, 0, 0, 0])
+    expect(groupGain(gains, 'low')).toBe(6)
+    expect(groupGain(gains, 'high')).toBe(0)
   })
 })
