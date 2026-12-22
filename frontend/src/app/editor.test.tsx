@@ -375,3 +375,14 @@ describe('hearing the edit first', () => {
     expect(screen.getByText('No preview with Normalize: the browser cannot imitate it.')).toBeInTheDocument()
   })
 })
+
+describe('a result short enough to hear whole', () => {
+  it('has one button instead of three that would all do the same', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip({ sourceDurationMs: 10000 }))
+    await screen.findByTestId('wave')
+    await user.click(screen.getByRole('button', { name: 'Fade' }))
+    expect(screen.getByRole('button', { name: 'Hear the result' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hear the end' })).not.toBeInTheDocument()
+  })
+})

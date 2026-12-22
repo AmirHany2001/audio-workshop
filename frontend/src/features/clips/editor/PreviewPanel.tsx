@@ -1,10 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { formatDuration } from '../../../shared/format'
 import { Button } from '../../../shared/ui/Button'
 import { FormMessage } from '../../../shared/ui/FormMessage'
 import { decodeMono } from './decodeMono'
 import { chain, type Draft } from './editModel'
-import { MAX_PREVIEW_SOURCE_MS, blockingTools, renderPreview, toWav, windowFor, type Spot } from './preview'
+import {
+  MAX_PREVIEW_SOURCE_MS,
+  PREVIEW_MS,
+  blockingTools,
+  renderPreview,
+  toWav,
+  windowFor,
+  type Spot,
+  type Window,
+} from './preview'
 import styles from './PreviewPanel.module.css'
 
 type Props = {
@@ -26,6 +36,7 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
   const [url, setUrl] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [playing, setPlaying] = useState<Window | null>(null)
   const decoded = useRef<{ blob: Blob; audio: ReturnType<typeof decodeMono> } | null>(null)
   const version = useRef(0)
   const speed = draft.speed.enabled ? draft.speed.factor : 1
@@ -36,6 +47,7 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
     version.current++
     setUrl(null)
     setBusy(false)
+    setPlaying(null)
   }, [edit, blob])
   useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url])
 
@@ -50,6 +62,9 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
         ? t('editor.preview.noAudio')
         : null
 
+  // A short result fits in one preview: three buttons would all play the same thing.
+  const short = resultMs <= PREVIEW_MS
+
   async function hear(spot: Spot) {
     if (!blob) return
     const mine = ++version.current
@@ -62,6 +77,7 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
       if (version.current !== mine) return
       const window = windowFor(spot, draft, sourceMs, resultMs, playheadMs)
       const out = renderPreview(samples, sampleRate, draft, window)
+      setPlaying(window)
       setUrl(URL.createObjectURL(new Blob([toWav(out, sampleRate)], { type: 'audio/wav' })))
     } catch {
       decoded.current = null
@@ -74,14 +90,14 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
     <section className={styles.preview} aria-label={t('editor.preview.title')}>
       <h2 className={styles.title}>{t('editor.preview.title')}</h2>
       <div className={styles.buttons}>
-        {SPOTS.map((spot) => (
+        {(short ? (['start'] as Spot[]) : SPOTS).map((spot) => (
           <Button
             key={spot}
             variant="ghost"
             disabled={reason !== null || invalid || busy}
             onClick={() => void hear(spot)}
           >
-            {t(`editor.preview.${spot}`)}
+            {t(short ? 'editor.preview.all' : `editor.preview.${spot}`)}
           </Button>
         ))}
       </div>
@@ -92,6 +108,14 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
         </p>
       ) : null}
       {failed ? <FormMessage kind="error">{t('editor.preview.failed')}</FormMessage> : null}
+      {url && playing && !short ? (
+        <p className={styles.note}>
+          {t('editor.preview.range', {
+            from: formatDuration(playing.fromMs),
+            to: formatDuration(playing.toMs),
+          })}
+        </p>
+      ) : null}
       {url ? (
         <audio
           controls

@@ -272,6 +272,8 @@
   "editor.done": "Your edit is ready.",
   "editor.apply": "Apply the edits",
   "editor.preview.title": "Hear it first",
+  "editor.preview.all": "Hear the result",
+  "editor.preview.range": "Playing the result from {{from}} to {{to}}.",
   "editor.preview.start": "Hear the start",
   "editor.preview.end": "Hear the end",
   "editor.preview.here": "Hear from the playhead",

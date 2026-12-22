@@ -272,6 +272,8 @@
   "editor.done": "تم التعديل وأصبح جاهزًا.",
   "editor.apply": "طبّق التعديلات",
   "editor.preview.title": "اسمع قبل ما تطبّق",
+  "editor.preview.all": "اسمع الناتج",
+  "editor.preview.range": "بيتشغّل الناتج من {{from}} لحد {{to}}.",
   "editor.preview.start": "اسمع البداية",
   "editor.preview.end": "اسمع النهاية",
   "editor.preview.here": "اسمع من خط التشغيل",
