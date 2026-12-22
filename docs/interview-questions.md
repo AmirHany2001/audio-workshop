@@ -1607,3 +1607,10 @@ I did not choose by reading about filters; I built a test with a known answer. T
 Make deletion depend on evidence, not only on a date. A finished clip has `expires_at`, and two columns that record that each reminder was really accepted by the mail provider. The purge needs the date to be past and the second reminder to be recorded, and if that reminder goes out late, the date is moved so the person still gets the promised two days. So a broken mail provider keeps files instead of losing them. Every query means "everything that is due", never "since the last run", so a host that slept does the same work late. The claim is one guarded UPDATE: it only matches if the clip is still DONE, still overdue and not an input of a waiting merge or mix, so an edit started a moment earlier wins. Then files are removed, then the row; if a step fails the orphan sweep finishes it. A new result clears the reminder columns, because it starts a new 30 days.
 
 **ملاحظة:** القاعدة: من غير تذكير اتبعت فعلًا مفيش مسح، والفشل دايمًا في اتجاه إن الملف يفضل.
+
+## Q195. A user uploaded a file and could not use it. What was wrong and how did you fix it?
+
+**Answer:**
+Two states looked like one to the person. An upload only stored the file (`UPLOADED`); merge and mix need a finished result (`DONE`), which only an edit produced, and the screen did not say so. Better error text would have explained the rule, but the rule itself served nobody, so we removed the gap: the upload now publishes a `ClipUploaded` event inside its own transaction and the editing side queues a conversion job with no operations. It is the same queue, the same retries and the same completion code as an edit, so no new path to maintain. The event keeps the dependency direction (the clip package does not know the editing package). Because the listener runs inside the transaction, a clip can never be stored without its job. The costs are honest ones: every upload now uses the worker, and the privacy notice had to change, since an untouched upload no longer disappears after 24 hours.
+
+**ملاحظة:** لما قاعدة صحيحة تقنيًا تلخبط المستخدم، ساعات الحل إنك تشيل الخطوة، مش تشرحها.

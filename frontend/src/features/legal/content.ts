@@ -38,7 +38,7 @@ const privacyEn: Document = {
     {
       heading: 'How long we keep it',
       paragraphs: [
-        'Your account stays until you delete it. A finished clip is deleted automatically 30 days after it was made or last edited. We e-mail you about 7 days and 2 days before, and nothing is deleted unless that second reminder was sent. A file you upload and do not edit is deleted after 24 hours. A deleted clip cannot be brought back.',
+        'Your account stays until you delete it. A file you upload is converted to an MP3 clip at once. A finished clip is deleted automatically 30 days after it was made or last edited. We e-mail you about 7 days and 2 days before, and nothing is deleted unless that second reminder was sent. A deleted clip cannot be brought back.',
         'You can delete a file at any time, and you can delete your whole account from the Account page. That removes your account, your files from storage, and your sessions and consent records.',
         'Two things can remain after that: a line in the admin log that says an account was deleted (it contains the e-mail address), and a ban entry if the account was banned, so the ban cannot be skipped by signing up again.',
       ],
@@ -148,7 +148,7 @@ const privacyAr: Document = {
     {
       heading: 'إلى متى نحتفظ بها',
       paragraphs: [
-        'يبقى حسابك حتى تحذفه أنت. أما المقطع الجاهز فيُحذف تلقائيًا بعد 30 يومًا من إنشائه أو آخر تعديل عليه. نرسل لك تذكيرًا قبل ذلك بنحو 7 أيام ثم بيومين، ولا يُحذف شيء ما لم يُرسل التذكير الثاني. والملف الذي ترفعه ولا تعدّله يُحذف بعد 24 ساعة. المقطع المحذوف لا يمكن استرجاعه.',
+        'يبقى حسابك حتى تحذفه أنت. والملف الذي ترفعه يُحوَّل فورًا إلى مقطع MP3. أما المقطع الجاهز فيُحذف تلقائيًا بعد 30 يومًا من إنشائه أو آخر تعديل عليه. نرسل لك تذكيرًا قبل ذلك بنحو 7 أيام ثم بيومين، ولا يُحذف شيء ما لم يُرسل التذكير الثاني. المقطع المحذوف لا يمكن استرجاعه.',
         'يمكنك حذف أي ملف في أي وقت، وحذف حسابك كله من صفحة الحساب. وهذا يزيل حسابك وملفاتك من التخزين وجلساتك وسجلات موافقتك.',
         'قد يبقى بعد ذلك أمران: سطر في سجل الإدارة يقول إن حسابًا حُذف (ويحتوي البريد الإلكتروني)، وقيد حظر إن كان الحساب محظورًا، حتى لا يُتجاوز الحظر بالتسجيل من جديد.',
       ],

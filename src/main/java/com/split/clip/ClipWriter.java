@@ -2,6 +2,7 @@ package com.split.clip;
 
 import com.split.platform.ApiException;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,8 +16,11 @@ class ClipWriter {
 
     private final ClipRepository clips;
 
-    ClipWriter(ClipRepository clips) {
+    private final ApplicationEventPublisher events;
+
+    ClipWriter(ClipRepository clips, ApplicationEventPublisher events) {
         this.clips = clips;
+        this.events = events;
     }
 
     /** The upload worked: the clip becomes UPLOADED and its reservation shrinks to what its result can need. */
@@ -29,6 +33,7 @@ class ClipWriter {
         clip.setSourceSizeBytes(sizeBytes);
         clip.setSourceDurationMs(durationMs);
         clip.setQuotaBytes(quotaBytes);
+        events.publishEvent(new ClipUploaded(clip.getOwner().getId(), clipId));
     }
 
     /** The upload did not become a clip: the row goes, so the reserved space is free again at once. */

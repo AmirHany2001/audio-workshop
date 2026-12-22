@@ -64,6 +64,21 @@ public class JobQueue {
     }
 
     /**
+     * Queues the conversion of a file that just arrived into a finished MP3 clip. No rules of an edit apply (a file
+     * shorter than the shortest edit result is still the person's file), and the room was reserved by the upload.
+     * Joins the upload's transaction.
+     */
+    @Transactional
+    public void prepare(Long ownerId, UUID clipId) {
+        Clip clip = clips.findOwned(clipId, ownerId).orElseThrow(() -> new ApiException(ClipErrorCode.CLIP_NOT_FOUND));
+        clip.setOps("[]");
+        clip.setState(ClipState.QUEUED);
+        clips.saveAndFlush(clip);
+        EditJob job = jobs.saveAndFlush(EditJob.forClip(users.getReferenceById(ownerId), clip, clock.instant()));
+        events.publishEvent(new JobQueued(job.getId()));
+    }
+
+    /**
      * Puts the clip's edit in the queue. The clip must be the caller's and UPLOADED (first edit) or DONE (editing a
      * result again). The operations are checked against the clip's current length first. A second submit, even at the
      * same instant, is refused: the clip's version check stops a concurrent change, and the database's unique index is

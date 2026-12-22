@@ -189,7 +189,13 @@ function Editor({
         <p className={styles.muted}>{t('editor.notHeard')}</p>
       ) : null}
 
-      <Tools clipId={clip.id} resultMs={Math.max(0, resultMs)} draft={draft} onChange={setDraft} />
+      <Tools
+        clipId={clip.id}
+        canMix={clip.state === 'DONE'}
+        resultMs={Math.max(0, resultMs)}
+        draft={draft}
+        onChange={setDraft}
+      />
 
       <PreviewPanel
         blob={audio.data}

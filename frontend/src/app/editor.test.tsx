@@ -233,12 +233,21 @@ describe('categories and the chain of chosen tools', () => {
 
   it('offers the Mix screen with this clip under Sounds', async () => {
     const user = userEvent.setup()
-    open('/clips/c1/edit', clip())
+    open('/clips/c1/edit', clip({ state: 'DONE', outputDurationMs: 30000 }))
     await user.click(await screen.findByRole('tab', { name: 'Sounds' }))
     expect(screen.getByRole('link', { name: 'Open the Mix screen with this clip' })).toHaveAttribute(
       'href',
       '/mix?clips=c1',
     )
+  })
+
+  it('does not send an unfinished clip to the Mix screen', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    await user.click(await screen.findByRole('tab', { name: 'Sounds' }))
+
+    expect(screen.queryByRole('link', { name: 'Open the Mix screen with this clip' })).toBeNull()
+    expect(screen.getByText(/not finished yet/)).toBeInTheDocument()
   })
 })
 

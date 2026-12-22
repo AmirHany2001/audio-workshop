@@ -334,6 +334,7 @@
   "editor.chain.remove": "Remove {{tool}}",
   "editor.sounds.hint": "Ready-made sounds are laid over a clip on the Mix screen, which makes a new clip and keeps this one.",
   "editor.sounds.open": "Open the Mix screen with this clip",
+  "editor.sounds.notReady": "This clip is not finished yet. Apply an edit first, then you can add sounds to it.",
   "editor.result": "The result will be {{duration}} long.",
   "editor.problem.nothing": "Choose at least one tool to apply.",
   "editor.problem.range": "The start must be before the end, inside the clip.",

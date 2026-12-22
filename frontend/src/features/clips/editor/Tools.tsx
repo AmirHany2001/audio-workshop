@@ -28,6 +28,7 @@ import styles from './Tools.module.css'
 
 type Props = {
   clipId: string
+  canMix: boolean
   /** How long the result will be, to say where the fades are. */
   resultMs: number
   draft: Draft
@@ -104,7 +105,7 @@ function Slider({
 const signed = (db: number) => `${db > 0 ? '+' : ''}${db}`
 const seconds = (ms: number) => Number((ms / 1000).toFixed(1))
 
-export function Tools({ clipId, resultMs, draft, onChange }: Props) {
+export function Tools({ clipId, canMix, resultMs, draft, onChange }: Props) {
   const { t, i18n } = useTranslation()
   const rtl = i18n.dir() === 'rtl'
   const [category, setCategory] = useState<string>(CATEGORIES[0]!.id)
@@ -180,9 +181,13 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
         ) : (
           <div className={styles.soundsNote}>
             <p>{t('editor.sounds.hint')}</p>
-            <LinkButton to={`/mix?clips=${clipId}`} variant="secondary">
-              {t('editor.sounds.open')}
-            </LinkButton>
+            {canMix ? (
+              <LinkButton to={`/mix?clips=${clipId}`} variant="secondary">
+                {t('editor.sounds.open')}
+              </LinkButton>
+            ) : (
+              <p>{t('editor.sounds.notReady')}</p>
+            )}
           </div>
         )}
       </div>
