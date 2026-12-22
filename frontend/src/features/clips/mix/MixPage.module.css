@@ -13,7 +13,7 @@
 }
 
 .back {
-  color: var(--text-muted);
+  justify-self: start;
 }
 
 .note {

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { LinkButton } from '../../../shared/ui/Button'
+import { LinkButton, buttonClass } from '../../../shared/ui/Button'
 import { CategoryTabs } from './CategoryTabs'
 import {
   CATEGORIES,
@@ -133,6 +133,15 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
   }
 
   const chosen = chain(draft)
+  // The numbers of a tool are shown only inside its own category: leaving it hides them.
+  const shown = selected && current.tools.includes(selected) ? selected : null
+
+  /** From a chip: go to the tool's category and show its numbers. */
+  function edit(id: ToolId) {
+    const home = CATEGORIES.find((c) => c.tools.includes(id))
+    if (home) changeCategory(home.id)
+    setSelected(id)
+  }
 
   return (
     <section className={styles.tools} aria-label={t('editor.tools')}>
@@ -177,10 +186,10 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
         )}
       </div>
 
-      {selected ? (
-        <div className={styles.detail}>
-          <p className={styles.hint}>{t(`editor.${selected}.hint`)}</p>
-          {selected === 'trim' ? (
+      {shown ? (
+        <div className={styles.detail} data-testid="tool-detail">
+          <p className={styles.hint}>{t(`editor.${shown}.hint`)}</p>
+          {shown === 'trim' ? (
             <div className={styles.row}>
               <SecondsField
                 label={t('editor.trim.start')}
@@ -194,7 +203,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               />
             </div>
           ) : null}
-          {selected === 'speed' ? (
+          {shown === 'speed' ? (
             <Slider
               label={t('editor.speed.value', { value: draft.speed.factor.toFixed(2) })}
               range={SPEED}
@@ -202,7 +211,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               onChange={(factor) => set('speed', { factor })}
             />
           ) : null}
-          {selected === 'pitch' ? (
+          {shown === 'pitch' ? (
             <Slider
               label={t('editor.pitch.value', { value: signed(draft.pitch.semitones) })}
               range={PITCH}
@@ -210,7 +219,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               onChange={(semitones) => set('pitch', { semitones })}
             />
           ) : null}
-          {selected === 'loop' ? (
+          {shown === 'loop' ? (
             <Slider
               label={t('editor.loop.value', { value: draft.loop.times })}
               range={LOOP}
@@ -218,7 +227,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               onChange={(times) => set('loop', { times })}
             />
           ) : null}
-          {selected === 'eq' ? (
+          {shown === 'eq' ? (
             <>
               {(Object.keys(EQ_GROUPS) as EqGroup[]).map((group) => (
                 <Slider
@@ -231,11 +240,12 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               ))}
               <button
                 type="button"
-                className={styles.textButton}
+                className={buttonClass('ghost', styles.expand, true)}
                 aria-expanded={allBands}
                 onClick={() => setAllBands(!allBands)}
               >
                 {t('editor.eq.advanced')}
+                <span aria-hidden="true">{allBands ? '▴' : '▾'}</span>
               </button>
               {allBands
                 ? EQ_BANDS_HZ.map((hz, i) => (
@@ -252,7 +262,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
                 : null}
             </>
           ) : null}
-          {selected === 'echo' ? (
+          {shown === 'echo' ? (
             <>
               <div className={styles.presets} role="group" aria-label={t('editor.echo.presets')}>
                 {(Object.keys(ECHO_PRESETS) as EchoPreset[]).map((name) => (
@@ -284,7 +294,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               />
             </>
           ) : null}
-          {selected === 'fade' ? (
+          {shown === 'fade' ? (
             <div className={styles.row}>
               <SecondsField
                 label={t('editor.fade.in')}
@@ -298,7 +308,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               />
             </div>
           ) : null}
-          {selected === 'fade' && draft.fade.inMs + draft.fade.outMs <= resultMs ? (
+          {shown === 'fade' && draft.fade.inMs + draft.fade.outMs <= resultMs ? (
             <p className={styles.hint} data-testid="fade-explain">
               {draft.fade.inMs > 0 ? `${t('editor.fade.explainIn', { to: seconds(draft.fade.inMs) })} ` : ''}
               {draft.fade.outMs > 0
@@ -309,7 +319,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
                 : ''}
             </p>
           ) : null}
-          {selected === 'volume' ? (
+          {shown === 'volume' ? (
             <Slider
               label={t('editor.volume.value', { value: signed(draft.volume.db) })}
               range={VOLUME}
@@ -331,7 +341,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
                 <button
                   type="button"
                   aria-label={t('editor.chain.edit', { tool: t(`editor.${id}.title`) })}
-                  onClick={() => setSelected(id)}
+                  onClick={() => edit(id)}
                 >
                   {t(`editor.${id}.title`)}
                 </button>

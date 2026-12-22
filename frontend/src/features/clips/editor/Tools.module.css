@@ -191,16 +191,8 @@
   accent-color: var(--scarlet);
 }
 
-.textButton {
+.expand {
   justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mint);
-  font: inherit;
-  font-size: 0.9rem;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 .presets {
@@ -226,7 +218,7 @@
 }
 
 .preset:focus-visible,
-.textButton:focus-visible {
+.expand:focus-visible {
   outline: 2px solid var(--mint);
   outline-offset: 3px;
 }

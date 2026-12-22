@@ -293,3 +293,48 @@ describe('the new tools on the screen', () => {
     )
   })
 })
+
+describe('leaving a category', () => {
+  it('hides the numbers of its tool, and the chip brings both back', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    await user.click(await screen.findByRole('tab', { name: 'Effects' }))
+    await user.click(screen.getByRole('button', { name: 'Loop' }))
+    expect(screen.getByLabelText('Played 2 times')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Sounds' }))
+    expect(screen.queryByLabelText('Played 2 times')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit Loop' }))
+    expect(screen.getByRole('tab', { name: 'Effects', selected: true })).toBeInTheDocument()
+    expect(screen.getByLabelText('Played 2 times')).toBeInTheDocument()
+  })
+})
+
+describe('leaving a category, for every tool', () => {
+  const tools = [
+    ['Cut and level', 'Trim'],
+    ['Cut and level', 'Fade'],
+    ['Cut and level', 'Volume'],
+    ['Cut and level', 'Normalize'],
+    ['Tone', 'Speed'],
+    ['Tone', 'Pitch'],
+    ['Tone', 'Equaliser'],
+    ['Effects', 'Echo'],
+    ['Effects', 'Reverse'],
+    ['Effects', 'Loop'],
+  ]
+
+  it.each(tools)('%s: nothing of %s stays when another category is opened', async (category, tool) => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    await user.click(await screen.findByRole('tab', { name: category }))
+    await user.click(screen.getByRole('button', { name: tool }))
+    expect(screen.getByTestId('tool-detail')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Sounds' }))
+
+    expect(screen.queryByTestId('tool-detail')).not.toBeInTheDocument()
+    expect(screen.queryByRole('slider', { name: /dB|semitones|times|Speed|Strength|Repeats/ })).toBeNull()
+  })
+})

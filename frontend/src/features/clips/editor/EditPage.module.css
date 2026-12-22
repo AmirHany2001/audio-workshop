@@ -10,8 +10,6 @@
 
 .back {
   justify-self: start;
-  color: var(--mint);
-  font-size: 0.9rem;
 }
 
 .head h1,

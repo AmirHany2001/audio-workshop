@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { ApiError } from '../../../shared/api/ApiError'
 import { Waveform } from '../../../shared/motion/Waveform'
 import { Button, LinkButton } from '../../../shared/ui/Button'
@@ -41,9 +41,9 @@ export function EditPage() {
 
   return (
     <main className={styles.page}>
-      <Link to="/clips" className={styles.back}>
+      <LinkButton to="/clips" variant="ghost" small className={styles.back}>
         ← {t('editor.back')}
-      </Link>
+      </LinkButton>
 
       {clip.isPending ? <p aria-busy="true">{t('clips.loading')}</p> : null}
       {clip.isError ? (

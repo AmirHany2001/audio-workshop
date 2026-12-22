@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { ApiError } from '../../../shared/api/ApiError'
 import { formatDuration } from '../../../shared/format'
-import { Button } from '../../../shared/ui/Button'
+import { Button, LinkButton } from '../../../shared/ui/Button'
 import { FormMessage } from '../../../shared/ui/FormMessage'
 import { TextField } from '../../../shared/ui/TextField'
 import { clipsApi } from '../clipsApi'
@@ -233,9 +233,9 @@ export function MixPage() {
 
   return (
     <main className={styles.page}>
-      <Link to="/clips" className={styles.back}>
-        {t('mix.back')}
-      </Link>
+      <LinkButton to="/clips" variant="ghost" small className={styles.back}>
+        ← {t('mix.back')}
+      </LinkButton>
       <h1>{t('mix.title')}</h1>
       <p className={styles.note}>{t('mix.intro')}</p>
       {missing.length > 0 ? (
