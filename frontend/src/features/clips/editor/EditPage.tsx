@@ -183,7 +183,7 @@ function Editor({
         </p>
       )}
 
-      {['pitch', 'reverse', 'loop', 'eq', 'echo', 'gate', 'compressor', 'chorus'].some(
+      {['pitch', 'reverse', 'loop', 'eq', 'echo', 'gate', 'compressor', 'chorus', 'denoise'].some(
         (id) => draft[id as ToolId].enabled,
       ) ? (
         <p className={styles.muted}>{t('editor.notHeard')}</p>

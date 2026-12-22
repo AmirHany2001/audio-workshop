@@ -17,7 +17,7 @@ Nothing needs to be bought or requested. Everything below is free to use private
 | LarsNet (drum split, optional, not committed) | Code reported MIT; weights CC BY-NC 4.0 | Fine (non-commercial) | Not allowed commercially | Searched |
 | DrumSep community weights | No documented licence | Avoid | Avoid | Searched |
 | Community strings, winds and guitar checkpoints (ZFTurbo thread) | No licence stated; unknown authors; unsafe to load | Not used | Not used | Searched |
-| RNNoise and its `.rnnn` model files (FFmpeg `arnndn`) | BSD-style (code); model file licence to check | Fine | Check model file | Memory |
+| RNNoise (FFmpeg `arnndn`) and the model `speech-denoise.rnnn` (`bd.rnnn`, "beguiling drafter", from github.com/GregorR/rnnoise-models, downloaded 2026-12-22, kept in `src/main/resources/models/`) | BSD-style (code); the models repository says the models are not subject to copyright | Fine | Fine on that statement; keep this source note | Searched |
 | DeepFilterNet (candidate, noise) | Reported MIT or Apache-2.0 (dual); weights licence to check | Fine | Check weights | Memory |
 | PyTorch | BSD-3-Clause | Fine | Fine | Memory |
 | Resemble Enhance, noisereduce | Not chosen | n/a | n/a | n/a |

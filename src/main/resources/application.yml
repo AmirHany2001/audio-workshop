@@ -77,7 +77,7 @@ app:
     probe-timeout-seconds: 10
     edit-timeout-seconds: 300   # must stay well below the stuck-job limit (15 min)
   edits:
-    max-operations: 13        # operations in one request
+    max-operations: 14        # operations in one request
     min-result-ms: 1000       # the result must be at least this long
     max-merge-ms: 1200000     # a merged result may be at most 20 minutes
     max-effect-ms: 600000     # reverse and loop keep the audio in memory: at most 10 minutes (result included)

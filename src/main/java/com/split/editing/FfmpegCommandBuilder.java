@@ -13,6 +13,9 @@ import java.util.Locale;
  */
 final class FfmpegCommandBuilder {
 
+    /** The name of the noise model inside the working directory of FFmpeg (no path: a Windows drive colon would need escaping). */
+    static final String DENOISE_MODEL = "speech-denoise.rnnn";
+
     static final int SAMPLE_RATE = 44100;
     static final int CHANNELS = 2;
     static final String BITRATE = "192k";
@@ -80,7 +83,7 @@ final class FfmpegCommandBuilder {
     }
 
     /**
-     * The audio filter chain in the FIXED order: speed, pitch, reverse, loop, eq, echo, fade, volume, (limiter), normalize. (The trim is not a filter:
+     * The audio filter chain in the FIXED order: denoise, speed, pitch, reverse, loop, eq, echo, fade, volume, (limiter), normalize. (The trim is not a filter:
      * it is cut by -ss and -t before the filters see the audio.) The same list of operations always gives the same
      * chain, whatever order the user sent them in. Only validated numbers are written, formatted without a locale.
      *
@@ -89,6 +92,18 @@ final class FfmpegCommandBuilder {
      */
     static String filters(EditPlan plan, long afterTrimMs) {
         List<String> chain = new ArrayList<>();
+        Denoise denoise = plan.denoise();
+        if (denoise != null) {
+            // First, so the model hears the voice as it was recorded. It works at 48 kHz and its output is 480 samples
+            // (10 ms) late: pad the end, then cut the start. The model file is in the working directory of FFmpeg.
+            double mix = switch (denoise.level()) {
+                case LIGHT -> 0.6;
+                case MEDIUM -> 0.8;
+                case STRONG -> 1.0;
+            };
+            chain.add(String.format(Locale.ROOT, "aresample=48000,apad=pad_len=480,arnndn=m=%s:mix=%.1f,"
+                    + "atrim=start_sample=480,asetpts=PTS-STARTPTS,aresample=%d", DENOISE_MODEL, mix, SAMPLE_RATE));
+        }
         Speed speed = plan.speed();
         if (speed != null) {
             chain.add(String.format(Locale.ROOT, "atempo=%.6f", speed.factor()));

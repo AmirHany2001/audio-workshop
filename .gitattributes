@@ -3,3 +3,6 @@
 
 # Binary test fixtures must never be touched by line-ending conversion
 src/test/resources/fixtures/** binary
+
+# The noise model is read by FFmpeg byte for byte.
+*.rnnn -text

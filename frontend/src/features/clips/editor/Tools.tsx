@@ -228,7 +228,7 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               onChange={(times) => set('loop', { times })}
             />
           ) : null}
-          {shown === 'gate' || shown === 'compressor' || shown === 'chorus' ? (
+          {shown === 'denoise' || shown === 'gate' || shown === 'compressor' || shown === 'chorus' ? (
             <div className={styles.presets} role="group" aria-label={t('editor.strength.label')}>
               {STRENGTHS.map((level) => (
                 <button

@@ -170,4 +170,17 @@ class FfmpegEffectsEngineTest {
             assertThat((double) with).as(level.name()).isBetween(plain - 80.0, plain + 80.0);
         }
     }
+
+    @Test
+    void denoiseRemovesNoiseThatHasNoVoiceAndKeepsTheLength() throws Exception {
+        Path noise = dir.resolve("noise.mp3");
+        executor.run(List.of("ffmpeg", "-hide_banner", "-nostdin", "-y", "-f", "lavfi", "-i",
+                "anoisesrc=color=pink:amplitude=0.2:duration=3:sample_rate=44100:seed=7", "-ac", "2", noise.toString()),
+                null, Duration.ofSeconds(30), 1 << 16);
+        var plain = render(noise);
+        var clean = render(noise, new Denoise(Strength.STRONG));
+
+        assertThat(meanVolume(plain.output(), 1.0, 1.5) - meanVolume(clean.output(), 1.0, 1.5)).isGreaterThan(10.0);
+        assertThat((double) clean.durationMs()).isCloseTo(plain.durationMs(), org.assertj.core.data.Offset.offset(60.0));
+    }
 }

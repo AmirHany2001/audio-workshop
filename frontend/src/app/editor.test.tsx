@@ -328,6 +328,7 @@ describe('leaving a category, for every tool', () => {
     ['Effects', 'Echo'],
     ['Effects', 'Chorus'],
     ['Cut and level', 'Noise gate'],
+    ['Cut and level', 'Clean noise'],
     ['Cut and level', 'Compressor'],
     ['Effects', 'Reverse'],
     ['Effects', 'Loop'],
@@ -408,5 +409,25 @@ describe('the ready-made effects on the screen', () => {
         ],
       }),
     )
+  })
+})
+
+describe('cleaning noise', () => {
+  it('sends the strongest level by default and switches the preview off', async () => {
+    const user = userEvent.setup()
+    let body: unknown
+    open('/clips/c1/edit', clip())
+    server.use(
+      http.post(`${URL}/clips/c1/edits`, async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json(clip({ state: 'QUEUED' }), { status: 202 })
+      }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Clean noise' }))
+    expect(screen.getByRole('button', { name: 'Preview' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Apply the edits' }))
+
+    await waitFor(() => expect(body).toEqual({ ops: [{ type: 'DENOISE', level: 'STRONG' }] }))
   })
 })

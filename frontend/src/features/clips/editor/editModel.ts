@@ -52,6 +52,7 @@ export type Draft = {
   gate: { enabled: boolean; level: Strength }
   compressor: { enabled: boolean; level: Strength }
   chorus: { enabled: boolean; level: Strength }
+  denoise: { enabled: boolean; level: Strength }
   fade: { enabled: boolean; inMs: number; outMs: number }
   volume: { enabled: boolean; db: number }
   normalize: { enabled: boolean }
@@ -68,12 +69,14 @@ export type Operation =
   | { type: 'NOISE_GATE'; level: Strength }
   | { type: 'COMPRESSOR'; level: Strength }
   | { type: 'CHORUS'; level: Strength }
+  | { type: 'DENOISE'; level: Strength }
   | { type: 'FADE'; inMs: number; outMs: number }
   | { type: 'VOLUME'; db: number }
   | { type: 'NORMALIZE' }
 
 export type ToolId =
   | 'trim'
+  | 'denoise'
   | 'speed'
   | 'pitch'
   | 'reverse'
@@ -90,6 +93,7 @@ export type ToolId =
 /** The order the server applies the tools in, whatever order the person chose them in. */
 export const TOOL_ORDER: ToolId[] = [
   'trim',
+  'denoise',
   'speed',
   'pitch',
   'reverse',
@@ -115,7 +119,7 @@ export function withTool(draft: Draft, id: ToolId, enabled: boolean): Draft {
 
 /** The categories the tools are grouped in on screen. A category with no tools is not shown. */
 export const CATEGORIES: { id: 'cutLevel' | 'tone' | 'effects' | 'sounds'; tools: ToolId[] }[] = [
-  { id: 'cutLevel', tools: ['trim', 'fade', 'volume', 'gate', 'compressor', 'normalize'] },
+  { id: 'cutLevel', tools: ['trim', 'fade', 'volume', 'denoise', 'gate', 'compressor', 'normalize'] },
   { id: 'tone', tools: ['speed', 'pitch', 'eq'] },
   { id: 'effects', tools: ['chorus', 'echo', 'reverse', 'loop'] },
   { id: 'sounds', tools: [] },
@@ -135,6 +139,7 @@ export function initialDraft(durationMs: number): Draft {
     gate: { enabled: false, level: 'MEDIUM' },
     compressor: { enabled: false, level: 'MEDIUM' },
     chorus: { enabled: false, level: 'MEDIUM' },
+    denoise: { enabled: false, level: 'STRONG' },
     fade: { enabled: false, inMs: 1000, outMs: 1000 },
     volume: { enabled: false, db: 0 },
     normalize: { enabled: false },
@@ -151,6 +156,7 @@ export function buildOps(draft: Draft): Operation[] {
   if (draft.loop.enabled) ops.push({ type: 'LOOP', times: draft.loop.times })
   if (draft.eq.enabled) ops.push({ type: 'EQ', gainsDb: draft.eq.gains })
   if (draft.echo.enabled) ops.push({ type: 'ECHO', delayMs: draft.echo.delayMs, decay: draft.echo.decay })
+  if (draft.denoise.enabled) ops.push({ type: 'DENOISE', level: draft.denoise.level })
   if (draft.gate.enabled) ops.push({ type: 'NOISE_GATE', level: draft.gate.level })
   if (draft.compressor.enabled) ops.push({ type: 'COMPRESSOR', level: draft.compressor.level })
   if (draft.chorus.enabled) ops.push({ type: 'CHORUS', level: draft.chorus.level })

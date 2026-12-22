@@ -7,10 +7,13 @@ import com.split.platform.ProcessExecutionException;
 import com.split.platform.ProcessExecutor;
 import com.split.platform.ProcessResult;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,6 +59,9 @@ class FfmpegEditEngine implements EditEngine {
         long afterTrimMs = trim != null ? trim.endMs() - trim.startMs() : sourceInfo.durationMs();
         long expectedMs = plan.resultLengthMs(afterTrimMs);
         String filters = FfmpegCommandBuilder.filters(plan, afterTrimMs);
+        if (plan.denoise() != null) {
+            copyDenoiseModel(workDir);
+        }
         List<String> command = FfmpegCommandBuilder.build(ffmpegPath, source, output, trim, copy, filters);
         return execute(command, workDir, output, expectedMs);
     }
@@ -88,6 +94,16 @@ class FfmpegEditEngine implements EditEngine {
         }
         Path output = workDir.resolve("result.mp3");
         return execute(FfmpegCommandBuilder.buildMix(ffmpegPath, sources, gains, startsMs, output), workDir, output, expectedMs);
+    }
+
+    /** FFmpeg reads the model from a file, and in the packaged application it is only an entry inside the jar. */
+    private static void copyDenoiseModel(Path workDir) throws EngineException {
+        String name = FfmpegCommandBuilder.DENOISE_MODEL;
+        try (InputStream model = FfmpegEditEngine.class.getResourceAsStream("/models/" + name)) {
+            Files.copy(Objects.requireNonNull(model, name), workDir.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new EngineException("EDIT_FAILED", "The noise model cannot be written", e);
+        }
     }
 
     private EngineResult execute(List<String> command, Path workDir, Path output, long expectedMs) throws EngineException {

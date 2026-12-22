@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class OperationValidatorTest {
 
-    private final OperationValidator validator = new OperationValidator(13, 1000, 600_000);
+    private final OperationValidator validator = new OperationValidator(14, 1000, 600_000);
 
     private void rejects(List<Operation> ops, Integer length, EditingErrorCode code) {
         assertThatThrownBy(() -> validator.validate(ops, length)).isInstanceOf(ApiException.class)
@@ -63,7 +63,7 @@ class OperationValidatorTest {
     @Test
     void tooManyOperationsAreRejectedBeforeAnythingElse() {
         List<Operation> many = new ArrayList<>();
-        for (int i = 0; i < 14; i++) {
+        for (int i = 0; i < 15; i++) {
             many.add(new Trim(0, 2000));
         }
         rejects(many, 10_000, EditingErrorCode.EDIT_TOO_MANY_OPERATIONS);

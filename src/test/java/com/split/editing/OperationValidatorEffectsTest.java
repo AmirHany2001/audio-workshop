@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** The rules for pitch, reverse, loop, eq and echo. */
 class OperationValidatorEffectsTest {
 
-    private final OperationValidator validator = new OperationValidator(13, 1000, 600_000);
+    private final OperationValidator validator = new OperationValidator(14, 1000, 600_000);
 
     private void rejects(Operation op, Integer length, EditingErrorCode code) {
         assertThatThrownBy(() -> validator.validate(List.of(op), length)).as(op.toString())

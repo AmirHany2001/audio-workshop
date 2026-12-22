@@ -271,6 +271,8 @@
   "editor.workingNote": "Your clip is being processed. You can leave this page; it will be ready in your clips.",
   "editor.done": "Your edit is ready.",
   "editor.apply": "Apply the edits",
+  "editor.denoise.title": "Clean noise",
+  "editor.denoise.hint": "Removes noise around a voice, such as wind or a street. For speech, not music; other people talking stay. The result can be a little quieter.",
   "editor.gate.title": "Noise gate",
   "editor.gate.hint": "Silences what is very quiet, so hiss goes away in the pauses. Noise under speech stays.",
   "editor.compressor.title": "Compressor",

@@ -168,7 +168,7 @@ class EditEndpointTest {
     @Test
     void tooManyOperationsIs422() throws Exception {
         String one = "{\"type\":\"TRIM\",\"startMs\":0,\"endMs\":2000}";
-        String body = "{\"ops\":[" + String.join(",", java.util.Collections.nCopies(14, one)) + "]}";
+        String body = "{\"ops\":[" + String.join(",", java.util.Collections.nCopies(15, one)) + "]}";
 
         edit(alice, uploaded(), body).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("EDIT_TOO_MANY_OPERATIONS"));

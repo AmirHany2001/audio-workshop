@@ -69,6 +69,10 @@ public record EditPlan(List<Operation> ops, boolean sourceIsStandardMp3) {
         return find(Chorus.class);
     }
 
+    public Denoise denoise() {
+        return find(Denoise.class);
+    }
+
     /** True when the audio must be decoded and filtered (anything but a plain trim or convert). */
     public boolean needsFilters() {
         return ops.stream().anyMatch(op -> !(op instanceof Trim));

@@ -13,7 +13,7 @@ public class OperationValidator {
     private final long minResultMs;
     private final long maxEffectMs;
 
-    OperationValidator(@Value("${app.edits.max-operations:13}") int maxOperations,
+    OperationValidator(@Value("${app.edits.max-operations:14}") int maxOperations,
             @Value("${app.edits.min-result-ms:1000}") long minResultMs,
             @Value("${app.edits.max-effect-ms:600000}") long maxEffectMs) {
         this.maxOperations = maxOperations;
@@ -88,7 +88,8 @@ public class OperationValidator {
         NoiseGate gate = find(ops, NoiseGate.class);
         Compressor compressor = find(ops, Compressor.class);
         Chorus chorus = find(ops, Chorus.class);
-        if ((gate != null && gate.level() == null) || (compressor != null && compressor.level() == null)
+        Denoise denoise = find(ops, Denoise.class);
+        if ((denoise != null && denoise.level() == null) || (gate != null && gate.level() == null) || (compressor != null && compressor.level() == null)
                 || (chorus != null && chorus.level() == null)) {
             throw new ApiException(EditingErrorCode.EDIT_INVALID_STRENGTH);
         }

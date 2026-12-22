@@ -102,4 +102,12 @@ class FfmpegCommandBuilderEffectsTest {
         // the chorus tail is cut at the looped length (20 s), the echo tail comes after it
         assertThat(all).contains("atrim=end=20");
     }
+
+    @Test
+    void denoiseComesFirstAndItsStrengthIsTheMix() {
+        String chain = filters(10_000, new Speed(2), new Denoise(Strength.MEDIUM));
+
+        assertThat(chain).startsWith("aresample=48000,apad=pad_len=480,arnndn=m=speech-denoise.rnnn:mix=0.8,"
+                + "atrim=start_sample=480,asetpts=PTS-STARTPTS,aresample=44100,atempo=2.000000");
+    }
 }

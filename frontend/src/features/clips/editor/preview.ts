@@ -9,8 +9,8 @@ export const PREVIEW_MS = 20_000
 /** The whole clip has to be decoded to cut a piece out of it, so very long clips have no preview. */
 export const MAX_PREVIEW_SOURCE_MS = 15 * 60 * 1000
 
-/** Tools the browser cannot imitate: pitch needs a time stretcher, normalize needs the server's loudness measure. */
-const NOT_HEARD: ToolId[] = ['pitch', 'normalize']
+/** Tools the browser cannot imitate: denoise needs the server's model, pitch needs a time stretcher, normalize needs the server's loudness measure. */
+const NOT_HEARD: ToolId[] = ['denoise', 'pitch', 'normalize']
 export const blockingTools = (draft: Draft): ToolId[] => chain(draft).filter((id) => NOT_HEARD.includes(id))
 
 export type Window = { fromMs: number; toMs: number }
