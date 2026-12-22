@@ -86,4 +86,20 @@ class FfmpegCommandBuilderEffectsTest {
         assertThat(plan(new Reverse()).needsFilters()).isTrue();
         assertThat(plan(new Trim(0, 2000)).needsFilters()).isFalse();
     }
+
+    @Test
+    void theReadyMadeEffectsWriteTheirStrengthAndComeInTheirPlace() {
+        assertThat(filters(10_000, new NoiseGate(Strength.STRONG)))
+                .isEqualTo("agate=threshold=0.0316:ratio=4:range=0.01:attack=5:release=150");
+        assertThat(filters(10_000, new Compressor(Strength.LIGHT)))
+                .isEqualTo("acompressor=threshold=0.125:ratio=2:attack=20:release=250:makeup=1.5,alimiter=limit=0.95");
+        String all = filters(10_000, new Echo(100, 0.5), new Chorus(Strength.MEDIUM), new Compressor(Strength.MEDIUM),
+                new NoiseGate(Strength.MEDIUM), new Loop(2));
+        assertThat(all.indexOf("aloop")).isLessThan(all.indexOf("agate"));
+        assertThat(all.indexOf("agate")).isLessThan(all.indexOf("acompressor"));
+        assertThat(all.indexOf("acompressor")).isLessThan(all.indexOf("chorus"));
+        assertThat(all.indexOf("chorus")).isLessThan(all.indexOf("aecho"));
+        // the chorus tail is cut at the looped length (20 s), the echo tail comes after it
+        assertThat(all).contains("atrim=end=20");
+    }
 }

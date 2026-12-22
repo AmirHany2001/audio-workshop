@@ -60,6 +60,81 @@ export function peaking(samples: Float32Array, sampleRate: number, hz: number, d
   return out
 }
 
+/* The server's numbers for the three strengths (FfmpegCommandBuilder): change both together. */
+const GATE = {
+  LIGHT: { threshold: 0.0056, range: 0.1 },
+  MEDIUM: { threshold: 0.0126, range: 0.03 },
+  STRONG: { threshold: 0.0316, range: 0.01 },
+}
+const COMPRESSOR = {
+  LIGHT: { threshold: 0.125, ratio: 2, makeup: 1.5 },
+  MEDIUM: { threshold: 0.089, ratio: 4, makeup: 2 },
+  STRONG: { threshold: 0.063, ratio: 8, makeup: 3 },
+}
+/** in gain, out gain, then per copy: delay ms, level, speed Hz, depth ms; and the make-up in dB. */
+const CHORUS = {
+  LIGHT: { inGain: 0.7, outGain: 0.9, copies: [[55, 0.4, 0.25, 2]], db: 3 },
+  MEDIUM: {
+    inGain: 0.6,
+    outGain: 0.9,
+    copies: [
+      [50, 0.4, 0.25, 2],
+      [60, 0.32, 0.4, 2.3],
+    ],
+    db: 3,
+  },
+  STRONG: {
+    inGain: 0.5,
+    outGain: 0.9,
+    copies: [
+      [50, 0.4, 0.25, 2],
+      [60, 0.32, 0.4, 2.3],
+      [40, 0.3, 0.3, 1.3],
+    ],
+    db: 5,
+  },
+}
+
+/** Changes each sample's level by what {@code gain} says for the loudness around it (quick to rise, slow to fall). */
+function byLoudness(
+  samples: Float32Array,
+  sampleRate: number,
+  attackMs: number,
+  releaseMs: number,
+  gain: (level: number) => number,
+) {
+  const attack = 1 - Math.exp(-1000 / (attackMs * sampleRate))
+  const release = 1 - Math.exp(-1000 / (releaseMs * sampleRate))
+  let power = 0
+  for (let i = 0; i < samples.length; i++) {
+    const now = samples[i]! * samples[i]!
+    power += (now - power) * (now > power ? attack : release)
+    samples[i] = samples[i]! * gain(Math.sqrt(power))
+  }
+}
+
+/** Late, slowly wavering copies added to the sound. {@code first} is where these samples sit, so the wavering matches. */
+function chorused(
+  samples: Float32Array,
+  sampleRate: number,
+  level: keyof typeof CHORUS,
+  first: number,
+): Float32Array {
+  const { inGain, outGain, copies, db } = CHORUS[level]
+  const make = outGain * Math.pow(10, db / 20)
+  const out = new Float32Array(samples.length)
+  for (let i = 0; i < samples.length; i++) {
+    const seconds = (first + i) / sampleRate
+    let value = samples[i]! * inGain
+    for (const [delay, decay, speed, depth] of copies as [number, number, number, number][]) {
+      const late = delay + (depth / 2) * (1 + Math.sin(2 * Math.PI * speed * seconds))
+      value += (samples[i - Math.round((late * sampleRate) / 1000)] ?? 0) * decay
+    }
+    out[i] = value * make
+  }
+  return out
+}
+
 /** Holds peaks at 0.95, like the server's limiter: at once down, slowly (50 ms) back up. */
 function limit(samples: Float32Array, sampleRate: number) {
   const release = 1 / (0.05 * sampleRate)
@@ -96,8 +171,9 @@ export function renderPreview(
 
   const from = Math.max(0, Math.round(window.fromMs * factor * perMs))
   const to = Math.min(total, Math.round(window.toMs * factor * perMs))
-  // Start earlier than the window, so the echo and the filters are already "running" where it begins.
-  const begin = from - delay - Math.round(sampleRate / 4)
+  // Start a second earlier than the window, so the echo, the filters and the loudness followers are already
+  // "running" where it begins.
+  const begin = from - delay - sampleRate
 
   let signal = new Float32Array(Math.max(0, to - begin))
   for (let i = 0; i < signal.length; i++) {
@@ -107,13 +183,33 @@ export function renderPreview(
     signal[i] = kept[draft.reverse.enabled ? kept.length - 1 - inside : inside]!
   }
 
-  let boost = draft.echo.enabled || (draft.volume.enabled && draft.volume.db > 0)
+  let boost =
+    draft.echo.enabled ||
+    draft.compressor.enabled ||
+    draft.chorus.enabled ||
+    (draft.volume.enabled && draft.volume.db > 0)
+  if (draft.gate.enabled) {
+    const { threshold, range } = GATE[draft.gate.level]
+    byLoudness(signal, sampleRate, 5, 150, (level) =>
+      level >= threshold ? 1 : Math.max(range, Math.pow(level / threshold, 3)),
+    )
+  }
   if (draft.eq.enabled) {
     EQ_BANDS_HZ.forEach((hz, band) => {
       const db = draft.eq.gains[band]!
       signal = peaking(signal, sampleRate, hz, db) as Float32Array<ArrayBuffer>
       boost ||= db > 0
     })
+  }
+
+  if (draft.compressor.enabled) {
+    const { threshold, ratio, makeup } = COMPRESSOR[draft.compressor.level]
+    byLoudness(signal, sampleRate, 20, 250, (level) =>
+      level > threshold ? makeup * Math.pow(level / threshold, 1 / ratio - 1) : makeup,
+    )
+  }
+  if (draft.chorus.enabled) {
+    signal = chorused(signal, sampleRate, draft.chorus.level, begin) as Float32Array<ArrayBuffer>
   }
 
   const fadeIn = draft.fade.enabled ? draft.fade.inMs * factor * perMs : 0

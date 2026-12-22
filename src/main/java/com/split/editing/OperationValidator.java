@@ -13,7 +13,7 @@ public class OperationValidator {
     private final long minResultMs;
     private final long maxEffectMs;
 
-    OperationValidator(@Value("${app.edits.max-operations:10}") int maxOperations,
+    OperationValidator(@Value("${app.edits.max-operations:13}") int maxOperations,
             @Value("${app.edits.min-result-ms:1000}") long minResultMs,
             @Value("${app.edits.max-effect-ms:600000}") long maxEffectMs) {
         this.maxOperations = maxOperations;
@@ -23,7 +23,7 @@ public class OperationValidator {
 
     /**
      * Checks every operation and each kind at most once. The operations are looked at in the fixed order (trim, speed,
-     * pitch, reverse, loop, eq, echo, fade, volume, normalize), whatever order the request had, because that is the order FFmpeg applies them in.
+     * pitch, reverse, loop, noise gate, eq, compressor, chorus, echo, fade, volume, normalize), whatever order the request had, because that is the order FFmpeg applies them in.
      *
      * @param sourceDurationMs how long the clip is now (null only when the clip has no length yet)
      * @return the length the result will have, in ms (the source length when nothing changes it)
@@ -84,6 +84,13 @@ public class OperationValidator {
         if (echo != null && (echo.delayMs() < Echo.MIN_DELAY_MS || echo.delayMs() > Echo.MAX_DELAY_MS
                 || !Double.isFinite(echo.decay()) || echo.decay() < Echo.MIN_DECAY || echo.decay() > Echo.MAX_DECAY)) {
             throw new ApiException(EditingErrorCode.EDIT_INVALID_ECHO);
+        }
+        NoiseGate gate = find(ops, NoiseGate.class);
+        Compressor compressor = find(ops, Compressor.class);
+        Chorus chorus = find(ops, Chorus.class);
+        if ((gate != null && gate.level() == null) || (compressor != null && compressor.level() == null)
+                || (chorus != null && chorus.level() == null)) {
+            throw new ApiException(EditingErrorCode.EDIT_INVALID_STRENGTH);
         }
         if (length >= 0 && length < minResultMs) {
             throw new ApiException(EditingErrorCode.EDIT_TOO_SHORT);

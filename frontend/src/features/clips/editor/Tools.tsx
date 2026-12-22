@@ -13,6 +13,7 @@ import {
   LOOP,
   PITCH,
   SPEED,
+  STRENGTHS,
   VOLUME,
   chain,
   groupGain,
@@ -226,6 +227,21 @@ export function Tools({ clipId, resultMs, draft, onChange }: Props) {
               value={draft.loop.times}
               onChange={(times) => set('loop', { times })}
             />
+          ) : null}
+          {shown === 'gate' || shown === 'compressor' || shown === 'chorus' ? (
+            <div className={styles.presets} role="group" aria-label={t('editor.strength.label')}>
+              {STRENGTHS.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  className={styles.preset}
+                  aria-pressed={draft[shown].level === level}
+                  onClick={() => set(shown, { level })}
+                >
+                  {t(`editor.strength.${level}`)}
+                </button>
+              ))}
+            </div>
           ) : null}
           {shown === 'eq' ? (
             <>

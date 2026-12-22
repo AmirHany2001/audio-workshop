@@ -168,7 +168,7 @@ class EditEndpointTest {
     @Test
     void tooManyOperationsIs422() throws Exception {
         String one = "{\"type\":\"TRIM\",\"startMs\":0,\"endMs\":2000}";
-        String body = "{\"ops\":[" + String.join(",", java.util.Collections.nCopies(11, one)) + "]}";
+        String body = "{\"ops\":[" + String.join(",", java.util.Collections.nCopies(14, one)) + "]}";
 
         edit(alice, uploaded(), body).andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("EDIT_TOO_MANY_OPERATIONS"));
@@ -193,7 +193,7 @@ class EditEndpointTest {
         UUID clip = uploaded();
         for (String body : new String[] {
                 "", "not json", "{}", "{\"ops\":null}", "{\"ops\":[null]}",
-                "{\"ops\":[{\"type\":\"CHORUS\"}]}",
+                "{\"ops\":[{\"type\":\"FLANGER\"}]}",
                 "{\"ops\":[{\"startMs\":0,\"endMs\":2000}]}",
                 "{\"ops\":[{\"type\":\"TRIM\",\"startMs\":\"abc\",\"endMs\":2000}]}",
                 "{\"ops\":[{\"type\":\"TRIM\",\"startMs\":0,\"endMs\":99999999999999999999999}]}"}) {
@@ -322,7 +322,7 @@ class EditEndpointTest {
     void anUnknownKindOrAWrongTypeOfNumberIsA400() throws Exception {
         UUID clip = uploaded();
 
-        edit(alice, clip, ops("{\"type\":\"CHORUS\"}")).andExpect(status().isBadRequest());   // not built (yet)
+        edit(alice, clip, ops("{\"type\":\"FLANGER\"}")).andExpect(status().isBadRequest());   // not built (yet)
         edit(alice, clip, ops("{\"type\":\"SPEED\",\"factor\":\"fast\"}")).andExpect(status().isBadRequest());
         edit(alice, clip, ops("{\"type\":\"SPEED\"}")).andExpect(status().isBadRequest());   // the number is missing
         assertThat(jobs()).isZero();

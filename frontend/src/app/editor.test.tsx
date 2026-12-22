@@ -326,6 +326,9 @@ describe('leaving a category, for every tool', () => {
     ['Tone', 'Pitch'],
     ['Tone', 'Equaliser'],
     ['Effects', 'Echo'],
+    ['Effects', 'Chorus'],
+    ['Cut and level', 'Noise gate'],
+    ['Cut and level', 'Compressor'],
     ['Effects', 'Reverse'],
     ['Effects', 'Loop'],
   ]
@@ -373,5 +376,37 @@ describe('hearing the edit first', () => {
     await user.click(screen.getByRole('button', { name: 'Normalize' }))
     expect(screen.getByRole('button', { name: 'Preview' })).toBeDisabled()
     expect(screen.getByText('No preview with Normalize: the browser cannot imitate it.')).toBeInTheDocument()
+  })
+})
+
+describe('the ready-made effects on the screen', () => {
+  it('sends each with the chosen strength, in the server order', async () => {
+    const user = userEvent.setup()
+    let body: unknown
+    open('/clips/c1/edit', clip())
+    server.use(
+      http.post(`${URL}/clips/c1/edits`, async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json(clip({ state: 'QUEUED' }), { status: 202 })
+      }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Compressor' }))
+    await user.click(screen.getByRole('button', { name: 'Strong' }))
+    await user.click(screen.getByRole('button', { name: 'Noise gate' }))
+    await user.click(screen.getByRole('tab', { name: 'Effects' }))
+    await user.click(screen.getByRole('button', { name: 'Chorus' }))
+    await user.click(screen.getByRole('button', { name: 'Gentle' }))
+
+    await user.click(screen.getByRole('button', { name: 'Apply the edits' }))
+
+    await waitFor(() =>
+      expect(body).toEqual({
+        ops: [
+          { type: 'NOISE_GATE', level: 'MEDIUM' },
+          { type: 'COMPRESSOR', level: 'STRONG' },
+          { type: 'CHORUS', level: 'LIGHT' },
+        ],
+      }),
+    )
   })
 })

@@ -74,6 +74,11 @@ final class FfmpegCommandBuilder {
         return List.copyOf(cmd);
     }
 
+    private static long lengthBeforeEcho(EditPlan plan, long afterTrimMs) {
+        Echo echo = plan.echo();
+        return plan.resultLengthMs(afterTrimMs) - (echo == null ? 0 : echo.delayMs());
+    }
+
     /**
      * The audio filter chain in the FIXED order: speed, pitch, reverse, loop, eq, echo, fade, volume, (limiter), normalize. (The trim is not a filter:
      * it is cut by -ss and -t before the filters see the audio.) The same list of operations always gives the same
@@ -107,6 +112,15 @@ final class FfmpegCommandBuilder {
             // size: how many samples of the clip to keep for the repeats (more than the clip has, so all of it).
             chain.add("aloop=loop=" + (loop.times() - 1) + ":size=2147483647");
         }
+        NoiseGate gate = plan.noiseGate();
+        if (gate != null) {
+            // Before the eq and the compressor, which would raise the hiss it is meant to remove.
+            chain.add(switch (gate.level()) {
+                case LIGHT -> "agate=threshold=0.0056:ratio=4:range=0.1:attack=5:release=150";   // under -45 dB
+                case MEDIUM -> "agate=threshold=0.0126:ratio=4:range=0.03:attack=5:release=150"; // under -38 dB
+                case STRONG -> "agate=threshold=0.0316:ratio=4:range=0.01:attack=5:release=150"; // under -30 dB
+            });
+        }
         Eq eq = plan.eq();
         boolean eqBoost = false;
         if (eq != null) {
@@ -119,6 +133,25 @@ final class FfmpegCommandBuilder {
                     eqBoost |= g > 0;
                 }
             }
+        }
+        Compressor compressor = plan.compressor();
+        if (compressor != null) {
+            chain.add(switch (compressor.level()) {
+                case LIGHT -> "acompressor=threshold=0.125:ratio=2:attack=20:release=250:makeup=1.5";
+                case MEDIUM -> "acompressor=threshold=0.089:ratio=4:attack=20:release=250:makeup=2";
+                case STRONG -> "acompressor=threshold=0.063:ratio=8:attack=20:release=250:makeup=3";
+            });
+        }
+        Chorus chorus = plan.chorus();
+        if (chorus != null) {
+            // The chorus lowers the level (measured: 3 to 5 dB) and rings on for about 60 ms: both are put right,
+            // so the length stays what the rest of the code expects.
+            chain.add(switch (chorus.level()) {
+                case LIGHT -> "chorus=0.7:0.9:55:0.4:0.25:2,volume=3.00dB";
+                case MEDIUM -> "chorus=0.6:0.9:50|60:0.4|0.32:0.25|0.4:2|2.3,volume=3.00dB";
+                case STRONG -> "chorus=0.5:0.9:50|60|40:0.4|0.32|0.3:0.25|0.4|0.3:2|2.3|1.3,volume=5.00dB";
+            });
+            chain.add("atrim=end=" + seconds(lengthBeforeEcho(plan, afterTrimMs)));
         }
         Echo echo = plan.echo();
         if (echo != null) {
@@ -138,7 +171,8 @@ final class FfmpegCommandBuilder {
         if (volume != null) {
             chain.add(String.format(Locale.ROOT, "volume=%.2fdB", volume.db()));
         }
-        boolean boost = (volume != null && volume.db() > 0) || eqBoost || echo != null;
+        boolean boost = (volume != null && volume.db() > 0) || eqBoost || echo != null
+                || compressor != null || chorus != null;
         if (boost && !plan.normalize()) {
             chain.add("alimiter=limit=0.95");   // a boost (volume, eq or the echo adding up) must not clip
         }

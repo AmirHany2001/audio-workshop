@@ -27,6 +27,9 @@ export const ECHO_PRESETS = {
 } as const
 export type EchoPreset = keyof typeof ECHO_PRESETS
 
+export type Strength = 'LIGHT' | 'MEDIUM' | 'STRONG'
+export const STRENGTHS: Strength[] = ['LIGHT', 'MEDIUM', 'STRONG']
+
 /** What a simple slider shows: the average of its bands (they can differ after using the ten sliders). */
 export function groupGain(gains: number[], group: EqGroup): number {
   const bands: readonly number[] = EQ_GROUPS[group]
@@ -46,6 +49,9 @@ export type Draft = {
   loop: { enabled: boolean; times: number }
   eq: { enabled: boolean; gains: number[] }
   echo: { enabled: boolean; delayMs: number; decay: number }
+  gate: { enabled: boolean; level: Strength }
+  compressor: { enabled: boolean; level: Strength }
+  chorus: { enabled: boolean; level: Strength }
   fade: { enabled: boolean; inMs: number; outMs: number }
   volume: { enabled: boolean; db: number }
   normalize: { enabled: boolean }
@@ -59,12 +65,27 @@ export type Operation =
   | { type: 'LOOP'; times: number }
   | { type: 'EQ'; gainsDb: number[] }
   | { type: 'ECHO'; delayMs: number; decay: number }
+  | { type: 'NOISE_GATE'; level: Strength }
+  | { type: 'COMPRESSOR'; level: Strength }
+  | { type: 'CHORUS'; level: Strength }
   | { type: 'FADE'; inMs: number; outMs: number }
   | { type: 'VOLUME'; db: number }
   | { type: 'NORMALIZE' }
 
 export type ToolId =
-  'trim' | 'speed' | 'pitch' | 'reverse' | 'loop' | 'eq' | 'echo' | 'fade' | 'volume' | 'normalize'
+  | 'trim'
+  | 'speed'
+  | 'pitch'
+  | 'reverse'
+  | 'loop'
+  | 'gate'
+  | 'eq'
+  | 'compressor'
+  | 'chorus'
+  | 'echo'
+  | 'fade'
+  | 'volume'
+  | 'normalize'
 
 /** The order the server applies the tools in, whatever order the person chose them in. */
 export const TOOL_ORDER: ToolId[] = [
@@ -73,7 +94,10 @@ export const TOOL_ORDER: ToolId[] = [
   'pitch',
   'reverse',
   'loop',
+  'gate',
   'eq',
+  'compressor',
+  'chorus',
   'echo',
   'fade',
   'volume',
@@ -91,9 +115,9 @@ export function withTool(draft: Draft, id: ToolId, enabled: boolean): Draft {
 
 /** The categories the tools are grouped in on screen. A category with no tools is not shown. */
 export const CATEGORIES: { id: 'cutLevel' | 'tone' | 'effects' | 'sounds'; tools: ToolId[] }[] = [
-  { id: 'cutLevel', tools: ['trim', 'fade', 'volume', 'normalize'] },
+  { id: 'cutLevel', tools: ['trim', 'fade', 'volume', 'gate', 'compressor', 'normalize'] },
   { id: 'tone', tools: ['speed', 'pitch', 'eq'] },
-  { id: 'effects', tools: ['echo', 'reverse', 'loop'] },
+  { id: 'effects', tools: ['chorus', 'echo', 'reverse', 'loop'] },
   { id: 'sounds', tools: [] },
 ]
 
@@ -108,6 +132,9 @@ export function initialDraft(durationMs: number): Draft {
     loop: { enabled: false, times: 2 },
     eq: { enabled: false, gains: EQ_BANDS_HZ.map(() => 0) },
     echo: { enabled: false, ...ECHO_PRESETS.room },
+    gate: { enabled: false, level: 'MEDIUM' },
+    compressor: { enabled: false, level: 'MEDIUM' },
+    chorus: { enabled: false, level: 'MEDIUM' },
     fade: { enabled: false, inMs: 1000, outMs: 1000 },
     volume: { enabled: false, db: 0 },
     normalize: { enabled: false },
@@ -124,6 +151,9 @@ export function buildOps(draft: Draft): Operation[] {
   if (draft.loop.enabled) ops.push({ type: 'LOOP', times: draft.loop.times })
   if (draft.eq.enabled) ops.push({ type: 'EQ', gainsDb: draft.eq.gains })
   if (draft.echo.enabled) ops.push({ type: 'ECHO', delayMs: draft.echo.delayMs, decay: draft.echo.decay })
+  if (draft.gate.enabled) ops.push({ type: 'NOISE_GATE', level: draft.gate.level })
+  if (draft.compressor.enabled) ops.push({ type: 'COMPRESSOR', level: draft.compressor.level })
+  if (draft.chorus.enabled) ops.push({ type: 'CHORUS', level: draft.chorus.level })
   if (draft.fade.enabled) ops.push({ type: 'FADE', inMs: draft.fade.inMs, outMs: draft.fade.outMs })
   if (draft.volume.enabled) ops.push({ type: 'VOLUME', db: draft.volume.db })
   if (draft.normalize.enabled) ops.push({ type: 'NORMALIZE' })

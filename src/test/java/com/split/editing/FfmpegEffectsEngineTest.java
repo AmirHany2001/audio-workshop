@@ -137,4 +137,37 @@ class FfmpegEffectsEngineTest {
         assertThat(info.codec()).isEqualTo("mp3");
         assertThat((double) info.durationMs()).isBetween(2450.0, 2750.0);   // 1500 / 1.25 = 1200, looped twice = 2400, plus the 200 ms echo tail
     }
+
+    @Test
+    void theGateSilencesAQuietClipAndLeavesALoudOne() throws Exception {
+        double loud = meanVolume(render(tone()).output(), 0.2, 1.0);
+        Path quiet = render(tone(), new Volume(-35)).output();
+        double before = meanVolume(render(quiet).output(), 0.2, 1.0);
+        double after = meanVolume(render(quiet, new NoiseGate(Strength.STRONG)).output(), 0.2, 1.0);
+
+        assertThat(before - after).as("quiet sound is pushed down").isGreaterThan(20.0);
+        assertThat(meanVolume(render(tone(), new NoiseGate(Strength.STRONG)).output(), 0.2, 1.0))
+                .isBetween(loud - 1, loud + 1);
+    }
+
+    @Test
+    void theCompressorBringsQuietAndLoudCloser() throws Exception {
+        // A loud and a quiet version, so that the loud one is well above the threshold.
+        Path loud = render(tone(), new Volume(12)).output();
+        Path quiet = render(tone(), new Volume(-12)).output();
+        double apart = meanVolume(loud, 0.2, 1.0) - meanVolume(quiet, 0.2, 1.0);
+        double together = meanVolume(render(loud, new Compressor(Strength.STRONG)).output(), 0.2, 1.0)
+                - meanVolume(render(quiet, new Compressor(Strength.STRONG)).output(), 0.2, 1.0);
+
+        assertThat(together).isLessThan(apart - 4);
+    }
+
+    @Test
+    void theChorusKeepsTheLength() throws Exception {
+        long plain = probe.probe(render(tone()).output()).durationMs();
+        for (Strength level : Strength.values()) {
+            long with = probe.probe(render(tone(), new Chorus(level)).output()).durationMs();
+            assertThat((double) with).as(level.name()).isBetween(plain - 80.0, plain + 80.0);
+        }
+    }
 }

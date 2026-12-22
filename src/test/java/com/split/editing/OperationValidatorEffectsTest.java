@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** The rules for pitch, reverse, loop, eq and echo. */
 class OperationValidatorEffectsTest {
 
-    private final OperationValidator validator = new OperationValidator(10, 1000, 600_000);
+    private final OperationValidator validator = new OperationValidator(13, 1000, 600_000);
 
     private void rejects(Operation op, Integer length, EditingErrorCode code) {
         assertThatThrownBy(() -> validator.validate(List.of(op), length)).as(op.toString())
@@ -93,5 +93,15 @@ class OperationValidatorEffectsTest {
         List<Operation> all = List.of(new Trim(0, 8000), new Speed(1.0), new Pitch(2), new Reverse(), new Loop(2),
                 eq(1, 0, 0, 0, 0, 0, 0, 0, 0, 0), new Echo(200, 0.4), new Fade(500, 500), new Volume(1), new Normalize());
         assertThat(validator.validate(all, 10_000)).isEqualTo(16_200);   // 8 s x 2 + the 200 ms echo tail
+    }
+
+    @Test
+    void aReadyMadeEffectNeedsItsStrength() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> validator.validate(java.util.List.of(new Chorus(null)), 10_000))
+                .hasMessageContaining("EDIT_INVALID_STRENGTH");
+        org.assertj.core.api.Assertions.assertThat(validator.validate(java.util.List.of(
+                new NoiseGate(Strength.LIGHT), new Compressor(Strength.MEDIUM), new Chorus(Strength.STRONG)), 10_000))
+                .isEqualTo(10_000);
     }
 }

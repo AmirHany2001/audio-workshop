@@ -29,6 +29,8 @@ public enum EditingErrorCode implements ErrorCode {
     EDIT_INVALID_EQ(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidEq"),
     /** Echo delay outside 50 to 1000 ms or decay outside 0.1 to 0.9. */
     EDIT_INVALID_ECHO(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidEcho"),
+    /** A ready-made effect without its strength. */
+    EDIT_INVALID_STRENGTH(HttpStatus.UNPROCESSABLE_CONTENT, "error.editInvalidStrength"),
     /** Reverse or loop on audio longer than the limit (FFmpeg keeps the audio in memory for them). */
     EDIT_TOO_LONG_FOR_EFFECT(HttpStatus.UNPROCESSABLE_CONTENT, "error.editTooLongForEffect"),
     /** A merge needs 2 to 10 clips. */

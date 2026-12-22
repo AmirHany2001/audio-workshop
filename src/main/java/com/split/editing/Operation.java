@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
  * One step of an edit. The list of kinds is closed (sealed): the JSON "type" picks one of them, and anything else is a
  * 400. A user can never send free text that reaches FFmpeg; only the numbers of these records do, after validation.
  * The ORDER in the request does not matter: FFmpeg always applies them in the fixed order trim, speed, pitch,
- * reverse, loop, eq, echo, fade, volume, normalize (see {@link FfmpegCommandBuilder#filters}).
+ * reverse, loop, noise gate, eq, compressor, chorus, echo, fade, volume, normalize (see {@link FfmpegCommandBuilder#filters}).
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
 @JsonSubTypes({
@@ -20,6 +20,10 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
         @JsonSubTypes.Type(value = Reverse.class, name = "REVERSE"),
         @JsonSubTypes.Type(value = Loop.class, name = "LOOP"),
         @JsonSubTypes.Type(value = Eq.class, name = "EQ"),
-        @JsonSubTypes.Type(value = Echo.class, name = "ECHO")})
-public sealed interface Operation permits Trim, Speed, Fade, Volume, Normalize, Pitch, Reverse, Loop, Eq, Echo {
+        @JsonSubTypes.Type(value = Echo.class, name = "ECHO"),
+        @JsonSubTypes.Type(value = NoiseGate.class, name = "NOISE_GATE"),
+        @JsonSubTypes.Type(value = Compressor.class, name = "COMPRESSOR"),
+        @JsonSubTypes.Type(value = Chorus.class, name = "CHORUS")})
+public sealed interface Operation permits Trim, Speed, Fade, Volume, Normalize, Pitch, Reverse, Loop, Eq, Echo, NoiseGate,
+        Compressor, Chorus {
 }

@@ -112,3 +112,27 @@ describe('the samples', () => {
     expect(view.getInt16(46, true)).toBe(32767)
   })
 })
+
+describe('the ready-made effects', () => {
+  const level = (samples: Float32Array) => Math.max(...samples.subarray(samples.length / 2).map(Math.abs))
+  const tone = (amplitude: number) =>
+    Float32Array.from({ length: 16_000 }, (_, i) => amplitude * Math.sin((2 * Math.PI * 440 * i) / 8000))
+  const render = (draft: Draft, source: Float32Array) => renderPreview(source, 8000, draft, whole(2000))
+
+  it('the gate silences what is quiet and leaves what is loud', () => {
+    expect(level(render(on('gate'), tone(0.003)))).toBeLessThan(0.0005)
+    expect(level(render(on('gate'), tone(0.3)))).toBeCloseTo(0.3, 1)
+  })
+
+  it('the compressor brings quiet and loud closer', () => {
+    const apart = level(tone(0.6)) / level(tone(0.03))
+    const together = level(render(on('compressor'), tone(0.6))) / level(render(on('compressor'), tone(0.03)))
+    expect(together).toBeLessThan(apart / 2)
+  })
+
+  it('the chorus changes the sound and keeps its length', () => {
+    const out = render(on('chorus'), tone(0.2))
+    expect(out).toHaveLength(16_000)
+    expect(out.some((v, i) => Math.abs(v - tone(0.2)[i]!) > 0.05)).toBe(true)
+  })
+})

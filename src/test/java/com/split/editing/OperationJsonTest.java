@@ -27,7 +27,7 @@ class OperationJsonTest {
 
     @Test
     void anUnknownTypeIsRefused() {
-        assertThatThrownBy(() -> read("{\"ops\":[{\"type\":\"CHORUS\"}]}")).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> read("{\"ops\":[{\"type\":\"FLANGER\"}]}")).isInstanceOf(RuntimeException.class);
         assertThatThrownBy(() -> read("{\"ops\":[{\"type\":\"ECHO\",\"delayMs\":\"-af evil\",\"decay\":0.5}]}"))
                 .isInstanceOf(RuntimeException.class);
     }
