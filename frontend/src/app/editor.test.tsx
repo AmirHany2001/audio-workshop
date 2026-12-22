@@ -84,12 +84,12 @@ describe('the edit screen', () => {
     expect(asked).toEqual([])
   })
 
-  it('cannot be applied until a tool is switched on', async () => {
+  it('cannot be applied until a tool is chosen', async () => {
     const user = userEvent.setup()
     open('/clips/c1/edit', clip())
     const apply = await screen.findByRole('button', { name: 'Apply the edits' })
     expect(apply).toBeDisabled()
-    await user.click(screen.getByRole('switch', { name: 'Normalize' }))
+    await user.click(screen.getByRole('button', { name: 'Normalize' }))
     expect(apply).toBeEnabled()
   })
 
@@ -103,8 +103,8 @@ describe('the edit screen', () => {
         return HttpResponse.json(clip({ state: 'QUEUED' }), { status: 202 })
       }),
     )
-    await user.click(await screen.findByRole('switch', { name: 'Normalize' }))
-    await user.click(screen.getByRole('switch', { name: 'Trim' }))
+    await user.click(await screen.findByRole('button', { name: 'Normalize' }))
+    await user.click(screen.getByRole('button', { name: 'Trim' }))
     await user.clear(screen.getByLabelText('End (seconds)'))
     await user.type(screen.getByLabelText('End (seconds)'), '20')
     await user.click(screen.getByRole('button', { name: 'Apply the edits' }))
@@ -133,7 +133,7 @@ describe('the edit screen', () => {
         ),
       ),
     )
-    await user.click(await screen.findByRole('switch', { name: 'Normalize' }))
+    await user.click(await screen.findByRole('button', { name: 'Normalize' }))
     await user.click(screen.getByRole('button', { name: 'Apply the edits' }))
     expect(await screen.findByText(/Your edit is ready/)).toBeInTheDocument()
   })
@@ -149,7 +149,7 @@ describe('the edit screen', () => {
         ),
       ),
     )
-    await user.click(await screen.findByRole('switch', { name: 'Normalize' }))
+    await user.click(await screen.findByRole('button', { name: 'Normalize' }))
     await user.click(screen.getByRole('button', { name: 'Apply the edits' }))
     expect(await screen.findByText('The result would be too short.')).toBeInTheDocument()
   })
@@ -157,7 +157,7 @@ describe('the edit screen', () => {
   it('stops a trim that cannot work before it is sent', async () => {
     const user = userEvent.setup()
     open('/clips/c1/edit', clip())
-    await user.click(await screen.findByRole('switch', { name: 'Trim' }))
+    await user.click(await screen.findByRole('button', { name: 'Trim' }))
     await user.clear(screen.getByLabelText('Start (seconds)'))
     await user.type(screen.getByLabelText('Start (seconds)'), '50')
     await user.clear(screen.getByLabelText('End (seconds)'))
@@ -169,6 +169,70 @@ describe('the edit screen', () => {
   it('shows a busy view while the server works, and no tools', async () => {
     open('/clips/c1/edit', clip({ state: 'PROCESSING' }))
     expect(await screen.findByText('Processing')).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: 'Trim' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Trim' })).not.toBeInTheDocument()
+  })
+})
+
+describe('categories and the chain of chosen tools', () => {
+  it('shows the tools of a category and moves to another with the tabs', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    expect(await screen.findByRole('tab', { name: 'Cut and level', selected: true })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Speed' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Tone' }))
+
+    expect(screen.getByRole('tab', { name: 'Tone', selected: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Speed' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Trim' })).not.toBeInTheDocument()
+  })
+
+  it('moves between tabs with the arrow keys', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    const first = await screen.findByRole('tab', { name: 'Cut and level' })
+    first.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Tone', selected: true })).toHaveFocus()
+  })
+
+  it('collects the chosen tools as chips in the fixed order, and a chip can be removed', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    await user.click(await screen.findByRole('button', { name: 'Normalize' }))
+    await user.click(screen.getByRole('button', { name: 'Fade' }))
+    await user.click(screen.getByRole('button', { name: 'Trim' }))
+
+    const chips = screen.getAllByRole('button', { name: /^Edit / }).map((b) => b.textContent)
+    expect(chips).toEqual(['Trim', 'Fade', 'Normalize'])
+    expect(screen.getByText(/The order is fixed/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Remove Fade' }))
+    expect(screen.getAllByRole('button', { name: /^Edit / }).map((b) => b.textContent)).toEqual([
+      'Trim',
+      'Normalize',
+    ])
+  })
+
+  it('shows the numbers of the chosen tool, and again when its chip is pressed', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    await user.click(await screen.findByRole('button', { name: 'Fade' }))
+    expect(screen.getByLabelText('Fade in (seconds)')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Volume' }))
+    expect(screen.queryByLabelText('Fade in (seconds)')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit Fade' }))
+    expect(screen.getByLabelText('Fade in (seconds)')).toBeInTheDocument()
+  })
+
+  it('offers the Mix screen with this clip under Sounds', async () => {
+    const user = userEvent.setup()
+    open('/clips/c1/edit', clip())
+    await user.click(await screen.findByRole('tab', { name: 'Sounds' }))
+    expect(screen.getByRole('link', { name: 'Open the Mix screen with this clip' })).toHaveAttribute(
+      'href',
+      '/mix?clips=c1',
+    )
   })
 })

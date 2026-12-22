@@ -172,7 +172,7 @@ function Editor({
         </p>
       )}
 
-      <Tools draft={draft} onChange={setDraft} />
+      <Tools clipId={clip.id} draft={draft} onChange={setDraft} />
 
       <section className={styles.summary} aria-live="polite">
         <p>{t('editor.result', { duration: formatDuration(Math.max(0, resultMs)) })}</p>

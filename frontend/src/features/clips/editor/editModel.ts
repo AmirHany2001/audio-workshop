@@ -22,6 +22,27 @@ export type Operation =
   | { type: 'VOLUME'; db: number }
   | { type: 'NORMALIZE' }
 
+export type ToolId = 'trim' | 'speed' | 'fade' | 'volume' | 'normalize'
+
+/** The order the server applies the tools in, whatever order the person chose them in. */
+export const TOOL_ORDER: ToolId[] = ['trim', 'speed', 'fade', 'volume', 'normalize']
+
+/** The tools that are on, in the order they will be applied: the chain of chips. */
+export function chain(draft: Draft): ToolId[] {
+  return TOOL_ORDER.filter((id) => draft[id].enabled)
+}
+
+export function withTool(draft: Draft, id: ToolId, enabled: boolean): Draft {
+  return { ...draft, [id]: { ...draft[id], enabled } }
+}
+
+/** The categories the tools are grouped in on screen. A category with no tools is not shown. */
+export const CATEGORIES: { id: 'cutLevel' | 'tone' | 'sounds'; tools: ToolId[] }[] = [
+  { id: 'cutLevel', tools: ['trim', 'fade', 'volume', 'normalize'] },
+  { id: 'tone', tools: ['speed'] },
+  { id: 'sounds', tools: [] },
+]
+
 export type Problem = 'nothing' | 'range' | 'tooShort' | 'fade'
 
 export function initialDraft(durationMs: number): Draft {

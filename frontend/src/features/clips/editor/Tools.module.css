@@ -1,112 +1,175 @@
 .tools {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
-.tool {
-  display: grid;
-  gap: 0.5rem;
+.panel {
+  min-block-size: 3rem;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
   margin: 0;
-  padding: 0.9rem 1.1rem 1rem;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  transition: border-color 0.15s ease;
+  padding: 0;
+  list-style: none;
 }
 
-.on {
-  border-color: var(--pine);
+/* Each tool flies in from the side the wave travelled to, one after another. */
+.item {
+  animation: fly 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.legend {
-  padding-inline: 0.35rem;
-}
-
-.switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  cursor: pointer;
-}
-
-/* A round on/off switch instead of the square tick box. */
-.switch input {
-  appearance: none;
-  position: relative;
-  flex: none;
-  inline-size: 2.5rem;
-  block-size: 1.45rem;
-  margin: 0;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(206, 223, 217, 0.12);
-  cursor: pointer;
-  transition:
-    background-color 0.18s ease,
-    border-color 0.18s ease;
-}
-
-.switch input::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 0.2rem; /* logical, so it also works right to left */
-  inline-size: 1.05rem;
-  block-size: 1.05rem;
-  border-radius: 50%;
-  background: var(--mint);
-  transform: translateY(-50%);
-  transition: inset-inline-start 0.18s ease;
-}
-
-.switch input:checked {
-  background: var(--pine);
-  border-color: var(--pine);
-}
-
-.switch input:checked::before {
-  inset-inline-start: calc(100% - 1.05rem - 0.2rem);
-  background: var(--heading);
-}
-
-.switch input:focus-visible {
-  outline: 2px solid var(--mint);
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .switch input,
-  .switch input::before {
-    transition: none;
+@keyframes fly {
+  from {
+    opacity: 0;
+    transform: translateX(var(--fly, 55px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-.title {
+.toolName {
+  padding: 0.25rem 0.1rem 0.35rem;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.toolName:hover {
+  transform: translateY(-2px);
+}
+
+.toolName[aria-pressed='true'] {
   color: var(--heading);
-  font-weight: 500;
+}
+
+.chosen {
+  border-block-end-color: var(--scarlet);
+}
+
+.toolName:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.soundsNote {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  animation: fly 0.65s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.soundsNote p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.detail {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 0.25rem;
 }
 
 .hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: 0.9rem;
 }
 
-.body {
+.chain {
   display: grid;
-  gap: 0.75rem;
-  padding-block-start: 0.4rem;
+  gap: 0.5rem;
+}
+
+.chainTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  counter-increment: step;
+}
+
+.chip::before {
+  content: counter(step);
+  padding-inline: 0.65rem 0.2rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.chip button {
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip button:last-child {
+  color: var(--text-muted);
+  padding-inline: 0.5rem 0.75rem;
+}
+
+.chip button:focus-visible {
+  outline: 2px solid var(--mint);
+  border-radius: 999px;
+}
+
+.chipOn {
+  border-color: var(--pine);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .soundsNote {
+    animation: none;
+  }
+  .toolName {
+    transition: none;
+  }
+  .toolName:hover {
+    transform: none;
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
 }
 
 .row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 0.75rem;
-}
-
-.field {
-  display: grid;
-  gap: 0.3rem;
 }
 
 .field label {

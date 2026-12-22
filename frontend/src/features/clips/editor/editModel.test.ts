@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { buildOps, initialDraft, previewGain, problems, resultDurationMs, type Draft } from './editModel'
+import {
+  CATEGORIES,
+  TOOL_ORDER,
+  buildOps,
+  chain,
+  initialDraft,
+  previewGain,
+  problems,
+  resultDurationMs,
+  withTool,
+  type Draft,
+} from './editModel'
 
 const base = (over: Partial<Draft> = {}): Draft => ({ ...initialDraft(60_000), ...over })
 
@@ -96,5 +107,29 @@ describe('previewGain', () => {
     expect(previewGain(0)).toBe(1)
     expect(previewGain(-20)).toBeCloseTo(0.1)
     expect(previewGain(12)).toBe(1)
+  })
+})
+
+describe('the chain of chosen tools', () => {
+  it('lists the tools that are on in the order the server applies them, not the order they were chosen', () => {
+    let draft = initialDraft(30000)
+    draft = withTool(draft, 'normalize', true)
+    draft = withTool(draft, 'trim', true)
+    draft = withTool(draft, 'fade', true)
+    expect(chain(draft)).toEqual(['trim', 'fade', 'normalize'])
+    expect(buildOps(draft).map((o) => o.type)).toEqual(['TRIM', 'FADE', 'NORMALIZE'])
+  })
+
+  it('removing a tool turns it off and keeps its numbers', () => {
+    let draft = withTool(initialDraft(30000), 'fade', true)
+    draft = { ...draft, fade: { ...draft.fade, inMs: 2500 } }
+    draft = withTool(draft, 'fade', false)
+    expect(chain(draft)).toEqual([])
+    expect(draft.fade.inMs).toBe(2500)
+  })
+
+  it('every tool is in exactly one category', () => {
+    const placed = CATEGORIES.flatMap((c) => c.tools).sort()
+    expect(placed).toEqual([...TOOL_ORDER].sort())
   })
 })

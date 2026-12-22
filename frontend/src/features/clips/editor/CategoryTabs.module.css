@@ -1,0 +1,70 @@
+.strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  padding-block-end: 1.1rem;
+}
+
+.tab {
+  padding: 0.3rem 0.1rem;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.tab:hover {
+  color: var(--text);
+  transform: translateY(-2px);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* A thin scarlet wave that glides to the chosen name. It is positioned with physical left/width because it is measured
+   from the buttons themselves, which is right in both directions. */
+.rail {
+  position: absolute;
+  inset-block-end: 0;
+  block-size: 14px;
+  overflow: visible;
+  pointer-events: none;
+  transition:
+    left 0.75s cubic-bezier(0.45, 0.05, 0.25, 1),
+    width 0.75s cubic-bezier(0.45, 0.05, 0.25, 1);
+}
+
+.rail path {
+  fill: none;
+  stroke: var(--scarlet);
+  stroke-opacity: 0.95;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab {
+    transition: none;
+  }
+  .tab:hover {
+    transform: none;
+  }
+  .rail {
+    transition: none;
+  }
+}
