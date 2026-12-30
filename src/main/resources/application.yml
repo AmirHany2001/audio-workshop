@@ -86,7 +86,7 @@ app:
     token-id: ${MODAL_PROXY_TOKEN_ID:}            # a Modal proxy auth token, set on the host by its owner
     token-secret: ${MODAL_PROXY_TOKEN_SECRET:}
     daily-limit: 5            # per person: every separation costs money
-    max-duration-ms: 305000   # about five minutes, checked again by the worker
+    max-duration-ms: 485000   # about eight minutes, checked again by the worker
     auto-poll: true
   voiceover:
     api-key: ${GEMINI_API_KEY:}   # a Gemini API key, set on the host by its owner; empty = voiceover is off

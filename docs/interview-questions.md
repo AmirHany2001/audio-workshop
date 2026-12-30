@@ -1693,3 +1693,11 @@ I do not delete or edit the old migration files: Flyway compares them with its h
 **ملاحظة:** الـ migrations تاريخ: بنضيف عليه ومبنمسحوش.
 
 *(The melody feature that Q204 and Q205 come from has been removed.)*
+
+## Q207. When is a GPU worth it for a background job?
+
+**Answer:**
+I measured instead of guessing: the same code and model on 8 CPU cores and on a T4 GPU. The GPU was about three times faster, and although one second of it costs more, the job is so much shorter that it was also cheaper per song. It does not remove everything: starting the container and moving the files take the same time, so the user feels less than three times. I tested a whole job on the GPU before deploying and kept the way back written down.
+
+**ملاحظة:** التكلفة = سعر الثانية × عدد الثواني، فالأغلى في الثانية ممكن يطلع أرخص في المجموع.
+

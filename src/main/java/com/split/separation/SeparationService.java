@@ -37,7 +37,7 @@ public class SeparationService {
     SeparationService(JdbcClient jdbc, ClipStems clips, UserRepository users, StorageService storage,
             SeparationWorker worker, ApplicationEventPublisher events, Clock clock,
             @Value("${app.separation.daily-limit:5}") int dailyLimit,
-            @Value("${app.separation.max-duration-ms:305000}") int maxDurationMs) {
+            @Value("${app.separation.max-duration-ms:485000}") int maxDurationMs) {
         this.jdbc = jdbc;
         this.clips = clips;
         this.users = users;

@@ -89,3 +89,18 @@ serverless host. The application calls the worker and later asks it for the stat
   instead of the edit job queue, because a separation waits minutes on another machine and must not block edits. A
   result is `job_outputs` of ADR-012 under the name `separation_outputs`; saving a stem reuses its file as the clip's
   output (no copy). Settings: `MODAL_WORKER_URL`, `MODAL_PROXY_TOKEN_ID`, `MODAL_PROXY_TOKEN_SECRET`.
+
+## Update 2026-12-31: the worker moved to a T4 GPU
+
+A card was added (spend limit $0), so a GPU became possible. The same image and command on a synthetic 3:09 file:
+
+| Model | 8 CPU cores | T4 and 2 cores |
+|---|---|---|
+| `htdemucs` | 43 s | 17 s |
+| `htdemucs_ft` | 147 s | 48 s |
+
+From Modal's list prices the T4 run costs about half as much per song. Times are separation only; a synthetic file is
+faster on CPU than the real songs above, so compare the two columns, not this table with the earlier one. A whole job
+of both modes passed on the T4 before deploying. To go back: `cpu=8.0` without `gpu` in `worker/app.py`, `-d cpu` in
+`worker/separation_core.py`, then deploy.
+

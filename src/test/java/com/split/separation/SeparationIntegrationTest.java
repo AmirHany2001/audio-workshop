@@ -199,7 +199,7 @@ class SeparationIntegrationTest {
 
     @Test
     void theLimitsProtectTheMoney() throws Exception {
-        start(alice, clip(400_000), "TWO").andExpect(status().isUnprocessableContent())
+        start(alice, clip(500_000), "TWO").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("SEPARATION_TOO_LONG"));
 
         UUID clip = clip(10_000);

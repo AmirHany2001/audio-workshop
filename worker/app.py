@@ -31,7 +31,8 @@ web_image = (
 
 
 # max_containers bounds what a burst of requests can cost; one retry, as agreed
-@app.function(image=worker_image, cpu=8.0, memory=8192, timeout=900, max_containers=2, scaledown_window=2,
+# A T4 separates about three times faster than 8 CPU cores, and costs less per song (measured 2026-12-31, ADR-005).
+@app.function(image=worker_image, gpu="T4", cpu=2.0, memory=8192, timeout=900, max_containers=2, scaledown_window=2,
               retries=modal.Retries(max_retries=1, initial_delay=5.0))
 def separate(request: dict) -> dict:
     return separation_core.run_job(request, separation_core.demucs)

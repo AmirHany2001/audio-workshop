@@ -16,7 +16,7 @@ MODES = {
     "FOUR": ("htdemucs_ft", ("vocals", "drums", "bass", "other")),
 }
 MAX_INPUT_BYTES = 150 * 1024 * 1024
-MAX_SECONDS = 305  # five minutes and a little, for encoder padding
+MAX_SECONDS = 485  # eight minutes and a little, for encoder padding
 BITRATE = "192k"  # the application's standard MP3, see ADR-010
 DEMUCS_TIMEOUT_SECONDS = 780
 NETWORK_TIMEOUT_SECONDS = 60
@@ -96,7 +96,7 @@ def demucs(model, input_file, folder):
     out = folder / "demucs"
     try:
         subprocess.run(
-            ["python", "-m", "demucs", "-n", model, "-d", "cpu", "--clip-mode", "clamp", "-o", str(out),
+            ["python", "-m", "demucs", "-n", model, "-d", "cuda", "--clip-mode", "clamp", "-o", str(out),
              str(input_file)],
             check=True, timeout=DEMUCS_TIMEOUT_SECONDS)
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as failure:
