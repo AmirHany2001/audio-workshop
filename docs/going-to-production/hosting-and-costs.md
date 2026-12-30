@@ -41,6 +41,10 @@ Fill this table with real numbers, with a date.
 | Monitoring | | | |
 | Frontend (if Vercel Pro is needed) | | | |
 
+## Voiceover (Gemini speech)
+
+Free today, with 3 requests a minute and 10 a day for each of two models. Paid prices seen in Google's documentation in December 2026, per million tokens (text in / audio out): Flash TTS 1 / 18 USD from 2027, Flash Lite TTS 1 / 12 USD. Check them again before turning billing on.
+
 ## Moving is meant to be easy
 
 The API is a Docker image and the same one runs in Docker Compose locally, so changing the host is mostly changing

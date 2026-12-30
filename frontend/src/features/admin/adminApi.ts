@@ -18,10 +18,21 @@ export type AdminUser = {
   maxClipsOverride: number | null
   maxStorageMbOverride: number | null
   dailySplitsOverride: number | null
+  dailyCharsOverride: number | null
 }
 
-export type LimitDefaults = { maxClips: number; maxStorageMb: number; dailySplits: number }
-export type Limits = { maxClips: number | null; maxStorageMb: number | null; dailySplits: number | null }
+export type LimitDefaults = {
+  maxClips: number
+  maxStorageMb: number
+  dailySplits: number
+  dailyChars: number
+}
+export type Limits = {
+  maxClips: number | null
+  maxStorageMb: number | null
+  dailySplits: number | null
+  dailyChars: number | null
+}
 
 export type Page<T> = { items: T[]; page: number; size: number; total: number }
 export type UserPage = Page<AdminUser> & { defaults: LimitDefaults }

@@ -46,11 +46,13 @@ class AdminUserService {
     private final AccountDeletionService deletion;
     private final Clock clock;
     private final int defaultDailySplits;
+    private final int defaultDailyChars;
 
     AdminUserService(JdbcClient jdbc, UserRepository users, RefreshTokenRepository refreshTokens,
             BannedEmails banned, AdminAudit audit, AccountMailQueue mailQueue, AccountUsageReader usageReader,
             AccountDeletionService deletion, Clock clock,
-            @Value("${app.separation.daily-limit:5}") int defaultDailySplits) {
+            @Value("${app.separation.daily-limit:5}") int defaultDailySplits,
+            @Value("${app.voiceover.daily-chars:10000}") int defaultDailyChars) {
         this.jdbc = jdbc;
         this.users = users;
         this.refreshTokens = refreshTokens;
@@ -61,6 +63,7 @@ class AdminUserService {
         this.deletion = deletion;
         this.clock = clock;
         this.defaultDailySplits = defaultDailySplits;
+        this.defaultDailyChars = defaultDailyChars;
     }
 
     // ---- reading ---------------------------------------------------------------------------------------------
@@ -79,7 +82,7 @@ class AdminUserService {
                         SELECT u.id, u.email, u.role, u.status, u.suspended_until,
                                (u.password_hash IS NOT NULL) AS has_password, (u.google_sub IS NOT NULL) AS has_google,
                                (u.email_verified_at IS NOT NULL) AS verified, u.created_at,
-                               u.max_clips_override, u.max_bytes_override, u.daily_splits_override,
+                               u.max_clips_override, u.max_bytes_override, u.daily_splits_override, u.daily_chars_override,
                                (SELECT max(r.created_at) FROM refresh_tokens r WHERE r.user_id = u.id) AS last_active
                           FROM users u
                          WHERE u.status <> 'DELETING' AND lower(u.email) LIKE :p ESCAPE '\\'
@@ -99,21 +102,23 @@ class AdminUserService {
                             rs.getBoolean("verified"), ts(rs.getTimestamp("created_at")),
                             ts(rs.getTimestamp("last_active")), 0, 0, (Integer) rs.getObject("max_clips_override"),
                             megabytes((Long) rs.getObject("max_bytes_override")),
-                            (Integer) rs.getObject("daily_splits_override"));
+                            (Integer) rs.getObject("daily_splits_override"),
+                            (Integer) rs.getObject("daily_chars_override"));
                 }).list();
         Map<Long, AccountUsage> usage = usageReader.usageOf(rows.stream().map(AdminUser::id).toList());
         List<AdminUser> items = rows.stream().map(u -> {
             AccountUsage mine = usage.getOrDefault(u.id(), AccountUsage.NONE);
             return new AdminUser(u.id(), u.email(), u.role(), u.status(), u.suspendedUntil(), u.hasPassword(),
                     u.hasGoogle(), u.emailVerified(), u.createdAt(), u.lastActiveAt(), mine.clips(), mine.bytes(),
-                    u.maxClipsOverride(), u.maxStorageMbOverride(), u.dailySplitsOverride());
+                    u.maxClipsOverride(), u.maxStorageMbOverride(), u.dailySplitsOverride(),
+                    u.dailyCharsOverride());
         }).toList();
         return new AdminUserPage(items, pageNo, pageSize, total, limitDefaults());
     }
 
     private LimitDefaults limitDefaults() {
         return new LimitDefaults(setting("max_clips_per_user"), setting("max_bytes_per_user") / MEGABYTE,
-                defaultDailySplits);
+                defaultDailySplits, defaultDailyChars);
     }
 
     private long setting(String key) {
@@ -168,19 +173,22 @@ class AdminUserService {
      * allowed on an administrator, so the owner can raise their own numbers. Nothing already saved is removed.
      */
     @Transactional
-    void setLimits(long adminId, long userId, Integer maxClips, Integer maxStorageMb, Integer dailySplits) {
+    void setLimits(long adminId, long userId, Integer maxClips, Integer maxStorageMb, Integer dailySplits,
+            Integer dailyChars) {
         User target = users.findById(userId).filter(u -> u.getStatus() != UserStatus.DELETING)
                 .orElseThrow(() -> new ApiException(AuthErrorCode.USER_NOT_FOUND));
         jdbc.sql("""
                         UPDATE users SET max_clips_override = :clips, max_bytes_override = :bytes,
-                                         daily_splits_override = :splits
+                                         daily_splits_override = :splits,
+                                         daily_chars_override = :chars
                          WHERE id = :id
                         """)
                 .param("clips", maxClips, Types.INTEGER)
                 .param("bytes", maxStorageMb == null ? null : maxStorageMb * MEGABYTE, Types.BIGINT)
-                .param("splits", dailySplits, Types.INTEGER).param("id", userId).update();
+                .param("splits", dailySplits, Types.INTEGER).param("chars", dailyChars, Types.INTEGER).param("id", userId).update();
         audit.record(adminId, "LIMITS", target.getId(), target.getEmail(),
-                "clips=" + orDefault(maxClips) + ", MB=" + orDefault(maxStorageMb) + ", splits=" + orDefault(dailySplits));
+                "clips=" + orDefault(maxClips) + ", MB=" + orDefault(maxStorageMb) + ", splits=" + orDefault(dailySplits)
+                        + ", chars=" + orDefault(dailyChars));
     }
 
     private static String orDefault(Integer number) {

@@ -118,8 +118,11 @@ export function UsersTab() {
             <div>{t('admin.users.clips', { n: user.clipCount })}</div>
             <div>{formatBytes(user.usedBytes)}</div>
           </dl>
-          {(user.maxClipsOverride ?? user.maxStorageMbOverride ?? user.dailySplitsOverride ?? null) !==
-          null ? (
+          {(user.maxClipsOverride ??
+            user.maxStorageMbOverride ??
+            user.dailySplitsOverride ??
+            user.dailyCharsOverride ??
+            null) !== null ? (
             <p className={styles.muted}>{t('admin.users.ownLimits')}</p>
           ) : null}
           {user.role === 'ADMIN' ? (

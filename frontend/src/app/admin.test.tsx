@@ -28,6 +28,7 @@ const person = (over: Record<string, unknown> = {}) => ({
   maxClipsOverride: null,
   maxStorageMbOverride: null,
   dailySplitsOverride: null,
+  dailyCharsOverride: null,
   ...over,
 })
 
@@ -36,7 +37,7 @@ const pageOf = <T,>(items: T[]) => ({
   page: 0,
   size: 20,
   total: items.length,
-  defaults: { maxClips: 10, maxStorageMb: 100, dailySplits: 5 },
+  defaults: { maxClips: 10, maxStorageMb: 100, dailySplits: 5, dailyChars: 10000 },
 })
 
 function open(options: { role?: 'USER' | 'ADMIN'; users?: unknown[]; path?: string } = {}) {
@@ -390,6 +391,7 @@ describe('the limits of one account', () => {
       maxClips: null,
       maxStorageMb: null,
       dailySplits: 0,
+      dailyChars: null,
     })
   })
 

@@ -88,6 +88,17 @@ app:
     daily-limit: 5            # per person: every separation costs money
     max-duration-ms: 305000   # about five minutes, checked again by the worker
     auto-poll: true
+  voiceover:
+    api-key: ${GEMINI_API_KEY:}   # a Gemini API key, set on the host by its owner; empty = voiceover is off
+    base-url: https://generativelanguage.googleapis.com/v1beta
+    models: gemini-3.8-flash-tts,gemini-3.8-flash-lite-tts   # the second is used when the first is out of quota
+    daily-chars: 10000        # per person in 24 hours, and the longest single text
+    preview-chars: 100        # a voice sample reads the first words only
+    preview-daily: 5          # per person: a sample costs a request from the small free quota
+    preview-model: gemini-3.8-flash-lite-tts   # so samples never use up the main model's quota
+    chunk-chars: 2500         # one request to the model; a long text is several
+    min-interval: PT21S       # the free tier allows 3 requests a minute
+    auto-run: true
   upload:
     # Uploads are copied here, checked, then stored. System temp folder by default (writable for the non-root user).
     work-dir: ${UPLOAD_WORK_DIR:${java.io.tmpdir}/audio-workshop-work}

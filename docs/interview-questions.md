@@ -1663,3 +1663,10 @@ I narrowed it one step at a time. The application log gave the class of the fail
 The users table already had nullable override columns, and one service answered "what may this account use?": its own number when set, else the default from the settings table. So the work was a small admin endpoint and a form, plus one more column for the daily separations, which cost money. NULL means "follow the default", so changing the default still reaches everyone who was not singled out, and zero means switched off. Lowering a limit deletes nothing; it only stops new things. The admin may set their own, unlike the destructive actions, and each change is written to the audit log.
 
 **ملاحظة:** NULL = "زي الباقي"، مش صفر. الفرق ده مهم.
+
+## Q203. A call to an outside service takes minutes and allows only a few requests a minute. How did you build it?
+
+**Answer:**
+The request only checks the limits, writes a row and returns 202. One background thread takes the row after the transaction commits, cuts a long text at sentence ends, and calls the service piece by piece with a pause between calls. When the first model reports its quota is used up, it switches to the second. No database transaction is open during the calls. After a restart the unfinished rows are picked up again, and an attempt number makes sure only the newest run can save the result. The browser asks for the state every few seconds.
+
+**ملاحظة:** الفكرة: الطلب يرجع بسرعة، والشغل الطويل في الخلفية، وحالته متسجلة في قاعدة البيانات.

@@ -340,3 +340,10 @@ unsaved files.
 
 ## One account's own limits (V15)
 `users.max_clips_override`, `max_bytes_override` (from V1) and `daily_splits_override` (V15): NULL follows the default, a number replaces it; `daily_splits_override = 0` switches separation off for that account. Set from the admin page (`POST /api/v1/admin/users/{id}/limits`), audited as `LIMITS`.
+
+## Voiceovers (V16)
+`voiceovers` (owner, voice, text, character count, state, attempt, error code, clip). The text is set to NULL when the job
+ends. A partial unique index allows one queued or running job per person. `attempt` rises each time a job is picked up,
+and only the current attempt may finish it, so an old instance during a deploy cannot save a second clip.
+`users.daily_chars_override`: NULL follows `app.voiceover.daily-chars`, 0 switches voiceover off for that account.
+`voiceover_previews` (owner, time) only counts voice samples in 24 hours; no text is kept.
