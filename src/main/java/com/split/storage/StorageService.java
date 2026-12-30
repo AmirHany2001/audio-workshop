@@ -1,5 +1,7 @@
 package com.split.storage;
 
+import java.net.URI;
+import java.time.Duration;
 import java.io.InputStream;
 import java.nio.file.Path;
 
@@ -26,4 +28,19 @@ public interface StorageService {
     void delete(String key);
 
     boolean exists(String key);
+
+    /** Can this store hand out temporary URLs that another service may use without our keys? */
+    default boolean canPresign() {
+        return false;
+    }
+
+    /** A URL that reads this one object until it expires. Never log it: whoever has it can use it. */
+    default URI presignDownload(String key, Duration validFor) {
+        throw new UnsupportedOperationException("This storage cannot presign");
+    }
+
+    /** A URL that writes this one object, with this content type, until it expires. */
+    default URI presignUpload(String key, String contentType, Duration validFor) {
+        throw new UnsupportedOperationException("This storage cannot presign");
+    }
 }

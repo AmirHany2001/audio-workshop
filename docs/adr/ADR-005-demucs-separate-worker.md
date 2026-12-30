@@ -49,3 +49,43 @@ The feature stays possible and isolated, but its schedule depends on a host deci
 - A pull worker needs a process that keeps running. A host that sleeps and only wakes on HTTP may not suit pulling. The host and the pull method are decided when testing starts, using the spike below.
 - Spike S0 before any code: run `htdemucs`, `htdemucs_ft` and `htdemucs_6s` on 2 or 3 of the author's songs on the candidate host and record wall time, peak RAM and first-load time here.
 - Licence and supply chain: ADR-015.
+
+## Update 2026-12-30: spike result and the author's decision
+
+Spike on Modal (CPU, 8 cores, 8 GB; a GPU needs a payment method, which is not added). Two songs: one Arabic song
+(3:09) and one orchestral track (6:43).
+
+| Model | 3:09 song, separation only | 6:43 track, separation only |
+|---|---|---|
+| `htdemucs` | 74 s (about 0.01 USD) | not run |
+| `htdemucs_6s` | 67 s | 132 s |
+| `htdemucs_ft` | 213 s | 424 s |
+
+Times include no queueing; start and upload added 40 to 120 s.
+
+Decision (author, by ear):
+
+- Two modes only. **Voice and music** uses `htdemucs` (two results). **Four parts** uses `htdemucs_ft` (vocals, drums,
+  bass, other).
+- No guitar or piano mode: the `htdemucs_6s` guitar and piano results were not clean enough. This replaces the six
+  part "full split" wherever an older document mentions it.
+- Strings and wind instruments stay together in "other"; neither model separates them.
+- Separation runs on Modal, not on the author's laptop.
+
+## Update 2026-12-30: the worker is called, it does not pull
+
+Approved by the author. The pull protocol above is replaced: a process that keeps polling costs money on a
+serverless host. The application calls the worker and later asks it for the state.
+
+- `worker/app.py` (Modal): `POST /jobs` starts a job, `GET /jobs/{id}` reports `RUNNING`, `DONE` or `FAILED`. Both
+  require a Modal proxy auth token, checked by Modal before our code runs.
+- The request carries presigned URLs only (one GET for the song, one PUT per stem). The worker has no storage or
+  database credentials, and the application needs no new inbound endpoint.
+- Limits: song up to 5 minutes (checked again in the worker), one retry, at most two containers, 900 s per attempt.
+  In the application (next slice): one active separation and 5 per day for each person.
+- A real run in Modal containers with a 12 s test tone passed for both modes (not yet with a real song through
+  presigned R2 URLs).
+- Application side (built 2026-12-30, package `separation`, tables in V14): its own two tables and a small poller
+  instead of the edit job queue, because a separation waits minutes on another machine and must not block edits. A
+  result is `job_outputs` of ADR-012 under the name `separation_outputs`; saving a stem reuses its file as the clip's
+  output (no copy). Settings: `MODAL_WORKER_URL`, `MODAL_PROXY_TOKEN_ID`, `MODAL_PROXY_TOKEN_SECRET`.

@@ -29,7 +29,7 @@ class ArchitectureTest {
 
     private static ArchRule onlyDependsOn(String feature, String... allowed) {
         String[] outside = java.util.stream.Stream.of("clip", "config", "editing", "identity", "mail", "media", "ping",
-                "platform", "storage", "user").filter(f -> !f.equals(feature)
+                "platform", "separation", "storage", "user").filter(f -> !f.equals(feature)
                         && !java.util.Arrays.asList(allowed).contains(f)).map(f -> "com.split." + f + "..")
                 .toArray(String[]::new);
         return noClasses().that().resideInAPackage("com.split." + feature + "..").should().dependOnClassesThat(
@@ -66,6 +66,11 @@ class ArchitectureTest {
     @Test
     void clipDoesNotKnowEditing() {
         onlyDependsOn("clip", "config", "identity", "mail", "media", "platform", "storage", "user").check(main);
+    }
+
+    @Test
+    void separationUsesClipsThroughTheirPublicServices() {
+        onlyDependsOn("separation", "clip", "config", "identity", "platform", "storage", "user").check(main);
     }
 
     @Test

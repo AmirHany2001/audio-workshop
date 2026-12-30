@@ -330,3 +330,11 @@ Account deletion: the app deletes storage objects first, then deletes the user. 
 ## 9. Learn more
 
 Isolation levels and the anomalies each allows; `SELECT ... FOR UPDATE SKIP LOCKED`; partial and composite index column order; reading `EXPLAIN`; optimistic vs pessimistic locking; Flyway expand/contract migrations.
+
+## Separations (V14)
+
+`separations` (owner, clip, mode, state, worker job id, error code, times) and `separation_outputs` (stem, storage key,
+size, length, `saved_at`). A partial unique index allows one queued or running separation per person. `clip_id` is set
+to NULL when the clip goes, so the cleanup can still find the files. Rows older than 24 hours are removed with their
+unsaved files.
+

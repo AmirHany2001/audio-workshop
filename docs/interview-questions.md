@@ -1614,3 +1614,32 @@ Make deletion depend on evidence, not only on a date. A finished clip has `expir
 Two states looked like one to the person. An upload only stored the file (`UPLOADED`); merge and mix need a finished result (`DONE`), which only an edit produced, and the screen did not say so. Better error text would have explained the rule, but the rule itself served nobody, so we removed the gap: the upload now publishes a `ClipUploaded` event inside its own transaction and the editing side queues a conversion job with no operations. It is the same queue, the same retries and the same completion code as an edit, so no new path to maintain. The event keeps the dependency direction (the clip package does not know the editing package). Because the listener runs inside the transaction, a clip can never be stored without its job. The costs are honest ones: every upload now uses the worker, and the privacy notice had to change, since an untouched upload no longer disappears after 24 hours.
 
 **ملاحظة:** لما قاعدة صحيحة تقنيًا تلخبط المستخدم، ساعات الحل إنك تشيل الخطوة، مش تشرحها.
+
+## Q196. Your API runs on a small host, but one feature needs a heavy model. How did you connect them?
+
+**Answer:**
+The model runs as a separate function on a serverless host that costs money only while it works. The first design had the worker pull jobs from our API, which suits an always-on machine; here polling would have kept a paid container awake, so the direction is reversed: the API starts a job and later asks for its state, which also means the API needs no new inbound endpoint. The worker is given presigned URLs for one job, never storage or database credentials, so a problem there cannot read other people's files. Because a request can now spend money, the limits are part of the design: song length checked on both sides, one retry only, a cap on containers and a per-person daily limit.
+
+**ملاحظة:** الفكرة الأساسية: مين بينده على مين، والعامل ما معهوش مفاتيح، وكل طلب له تكلفة فلازم حدود.
+
+## Q197. Your unit tests passed, yet the worker failed in the cloud. Why, and what did you change?
+
+**Answer:**
+The tests replaced the model with a fake so they stay fast and need no downloads. That also hid what only the real image can show: the audio library had no backend to write WAV files, because the earlier experiment had saved MP3 with another library. One short run of the real models inside the real image found it, and one dependency fixed it. The lesson is to keep the fast tests and add a small smoke run of the real artefact before trusting it, the same reason the Java pipeline builds the Docker image and runs ffmpeg inside it.
+
+**ملاحظة:** الاختبار بالـfake بيتأكد من المنطق بس، مش من إن البيئة الحقيقية كاملة.
+
+## Q198. A feature waits several minutes for another machine. How did you model it without blocking anything?
+
+**Answer:**
+I did not reuse the edit queue, whose single worker thread would have waited for minutes and held every other edit. A separation is a row with a state (queued, running, done, failed) and a short scheduled step that either sends it or asks about it, so no thread and no transaction waits. State changes are guarded updates, one active job per person is a partial unique index, and the daily limit is counted under the same user row lock as an upload. The poller reads the database only while something is in progress, because a database that scales to zero would otherwise never sleep.
+
+**ملاحظة:** الصف في قاعدة البيانات هو اللي "بيستنى"، مش الـthread.
+
+## Q199. How can another service read and write your files without your storage keys?
+
+**Answer:**
+With presigned URLs: the API signs a URL that allows one operation on one object for a limited time, and sends it with the job. The worker gets one URL to download the song and one per result to upload, and nothing else. A test against a real MinIO proves that a client with no credentials can use them, and the URLs are treated as secrets: never logged, never put in an error message.
+
+**ملاحظة:** لينك مؤقت = صلاحية صغيرة لملف واحد ووقت محدد.
+

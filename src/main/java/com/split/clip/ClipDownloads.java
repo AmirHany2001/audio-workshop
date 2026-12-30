@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
  * download never holds a database connection. Bytes go from storage to the response through a fixed buffer.
  */
 @Service
-class ClipDownloads {
+public class ClipDownloads {
 
     private static final Logger log = LoggerFactory.getLogger(ClipDownloads.class);
 
@@ -32,7 +32,7 @@ class ClipDownloads {
     }
 
     /** What to send: the whole file, or one byte range of it. */
-    record Plan(String title, String key, long start, long length, long total, boolean partial) {
+    public record Plan(String title, String key, long start, long length, long total, boolean partial) {
     }
 
     /** The reading step: ownership, state and the range decision. No storage access here. */
@@ -83,7 +83,7 @@ class ClipDownloads {
      * One range is honoured (206). No range, a header we cannot read, or several ranges all mean "send everything"
      * (200), which the HTTP rules allow. A range that starts past the end is a 416.
      */
-    static Plan choose(String title, String key, long total, String rangeHeader) {
+    public static Plan choose(String title, String key, long total, String rangeHeader) {
         if (rangeHeader == null || total == 0) {
             return new Plan(title, key, 0, total, total, false);
         }
@@ -109,7 +109,7 @@ class ClipDownloads {
      * Copies the planned bytes to the response. A client that closes the connection (a seek, a closed tab) is normal:
      * the copy simply stops. A storage problem is a real error and is thrown.
      */
-    void send(Plan plan, OutputStream out) throws IOException {
+    public void send(Plan plan, OutputStream out) throws IOException {
         try (InputStream in = plan.partial() ? storage.openRange(plan.key(), plan.start(), plan.length())
                 : storage.open(plan.key())) {
             byte[] buffer = new byte[64 * 1024];
@@ -131,7 +131,7 @@ class ClipDownloads {
     }
 
     /** The range starts after the end of the file: the answer is 416 with the real size. */
-    static final class RangeNotSatisfiableException extends RuntimeException {
+    public static final class RangeNotSatisfiableException extends RuntimeException {
         private final long total;
 
         RangeNotSatisfiableException(long total) {
@@ -139,7 +139,7 @@ class ClipDownloads {
             this.total = total;
         }
 
-        long total() {
+        public long total() {
             return total;
         }
     }

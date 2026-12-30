@@ -32,7 +32,7 @@ Fill this table with real numbers, with a date.
 
 | Item | Provider chosen | Monthly cost | Date checked |
 |---|---|---|---|
-| Domain | not bought yet. Candidates (checked 2026-12-10, availability must be confirmed at the registrar): `splitmusic.app`, `splitune.app` (also `.dev`); `.com` is taken for every sensible name | about 8-9 USD first year, 12-15 USD renewal (`.app`/`.dev` at Cloudflare or Porkbun) | 2026-12-10 |
+| Domain | `musicsplit.app`, bought at Cloudflare Registrar; auto-renew is OFF, expires 2027-12-20: renew by hand before that or the site goes down | yearly, price not checked | 2026-12-30 |
 | API host (always on) | | | |
 | Worker (if separate) | | | |
 | PostgreSQL | | | |

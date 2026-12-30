@@ -60,6 +60,7 @@ class SecurityConfig {
                                 "/api/v1/auth/google/invite",
                                 "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers("/api/v1/me", "/api/v1/me/**", "/api/v1/clips", "/api/v1/clips/**",
+                                "/api/v1/separations/**",
                                 "/api/v1/sounds", "/api/v1/sounds/**").authenticated()
                         // ROLE_ADMIN comes from the database row on every request (JwtAuthenticationFilter).
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

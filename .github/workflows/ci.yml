@@ -71,3 +71,19 @@ jobs:
           test "$(docker run --rm --entrypoint id audio-workshop:ci -u)" != "0"
           docker run --rm --entrypoint ffmpeg audio-workshop:ci -version | head -1
           docker run --rm --entrypoint ffprobe audio-workshop:ci -version | head -1
+
+  # The Demucs worker (worker/): its logic is tested with a fake separator, so no model is downloaded.
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Test
+        working-directory: worker
+        run: python3 -m unittest discover -s tests -t .

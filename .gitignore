@@ -38,3 +38,6 @@ build/
 # local storage adapter folder (see app.storage.local-root)
 data/
 real-audio-test/
+
+# Python
+__pycache__/

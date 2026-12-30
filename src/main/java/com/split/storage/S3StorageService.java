@@ -1,5 +1,8 @@
 package com.split.storage;
 
+import java.net.URI;
+import java.time.Duration;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import java.io.InputStream;
 import java.nio.file.Path;
 import software.amazon.awssdk.core.exception.SdkException;
@@ -21,9 +24,43 @@ class S3StorageService implements StorageService {
     private final S3Client client;
     private final String bucket;
 
+    private final S3Presigner presigner;
+
     S3StorageService(S3Client client, String bucket) {
+        this(client, bucket, null);
+    }
+
+    S3StorageService(S3Client client, String bucket, S3Presigner presigner) {
         this.client = client;
         this.bucket = bucket;
+        this.presigner = presigner;
+    }
+
+    @Override
+    public boolean canPresign() {
+        return presigner != null;
+    }
+
+    @Override
+    public URI presignDownload(String key, Duration validFor) {
+        StorageKeys.require(key);
+        requirePresigner();
+        return URI.create(presigner.presignGetObject(request -> request.signatureDuration(validFor)
+                .getObjectRequest(object -> object.bucket(bucket).key(key))).url().toString());
+    }
+
+    @Override
+    public URI presignUpload(String key, String contentType, Duration validFor) {
+        StorageKeys.require(key);
+        requirePresigner();
+        return URI.create(presigner.presignPutObject(request -> request.signatureDuration(validFor)
+                .putObjectRequest(object -> object.bucket(bucket).key(key).contentType(contentType))).url().toString());
+    }
+
+    private void requirePresigner() {
+        if (presigner == null) {
+            throw new UnsupportedOperationException("This storage cannot presign");
+        }
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.split.storage;
 
+import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import com.split.config.AppProperties;
 import java.net.URI;
 import java.nio.file.Path;
@@ -32,8 +34,26 @@ class StorageConfig {
 
     @Bean
     @ConditionalOnProperty(prefix = "app.storage", name = "type", havingValue = "s3")
-    StorageService s3Storage(S3Client client, AppProperties properties) {
-        return new S3StorageService(client, properties.storage().bucket());
+    StorageService s3Storage(S3Client client, S3Presigner presigner, AppProperties properties) {
+        return new S3StorageService(client, properties.storage().bucket(), presigner);
+    }
+
+    @Bean(destroyMethod = "close")
+    @ConditionalOnProperty(prefix = "app.storage", name = "type", havingValue = "s3")
+    S3Presigner s3Presigner(AppProperties properties) {
+        return buildPresigner(properties.storage());
+    }
+
+    static S3Presigner buildPresigner(AppProperties.Storage storage) {
+        S3Presigner.Builder builder = S3Presigner.builder()
+                .region(Region.of(storage.region()))
+                .credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(storage.accessKey(), storage.secretKey())))
+                .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(storage.pathStyle()).build());
+        if (storage.endpoint() != null && !storage.endpoint().isBlank()) {
+            builder.endpointOverride(URI.create(storage.endpoint()));
+        }
+        return builder.build();
     }
 
     static S3Client buildClient(AppProperties.Storage storage) {
