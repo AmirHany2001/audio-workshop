@@ -14,19 +14,21 @@ function renderAt(path: string) {
 }
 
 describe('the home page', () => {
-  it('shows the brand once, the subtitle and the five tools', () => {
+  it('shows the brand once, the headline and what the site does', () => {
     renderAt('/')
-    expect(screen.getAllByLabelText('SPLIT').length).toBeGreaterThan(0)
     expect(screen.getByRole('heading', { level: 1, name: 'SPLIT' })).toBeInTheDocument()
-    expect(screen.getByText(/Trim, speed up, fade and clean your audio/)).toBeInTheDocument()
-    for (const tool of ['Trim', 'Speed', 'Fade', 'Volume', 'Normalize']) {
-      expect(screen.getByRole('heading', { level: 3, name: tool })).toBeInTheDocument()
+    expect(screen.getByText(/Take any song apart/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /A song separating into vocals/ })).toBeInTheDocument()
+    for (const feature of ['Split into parts', 'Edit', 'Mix and merge', 'Voiceover']) {
+      expect(screen.getByRole('heading', { level: 3, name: feature })).toBeInTheDocument()
     }
   })
 
-  it('the main button leads to the register page and is the only scarlet button in the hero', () => {
+  it('the main buttons lead a visitor to the register page', () => {
     renderAt('/')
-    expect(screen.getByRole('link', { name: 'Start editing' })).toHaveAttribute('href', '/register')
+    for (const link of screen.getAllByRole('link', { name: 'Get started' })) {
+      expect(link).toHaveAttribute('href', '/register')
+    }
   })
 
   it('starts in English and left to right', () => {
@@ -42,8 +44,8 @@ describe('the home page', () => {
     expect(document.documentElement.lang).toBe('ar')
     expect(document.documentElement.dir).toBe('rtl')
     expect(window.localStorage.getItem('split.language')).toBe('ar')
-    expect(screen.getByText(/قصّ صوتك وسرّعه/)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 3, name: 'القص' })).toBeInTheDocument()
+    expect(screen.getByText(/فكّك أي أغنية/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'التعديل' })).toBeInTheDocument()
     // the brand stays Latin and left to right
     expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('dir', 'ltr')
   })
@@ -54,7 +56,7 @@ describe('the home page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'تغيير اللغة إلى الإنجليزية' }))
 
     expect(document.documentElement.dir).toBe('ltr')
-    expect(screen.getByText(/Trim, speed up, fade and clean your audio/)).toBeInTheDocument()
+    expect(screen.getByText(/Take any song apart/)).toBeInTheDocument()
   })
 })
 

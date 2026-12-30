@@ -1701,3 +1701,10 @@ I measured instead of guessing: the same code and model on 8 CPU cores and on a 
 
 **ملاحظة:** التكلفة = سعر الثانية × عدد الثواني، فالأغلى في الثانية ممكن يطلع أرخص في المجموع.
 
+## Q208. How do you add motion to a page without hurting it?
+
+**Answer:**
+I animate only `transform` and `opacity` where I can, because the browser can do them without laying the page out again. The demo on the home page is pure CSS, so it needs no video or images. Every animation stops when the person asks their system for reduced motion, and the drawing is described for screen readers with one label.
+
+**ملاحظة:** الحركة زينة، فلازم الصفحة تفضل مفهومة ومريحة من غيرها.
+
