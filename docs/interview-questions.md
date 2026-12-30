@@ -1677,3 +1677,10 @@ The request only checks the limits, writes a row and returns 202. One background
 I ask for JSON that follows a schema, and I still check everything: the number of notes, the range of each note, the total length. I also shaped the question so that a wrong answer is hard: the model does not send pitches, it sends degrees of the chosen scale, so it cannot leave the scale. What the user chose is never taken from the model. If the answer is unusable, the next model is tried, and the lyrics are passed as data with an instruction not to follow anything written in them.
 
 **ملاحظة:** رد الموديل = مدخل من برّه: لازم يتفحص زي أي مدخل من المستخدم.
+
+## Q205. How do you make sure data copied from a deleted record does not stay behind?
+
+**Answer:**
+I keep the syllables of the lyrics in the melody row, and they must go when the audio clip goes. The foreign key to the clip is `ON DELETE SET NULL`, which clears only the id. So a trigger empties the syllables whenever the id becomes null. It works however the clip is deleted: by the user, by the clean-up job or by deleting the account. A soft-deleted clip is handled in the query, which returns the syllables only while the clip is done.
+
+**ملاحظة:** الـ `ON DELETE SET NULL` بيمسح المفتاح بس، مش البيانات المرتبطة بيه. الـ trigger بيقفل الثغرة دي مهما كانت طريقة المسح.

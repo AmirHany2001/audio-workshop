@@ -41,6 +41,19 @@ class MelodyRendererTest {
     }
 
     @Test
+    void everyLineLeavesABeatToBreathe() {
+        List<Score.Note> full = List.of(new Score.Note(1, 4));
+        List<Score.Note> short3 = List.of(new Score.Note(1, 3));
+
+        assertThat(Score.barsOf(full)).isEqualTo(2);
+        assertThat(Score.barsOf(short3)).isEqualTo(1);
+        var timeline = new Score(with(Choices.Style.CHURCH, Choices.Instrument.ORGAN), List.of(short3, full))
+                .timeline();
+        assertThat(timeline.get(0).getFirst().startMs()).isEqualTo(2500);
+        assertThat(timeline.get(1).getFirst().startMs()).isEqualTo(5000);
+    }
+
+    @Test
     void aScoreOutOfBoundsIsRefused() {
         Choices choices = with(Choices.Style.CHURCH, Choices.Instrument.ORGAN);
         for (Score.Note bad : List.of(new Score.Note(40, 1), new Score.Note(1, 0), new Score.Note(1, Double.NaN))) {

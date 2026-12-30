@@ -596,5 +596,7 @@
   "melody.value.AJAM": "Ajam",
   "player.play": "Play",
   "player.pause": "Pause",
-  "player.position": "Position"
+  "player.position": "Position",
+  "melody.singAlong": "Press play and sing along: the lit syllable is the one playing.",
+  "melody.countIn": "Get ready… {{n}}"
 }

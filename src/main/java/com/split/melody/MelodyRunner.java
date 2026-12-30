@@ -27,6 +27,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Makes one melody at a time on its own thread: ask the composer for the notes, play them, keep the MP3 as a clip.
@@ -48,6 +49,7 @@ class MelodyRunner {
     private final TransactionTemplate transaction;
     private final Clock clock;
     private final boolean auto;
+    private final JsonMapper json;
     private final List<String> models;
     private final String ffmpegPath;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
@@ -57,7 +59,7 @@ class MelodyRunner {
     });
 
     MelodyRunner(JdbcClient jdbc, Composer composer, ClipStems clips, StorageService storage,
-            ProcessExecutor processes, TransactionTemplate transaction, Clock clock,
+            ProcessExecutor processes, TransactionTemplate transaction, Clock clock, JsonMapper json,
             @Value("${app.melody.auto-run:true}") boolean auto, @Value("${app.melody.models}") List<String> models,
             @Value("${app.ffmpeg.ffmpeg-path:ffmpeg}") String ffmpegPath) {
         this.jdbc = jdbc;
@@ -68,6 +70,7 @@ class MelodyRunner {
         this.transaction = transaction;
         this.clock = clock;
         this.auto = auto;
+        this.json = json;
         this.models = models;
         this.ffmpegPath = ffmpegPath;
     }
@@ -111,7 +114,7 @@ class MelodyRunner {
             folder = Files.createTempDirectory("melody-");
             Path raw = Files.write(folder.resolve("melody.pcm"), pcm);
             int durationMs = (int) (pcm.length * 500L / MelodyRenderer.RATE);
-            keep(id, job, score.choices(), encode(folder, raw), durationMs);
+            keep(id, job, score, encode(folder, raw), durationMs);
         } catch (Composer.ComposerException e) {
             log.warn("melody_failed id={} reason={}", id, e.getMessage());
             fail(id, job.attempt(), e.limitReached() ? "SERVICE_LIMIT" : "SERVICE_ERROR");
@@ -164,7 +167,9 @@ class MelodyRunner {
         return mp3;
     }
 
-    private void keep(UUID id, Job job, Choices used, Path mp3, int durationMs) throws IOException {
+    private void keep(UUID id, Job job, Score score, Path mp3, int durationMs) throws IOException {
+        Choices used = score.choices();
+        String words = json.writeValueAsString(score.timeline());
         String key = "out/" + UUID.randomUUID();
         long size = Files.size(mp3);
         storage.put(key, mp3, MP3);
@@ -183,7 +188,8 @@ class MelodyRunner {
                     return false;
                 }
                 UUID clip = clips.keep(job.ownerId(), null, title(job.lyrics()), key, size, durationMs);
-                jdbc.sql("UPDATE melodies SET clip_id = :c WHERE id = :id").param("c", clip).param("id", id).update();
+                jdbc.sql("UPDATE melodies SET clip_id = :c, words = :w WHERE id = :id").param("c", clip)
+                        .param("w", words).param("id", id).update();
                 return true;
             }));
         } finally {

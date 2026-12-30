@@ -11,6 +11,9 @@ export const CHOICES = {
 
 export type ChoiceName = keyof typeof CHOICES
 export type Choices = { [K in ChoiceName]: (typeof CHOICES)[K][number] }
+/** One syllable and when it is heard; `wordEnd` closes a word. */
+export type Syllable = { text: string; startMs: number; durationMs: number; wordEnd: boolean }
+
 export type Melody = {
   id: string
   state: 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED'
@@ -18,6 +21,8 @@ export type Melody = {
   choices: Choices
   clipId: string | null
   createdAt: string
+  /** Line by line; missing once the clip is gone. */
+  words?: Syllable[][] | null
 }
 export type Overview = {
   available: boolean

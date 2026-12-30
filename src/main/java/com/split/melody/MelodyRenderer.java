@@ -31,9 +31,10 @@ final class MelodyRenderer {
 
     private void play(Score score) {
         Choices.Maqam maqam = choices.maqam();
-        double at = 0;
-        accompany(at);
-        at += BAR;
+        for (int i = 0; i < Score.COUNT_IN_BEATS; i++) {   // "one, two, three, four": the words start after it
+            tap(i, i == 0 ? 0.3 : 0.18);
+        }
+        double at = Score.COUNT_IN_BEATS;
         for (var line : score.lines()) {
             for (int bar = 0; bar < Score.barsOf(line); bar++) {
                 accompany(at + bar * BAR);

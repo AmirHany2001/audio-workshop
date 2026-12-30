@@ -352,3 +352,5 @@ and only the current attempt may finish it, so an old instance during a deploy c
 `melodies` (owner, lyrics, the five choices, state, attempt, error code, clip), handled like `voiceovers`. The choices hold
 what was asked while waiting and what was used once done. The lyrics are set to NULL when the job ends.
 `users.daily_melodies_override`: NULL follows `app.melody.daily-limit`, 0 switches composing off for that account.
+
+V18 adds `melodies.words`: the syllables with their times as JSON text, for karaoke. The trigger `melodies_forget_words` empties it when `clip_id` becomes NULL, which the foreign key does when the clip row is deleted; the API also leaves it out unless the clip is DONE.

@@ -15,6 +15,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Accepting and listing melodies. */
 @Service
@@ -29,9 +31,11 @@ public class MelodyService {
     private final ApplicationEventPublisher events;
     private final Clock clock;
     private final int dailyLimit;
+    private final JsonMapper json;
 
     MelodyService(JdbcClient jdbc, Composer composer, ClipStems clips, UserRepository users,
-            ApplicationEventPublisher events, Clock clock, @Value("${app.melody.daily-limit}") int dailyLimit) {
+            ApplicationEventPublisher events, Clock clock, JsonMapper json,
+            @Value("${app.melody.daily-limit}") int dailyLimit) {
         this.jdbc = jdbc;
         this.composer = composer;
         this.clips = clips;
@@ -39,6 +43,7 @@ public class MelodyService {
         this.events = events;
         this.clock = clock;
         this.dailyLimit = dailyLimit;
+        this.json = json;
     }
 
     public record Overview(boolean available, int remainingToday, int maxChars, List<MelodyView> items) {
@@ -75,14 +80,16 @@ public class MelodyService {
                 .param("style", choices.style().name()).param("instrument", choices.instrument().name())
                 .param("maqam", choices.maqam().name()).param("now", Timestamp.from(clock.instant())).update();
         events.publishEvent(new MelodyQueued(id));
-        return new MelodyView(id, "QUEUED", null, choices, null, clock.instant());
+        return new MelodyView(id, "QUEUED", null, choices, null, clock.instant(), null);
     }
 
     @Transactional(readOnly = true)
     public Overview overview(Long userId) {
         List<MelodyView> items = jdbc.sql("""
-                SELECT id, state, error_code, mood, speed, style, instrument, maqam, clip_id, created_at
-                FROM melodies WHERE owner_id = :o ORDER BY created_at DESC LIMIT 5
+                SELECT m.id, m.state, m.error_code, m.mood, m.speed, m.style, m.instrument, m.maqam, m.clip_id,
+                       m.created_at, CASE WHEN c.state = 'DONE' THEN m.words END AS words
+                FROM melodies m LEFT JOIN clips c ON c.id = m.clip_id
+                WHERE m.owner_id = :o ORDER BY m.created_at DESC LIMIT 5
                 """).param("o", userId).query((rs, n) -> view(rs)).list();
         return new Overview(composer.isConfigured(), (int) Math.max(0, limitOf(userId) - usedToday(userId)), MAX_TEXT,
                 items);
@@ -114,8 +121,14 @@ public class MelodyService {
                 Choices.Maqam.valueOf(rs.getString("maqam")));
     }
 
-    private static MelodyView view(ResultSet rs) throws SQLException {
+    private MelodyView view(ResultSet rs) throws SQLException {
         return new MelodyView(rs.getObject("id", UUID.class), rs.getString("state"), rs.getString("error_code"),
-                choices(rs), rs.getObject("clip_id", UUID.class), rs.getTimestamp("created_at").toInstant());
+                choices(rs), rs.getObject("clip_id", UUID.class), rs.getTimestamp("created_at").toInstant(),
+                words(rs.getString("words")));
+    }
+
+    private List<List<Score.Timed>> words(String stored) {
+        return stored == null ? null : json.readValue(stored, new TypeReference<>() {
+        });
     }
 }

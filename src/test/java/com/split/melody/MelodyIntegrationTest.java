@@ -41,7 +41,7 @@ class MelodyIntegrationTest {
     private static final Choices USED = new Choices(Choices.Mood.JOYFUL, Choices.Speed.FAST, Choices.Style.EASTERN,
             Choices.Instrument.OUD, Choices.Maqam.RAST);
     private static final Score SCORE =
-            new Score(USED, List.of(List.of(new Score.Note(1, 2), new Score.Note(3, 2))));
+            new Score(USED, List.of(List.of(new Score.Note(1, 2, "كل", false), new Score.Note(3, 2, "مة", true))));
 
     @Autowired
     MockMvc mvc;
@@ -103,14 +103,30 @@ class MelodyIntegrationTest {
 
         assertThat(state(id)).isEqualTo("DONE");
         assertThat(jdbc.sql("SELECT count(*) FROM melodies WHERE lyrics IS NULL").query(Long.class).single()).isOne();
-        // one bar before, one of melody, one after, and two beats to ring out, at 126 beats a minute
+        // the count-in, two bars of melody and breath, one bar after and two beats to ring out, at 126 a minute
         assertThat(jdbc.sql("""
-                SELECT c.title || '/' || c.state || '/' || (c.output_duration_ms BETWEEN 6500 AND 6800)
+                SELECT c.title || '/' || c.state || '/' || (c.output_duration_ms BETWEEN 8400 AND 8700)
                 FROM clips c JOIN melodies m ON m.clip_id = c.id
                 """).query(String.class).single()).isEqualTo("♪ على الأرض أنا عايش متغرب/DONE/true");
         overview().andExpect(jsonPath("$.items[0].choices.speed").value("FAST"))
                 .andExpect(jsonPath("$.items[0].choices.instrument").value("OUD"))
-                .andExpect(jsonPath("$.remainingToday").value(4));
+                .andExpect(jsonPath("$.remainingToday").value(4))
+                // the first syllable comes after four beats of count-in, the second two beats later
+                .andExpect(jsonPath("$.items[0].words[0][0].text").value("كل"))
+                .andExpect(jsonPath("$.items[0].words[0][0].startMs").value(1905))
+                .andExpect(jsonPath("$.items[0].words[0][1].startMs").value(2857))
+                .andExpect(jsonPath("$.items[0].words[0][1].wordEnd").value(true));
+    }
+
+    @Test
+    void theSyllablesGoWithTheClip() throws Exception {
+        runner.process(started("كلمة"));
+
+        jdbc.sql("UPDATE clips SET state = 'DELETED'").update();
+        overview().andExpect(jsonPath("$.items[0].words").isEmpty());
+
+        jdbc.sql("DELETE FROM clips").update();
+        assertThat(jdbc.sql("SELECT count(*) FROM melodies WHERE words IS NULL").query(Long.class).single()).isOne();
     }
 
     @Test

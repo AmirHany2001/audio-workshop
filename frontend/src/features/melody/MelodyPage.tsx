@@ -8,6 +8,7 @@ import { FormMessage } from '../../shared/ui/FormMessage'
 import { ClipPlayer } from '../../shared/media/ClipPlayer'
 import { useDraft } from '../../shared/state/useDraft'
 import { CHOICES, isRunning, melodyApi, melodyKey, type ChoiceName, type Choices } from './melodyApi'
+import { Karaoke } from './Karaoke'
 import styles from './MelodyPage.module.css'
 
 const NAMES = Object.keys(CHOICES) as ChoiceName[]
@@ -123,7 +124,11 @@ export function MelodyPage() {
           <p className={styles.note}>
             {NAMES.map((name) => t(`melody.value.${latest.choices[name]}`)).join(' · ')}
           </p>
-          <ClipPlayer key={latest.clipId} clipId={latest.clipId} />
+          {latest.words?.length ? (
+            <Karaoke key={latest.clipId} clipId={latest.clipId} lines={latest.words} />
+          ) : (
+            <ClipPlayer key={latest.clipId} clipId={latest.clipId} />
+          )}
           <div className={styles.actions}>
             <LinkButton to="/clips" variant="ghost">
               {t('melody.toClips')}

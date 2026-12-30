@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -80,6 +80,32 @@ describe('composing a melody', () => {
     await user.click(await screen.findByRole('link', { name: 'Melody' }))
 
     expect(await screen.findByRole('textbox', { name: 'Your lyrics' })).toHaveValue('كلمات')
+  })
+
+  it('lights the syllable that is playing', async () => {
+    const browser = globalThis.URL
+    browser.createObjectURL = () => 'blob:melody'
+    browser.revokeObjectURL = () => {}
+    server.use(http.get(`${URL}/clips/c1/download`, () => new HttpResponse(new Uint8Array([1, 2, 3]))))
+    const words = [
+      [
+        { text: 'كل', startMs: 2000, durationMs: 500, wordEnd: false },
+        { text: 'مة', startMs: 2500, durationMs: 500, wordEnd: true },
+      ],
+    ]
+    open([{ ...item, state: 'DONE', words }])
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Play' }))
+    const audio = await screen.findByLabelText<HTMLAudioElement>('Play', { selector: 'audio' })
+    audio.currentTime = 1.1
+    fireEvent.timeUpdate(audio)
+    expect(screen.getByText('Get ready… 3')).toBeInTheDocument()
+
+    audio.currentTime = 2.6
+    fireEvent.timeUpdate(audio)
+    expect(screen.getByText('مة').className).toMatch(/now/)
+    expect(screen.getByText('كل').className).toMatch(/sung/)
   })
 
   it('says what was used and offers another melody of the same lyrics', async () => {

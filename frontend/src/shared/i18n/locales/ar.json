@@ -596,5 +596,7 @@
   "melody.value.AJAM": "عجم",
   "player.play": "تشغيل",
   "player.pause": "إيقاف مؤقت",
-  "player.position": "الموضع"
+  "player.position": "الموضع",
+  "melody.singAlong": "اضغط تشغيل وغنِّ معه: المقطع المضيء هو الذي يُعزف الآن.",
+  "melody.countIn": "استعد… {{n}}"
 }

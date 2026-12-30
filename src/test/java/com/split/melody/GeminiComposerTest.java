@@ -68,7 +68,7 @@ class GeminiComposerTest {
         assertThat(score.choices()).isEqualTo(new Choices(Choices.Mood.CALM, Choices.Speed.SLOW, Choices.Style.CHURCH,
                 Choices.Instrument.NAY, Choices.Maqam.KURD));
         assertThat(score.lines()).containsExactly(
-                java.util.List.of(new Score.Note(1, 2), new Score.Note(3, 2)));
+                java.util.List.of(new Score.Note(1, 2, "a", true), new Score.Note(3, 2, "b", true)));
         assertThat(key.get()).isEqualTo("test-key");
         assertThat(sent.get()).contains("\"model\":\"some-model\"", "application/json", "كلمات", "speed: SLOW")
                 .doesNotContain("test-key");
