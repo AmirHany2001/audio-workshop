@@ -57,6 +57,31 @@ describe('composing a melody', () => {
     )
   })
 
+  it('plays the melody on the page and keeps the lyrics after leaving it', async () => {
+    const browser = globalThis.URL
+    browser.createObjectURL = () => 'blob:melody'
+    browser.revokeObjectURL = () => {}
+    server.use(
+      http.get(`${URL}/clips/c1/download`, () => new HttpResponse(new Uint8Array([1, 2, 3]))),
+      http.get(`${URL}/clips`, () =>
+        HttpResponse.json({
+          clips: [],
+          quota: { clipsUsed: 0, clipsMax: 10, bytesUsed: 0, bytesMax: 100 },
+        }),
+      ),
+    )
+    open([{ ...item, state: 'DONE' }])
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByRole('textbox', { name: 'Your lyrics' }), 'كلمات')
+    await user.click(await screen.findByRole('button', { name: 'Play' }))
+    expect(await screen.findByLabelText('Play', { selector: 'audio' })).toHaveAttribute('src', 'blob:melody')
+    await user.click(screen.getByRole('link', { name: 'Open my clips' }))
+    await user.click(await screen.findByRole('link', { name: 'Melody' }))
+
+    expect(await screen.findByRole('textbox', { name: 'Your lyrics' })).toHaveValue('كلمات')
+  })
+
   it('says what was used and offers another melody of the same lyrics', async () => {
     const asked = open([{ ...item, state: 'DONE' }])
     const user = userEvent.setup()

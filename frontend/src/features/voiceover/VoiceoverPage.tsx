@@ -5,6 +5,8 @@ import { ApiError } from '../../shared/api/ApiError'
 import { Waveform } from '../../shared/motion/Waveform'
 import { Button, LinkButton } from '../../shared/ui/Button'
 import { FormMessage } from '../../shared/ui/FormMessage'
+import { ClipPlayer } from '../../shared/media/ClipPlayer'
+import { useDraft } from '../../shared/state/useDraft'
 import { isRunning, voiceoverApi, voiceoverKey, type Voice } from './voiceoverApi'
 import styles from './VoiceoverPage.module.css'
 
@@ -19,8 +21,8 @@ const KNOWN_ERRORS = ['SERVICE_LIMIT', 'SERVICE_ERROR', 'QUOTA_EXCEEDED']
 export function VoiceoverPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [text, setText] = useState('')
-  const [voice, setVoice] = useState<Voice>('IAPETUS')
+  const [text, setText] = useDraft('voiceover.text', '')
+  const [voice, setVoice] = useDraft<Voice>('voiceover.voice', 'IAPETUS')
   const [problem, setProblem] = useState<string | null>(null)
   const overview = useQuery({
     queryKey: voiceoverKey,
@@ -144,6 +146,7 @@ export function VoiceoverPage() {
       {latest?.state === 'DONE' && latest.clipId ? (
         <div className={styles.done} role="status">
           <p>{t('voiceover.done')}</p>
+          <ClipPlayer key={latest.clipId} clipId={latest.clipId} />
           <LinkButton to="/clips" variant="ghost">
             {t('voiceover.toClips')}
           </LinkButton>

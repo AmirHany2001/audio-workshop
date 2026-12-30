@@ -5,6 +5,8 @@ import { ApiError } from '../../shared/api/ApiError'
 import { Waveform } from '../../shared/motion/Waveform'
 import { Button, LinkButton } from '../../shared/ui/Button'
 import { FormMessage } from '../../shared/ui/FormMessage'
+import { ClipPlayer } from '../../shared/media/ClipPlayer'
+import { useDraft } from '../../shared/state/useDraft'
 import { CHOICES, isRunning, melodyApi, melodyKey, type ChoiceName, type Choices } from './melodyApi'
 import styles from './MelodyPage.module.css'
 
@@ -22,8 +24,8 @@ const AUTO: Choices = {
 export function MelodyPage() {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const [lyrics, setLyrics] = useState('')
-  const [choices, setChoices] = useState<Choices>(AUTO)
+  const [lyrics, setLyrics] = useDraft('melody.lyrics', '')
+  const [choices, setChoices] = useDraft<Choices>('melody.choices', AUTO)
   const [problem, setProblem] = useState<string | null>(null)
   const overview = useQuery({
     queryKey: melodyKey,
@@ -121,6 +123,7 @@ export function MelodyPage() {
           <p className={styles.note}>
             {NAMES.map((name) => t(`melody.value.${latest.choices[name]}`)).join(' · ')}
           </p>
+          <ClipPlayer key={latest.clipId} clipId={latest.clipId} />
           <div className={styles.actions}>
             <LinkButton to="/clips" variant="ghost">
               {t('melody.toClips')}
