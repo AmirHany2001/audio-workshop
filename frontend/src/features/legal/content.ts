@@ -7,11 +7,11 @@ export type Section = { heading: string; paragraphs?: string[]; items?: string[]
 export type Document = { title: string; updated: string; intro: string; sections: Section[] }
 export type Language = 'en' | 'ar'
 
-export const VERSION_DATE = '2026-12-30'
+export const VERSION_DATE = '2026-12-31'
 
 const privacyEn: Document = {
   title: 'Privacy notice',
-  updated: 'Version 2026-12-30',
+  updated: 'Version 2026-12-31',
   intro:
     'SPLIT is a small private tool for editing audio, run by one person for people who were invited. This page says what we keep about you and why.',
   sections: [
@@ -21,7 +21,8 @@ const privacyEn: Document = {
         'Your e-mail address.',
         'Your password, only as a one-way hash. Nobody, including the person who runs SPLIT, can read it.',
         'If you sign in with Google: Google’s id for your account and your e-mail address. We do not keep your name or picture.',
-        'The audio files you upload and the edited files made from them, with their file name, length and size.',
+        'The audio files you upload and the files made from them (edits, mixes, joined clips, parts and voiceovers), with their name, length and size.',
+        'How much you used the features that have limits, such as how many songs you split and how much text you turned into voice.',
         'Which terms and privacy version you accepted, and when.',
         'Security records: when you signed in, failed sign-in attempts and sign-in sessions (as hashes, never the secret itself).',
         'Short technical logs kept by our hosting services, such as the time and IP address of a request. We use them only to keep the service safe and working.',
@@ -55,7 +56,7 @@ const privacyEn: Document = {
       heading: 'Who helps us run the service',
       paragraphs: [
         'We use these services, and your data passes through them only to run SPLIT: Vercel (the website), Render (the server), Neon (the database, in Frankfurt), Cloudflare (domain, and private file storage) and Resend (sending e-mail). If you use Google sign-in, Google also sees that you signed in.',
-        'If you split a clip into parts (voice, music, instruments), that one file is processed by Modal, a computing service. It gets temporary links to read the clip and write the parts, not your name or e-mail address. The parts are deleted after 24 hours unless you save them as clips.',
+        'If you split a clip into parts (voice, music, instruments), that one file is processed by Modal, a computing service, on servers that may be outside your country. It gets temporary links to read the clip and write the parts, not your name or e-mail address. The parts are deleted after 24 hours unless you save them as clips.',
         'If you use voiceover, the text you write is sent to Google (the Gemini service) to make the voice. Google may use it to improve its services, so do not write anything private. We delete the text once the voice is made or has failed; the first words stay as the title of the clip.',
       ],
     },
@@ -77,19 +78,20 @@ const privacyEn: Document = {
 
 const termsEn: Document = {
   title: 'Terms of use',
-  updated: 'Version 2026-12-30',
+  updated: 'Version 2026-12-31',
   intro: 'These are the rules for using SPLIT. By creating an account you accept them.',
   sections: [
     {
       heading: 'What SPLIT is',
       paragraphs: [
-        'SPLIT is a private tool for editing audio files: trim, change speed, fade, change volume, clean the sound and split it into parts. It is open to invited people only, and it is free while it is being tested.',
+        'SPLIT is a private tool for working with audio: edit it and add effects, clean noise, mix and join clips, split a song into its parts, and turn written text into voice. It is open to invited people only, and it is free while it is being tested.',
       ],
     },
     {
       heading: 'Your files are your responsibility',
       items: [
         'Upload only files you are allowed to use: your own recordings, or music and sound you have the rights to edit.',
+        'Do not use voiceover to pretend to be a real person or to mislead anyone.',
         'Do not upload anything illegal, or anything that breaks someone else’s copyright, privacy or rights.',
         'You keep all rights to your files. We only store and process them to give you the edited result.',
       ],
@@ -99,7 +101,8 @@ const termsEn: Document = {
       items: [
         'Do not try to break, overload or get around the service, its limits or its security.',
         'Do not share your sign-in or an invite code in public.',
-        'Each account has limits on the number and size of files. They can change.',
+        'Each account has limits: on the number and size of files, the length of a song to split, and how much you can split or turn into voice in a day. They can change, and a feature that costs money may pause until the month ends.',
+        'If you share one account with people you trust, all of you see and can delete everything in it, you share its limits, and you are all responsible for what is done with it.',
       ],
     },
     {
@@ -123,7 +126,7 @@ const termsEn: Document = {
 
 const privacyAr: Document = {
   title: 'إشعار الخصوصية',
-  updated: 'الإصدار 2026-12-30',
+  updated: 'الإصدار 2026-12-31',
   intro:
     'SPLIT أداة خاصة صغيرة لتحرير الصوت، يديرها شخص واحد للمدعوّين فقط. توضّح هذه الصفحة ما نحتفظ به عنك ولماذا.',
   sections: [
@@ -133,7 +136,8 @@ const privacyAr: Document = {
         'عنوان بريدك الإلكتروني.',
         'كلمة المرور على هيئة بصمة أحادية الاتجاه فقط. لا أحد يستطيع قراءتها، حتى من يدير SPLIT.',
         'إن سجّلت الدخول بحساب Google: معرّف حسابك لدى Google وبريدك الإلكتروني. لا نحتفظ باسمك ولا بصورتك.',
-        'الملفات الصوتية التي ترفعها والملفات المحرَّرة الناتجة عنها، مع اسم الملف ومدته وحجمه.',
+        'الملفات الصوتية التي ترفعها وما ينتج عنها (تعديلات ومزج ومقاطع مدمجة وأجزاء وتعليقات صوتية)، مع اسم الملف ومدته وحجمه.',
+        'مقدار استخدامك للمزايا المحدودة، مثل عدد الأغاني التي فصلتها وحجم النص الذي حوّلته إلى صوت.',
         'إصدار الشروط والخصوصية الذي وافقت عليه ووقت الموافقة.',
         'سجلات أمان: أوقات الدخول ومحاولات الدخول الفاشلة وجلسات الدخول (كبصمات، ولا نحتفظ بالسر نفسه).',
         'سجلات تقنية قصيرة تحتفظ بها خدمات الاستضافة، مثل وقت الطلب وعنوان IP. نستخدمها فقط لإبقاء الخدمة آمنة وتعمل.',
@@ -167,7 +171,7 @@ const privacyAr: Document = {
       heading: 'من يساعدنا في تشغيل الخدمة',
       paragraphs: [
         'نستخدم هذه الخدمات، وتمرّ بياناتك بها لتشغيل SPLIT فقط: Vercel (الموقع)، وRender (الخادم)، وNeon (قاعدة البيانات في فرانكفورت)، وCloudflare (النطاق وتخزين الملفات الخاص)، وResend (إرسال البريد). وإن استخدمت الدخول بـ Google فإن Google يعلم أيضًا أنك سجّلت الدخول.',
-        'وإن فصلت مقطعًا إلى أجزاء (صوت، موسيقى، آلات) فإن هذا الملف وحده تعالجه Modal، وهي خدمة حوسبة. تحصل على روابط مؤقتة لقراءة المقطع وكتابة الأجزاء، لا على اسمك ولا بريدك. وتُحذف الأجزاء بعد 24 ساعة ما لم تحفظها كمقاطع.',
+        'وإن فصلت مقطعًا إلى أجزاء (صوت، موسيقى، آلات) فإن هذا الملف وحده تعالجه Modal، وهي خدمة حوسبة، على خوادم قد تكون خارج بلدك. تحصل على روابط مؤقتة لقراءة المقطع وكتابة الأجزاء، لا على اسمك ولا بريدك. وتُحذف الأجزاء بعد 24 ساعة ما لم تحفظها كمقاطع.',
         'وإن استخدمت التعليق الصوتي فإن النص الذي تكتبه يُرسل إلى Google (خدمة Gemini) لصنع الصوت. وقد تستخدمه Google لتحسين خدماتها، فلا تكتب أي شيء خاص. ونحذف النص بعد صنع الصوت أو فشله، وتبقى كلماته الأولى عنوانًا للمقطع.',
       ],
     },
@@ -189,19 +193,20 @@ const privacyAr: Document = {
 
 const termsAr: Document = {
   title: 'شروط الاستخدام',
-  updated: 'الإصدار 2026-12-30',
+  updated: 'الإصدار 2026-12-31',
   intro: 'هذه قواعد استخدام SPLIT. بإنشاء حساب فإنك توافق عليها.',
   sections: [
     {
       heading: 'ما هو SPLIT',
       paragraphs: [
-        'SPLIT أداة خاصة لتحرير الملفات الصوتية: قص، وتغيير السرعة، وتلاشٍ، وتغيير مستوى الصوت، وتنقية الصوت، وفصله إلى أجزاء. هو مفتوح للمدعوّين فقط، ومجاني ما دام قيد التجربة.',
+        'SPLIT أداة خاصة للعمل على الصوت: تعديله وإضافة المؤثرات، وتنقية الضوضاء، ومزج المقاطع ودمجها، وفصل الأغنية إلى أجزائها، وتحويل النص المكتوب إلى صوت. هو مفتوح للمدعوّين فقط، ومجاني ما دام قيد التجربة.',
       ],
     },
     {
       heading: 'ملفاتك مسؤوليتك',
       items: [
         'ارفع فقط ملفات يحق لك استخدامها: تسجيلاتك أنت، أو موسيقى وأصواتًا لديك حق تحريرها.',
+        'لا تستخدم التعليق الصوتي لانتحال شخصية حقيقية أو لتضليل أحد.',
         'لا ترفع أي شيء مخالف للقانون، أو ينتهك حقوق نشر أو خصوصية أو حقوق أي شخص آخر.',
         'تحتفظ بكل حقوقك في ملفاتك. نحن نخزّنها ونعالجها فقط لنعطيك النتيجة المحرَّرة.',
       ],
@@ -211,7 +216,8 @@ const termsAr: Document = {
       items: [
         'لا تحاول تعطيل الخدمة أو إثقالها أو الالتفاف على حدودها أو أمانها.',
         'لا تنشر بيانات دخولك أو كود الدعوة علنًا.',
-        'لكل حساب حدود على عدد الملفات وحجمها، وقد تتغير.',
+        'لكل حساب حدود: على عدد الملفات وحجمها، وطول الأغنية التي تُفصل، ومقدار ما تفصله أو تحوّله إلى صوت في اليوم. وقد تتغير، وقد تتوقف ميزة مكلفة حتى نهاية الشهر.',
+        'إن شاركت حسابًا واحدًا مع أشخاص تثق بهم، فكلكم ترون كل ما فيه ويمكنكم حذفه، وتتقاسمون حدوده، وكلكم مسؤولون عما يُفعل به.',
       ],
     },
     {

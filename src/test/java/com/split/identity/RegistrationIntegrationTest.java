@@ -107,7 +107,7 @@ class RegistrationIntegrationTest {
 
         List<String> consents = jdbc.sql("SELECT document || ':' || version FROM user_consents ORDER BY document")
                 .query(String.class).list();
-        assertThat(consents).containsExactly("PRIVACY:2026-12-30", "TERMS:2026-12-30");
+        assertThat(consents).containsExactly("PRIVACY:2026-12-31", "TERMS:2026-12-31");
     }
 
     @Test
