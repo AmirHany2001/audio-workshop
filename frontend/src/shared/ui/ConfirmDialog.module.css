@@ -10,6 +10,8 @@
 
 .dialog {
   width: min(420px, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   display: grid;
   gap: 1rem;
   padding: 1.5rem;

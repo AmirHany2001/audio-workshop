@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../../shared/api/ApiError'
 import { formatDuration } from '../../shared/format'
@@ -80,7 +81,8 @@ export function MergeDialog({ clips, chosen, quota, onClose, onDone }: Props) {
     },
   })
 
-  return (
+  // Drawn on the body: inside a page it would sit under the footer, whatever its z-index.
+  return createPortal(
     <div className={styles.backdrop} onClick={onClose}>
       <div
         className={styles.dialog}
@@ -196,6 +198,7 @@ export function MergeDialog({ clips, chosen, quota, onClose, onDone }: Props) {
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

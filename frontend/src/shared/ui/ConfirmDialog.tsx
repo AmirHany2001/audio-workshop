@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from './Button'
 import styles from './ConfirmDialog.module.css'
 
@@ -37,7 +38,8 @@ export function ConfirmDialog({
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
-  return (
+  // Drawn on the body: inside a page it would sit under the footer, whatever its z-index.
+  return createPortal(
     <div className={styles.backdrop} onClick={onCancel}>
       <div
         className={styles.dialog}
@@ -57,6 +59,7 @@ export function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
