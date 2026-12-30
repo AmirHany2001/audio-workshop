@@ -168,6 +168,7 @@ const LIMIT_FIELDS = [
   { key: 'maxStorageMb', min: 30, max: 5120 },
   { key: 'dailySplits', min: 0, max: 100 },
   { key: 'dailyChars', min: 0, max: 100000 },
+  { key: 'dailyMelodies', min: 0, max: 100 },
 ] as const
 
 /** An account's own limits. An empty box means "the default", shown inside it. */
@@ -185,6 +186,7 @@ export function LimitsDialog({
     maxStorageMb: user.maxStorageMbOverride?.toString() ?? '',
     dailySplits: user.dailySplitsOverride?.toString() ?? '',
     dailyChars: user.dailyCharsOverride?.toString() ?? '',
+    dailyMelodies: user.dailyMelodiesOverride?.toString() ?? '',
   })
   const numberOf = (text: string) => (text.trim() === '' ? null : Number(text))
   const invalid = LIMIT_FIELDS.some(({ key, min, max }) => {
@@ -204,6 +206,7 @@ export function LimitsDialog({
           maxStorageMb: numberOf(typed.maxStorageMb),
           dailySplits: numberOf(typed.dailySplits),
           dailyChars: numberOf(typed.dailyChars),
+          dailyMelodies: numberOf(typed.dailyMelodies),
         })
       }
     >

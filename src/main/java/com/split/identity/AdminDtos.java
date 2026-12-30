@@ -20,11 +20,13 @@ final class AdminDtos {
     record AdminUser(long id, String email, Role role, String status, Instant suspendedUntil, boolean hasPassword,
             boolean hasGoogle, boolean emailVerified, Instant createdAt, Instant lastActiveAt, int clipCount,
             long usedBytes, Integer maxClipsOverride, Integer maxStorageMbOverride, Integer dailySplitsOverride,
-            Integer dailyCharsOverride) {
+            Integer dailyCharsOverride,
+            Integer dailyMelodiesOverride) {
     }
 
     /** What an account without its own numbers gets. */
-    record LimitDefaults(long maxClips, long maxStorageMb, int dailySplits, int dailyChars) {
+    record LimitDefaults(long maxClips, long maxStorageMb, int dailySplits, int dailyChars,
+            int dailyMelodies) {
     }
 
     /**
@@ -38,7 +40,9 @@ final class AdminDtos {
             @Min(value = 0, message = "validation.min") @Max(value = 100, message = "validation.max")
             Integer dailySplits,
             @Min(value = 0, message = "validation.min") @Max(value = 100000, message = "validation.max")
-            Integer dailyChars) {
+            Integer dailyChars,
+            @Min(value = 0, message = "validation.min") @Max(value = 100, message = "validation.max")
+            Integer dailyMelodies) {
     }
 
     record AdminUserPage(List<AdminUser> items, int page, int size, long total, LimitDefaults defaults) {

@@ -24,6 +24,8 @@ Each item says **when**: `trial` (worth doing during the friends phase), `before
 
 - [ ] Voiceover: the owner creates a Gemini API key in AI Studio and sets `GEMINI_API_KEY` on the host himself; decide on paid billing before real users (L154, L155).
 
+- [ ] Melody: uses the same `GEMINI_API_KEY`; check that the three model names in `app.melody.models` still exist before opening to users.
+
 ## 3. Security
 - [ ] **before real users** Real client IP handling. Measured on 2026-12-10: Render does not overwrite a forged `X-Forwarded-For`, so the per-address limit can be bypassed on direct calls (global bucket and account lockout still hold). Options: Tomcat `RemoteIpValve` with a trusted proxy list, a proxy in front (Cloudflare) that sets a trusted header, or make the API reachable only through the frontend domain.
 - [ ] **before real users** Move rate-limit buckets and unknown-email lockout counters out of memory (database or Redis) if we ever run more than one instance. Today they are lost on restart.

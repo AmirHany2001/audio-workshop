@@ -347,3 +347,8 @@ ends. A partial unique index allows one queued or running job per person. `attem
 and only the current attempt may finish it, so an old instance during a deploy cannot save a second clip.
 `users.daily_chars_override`: NULL follows `app.voiceover.daily-chars`, 0 switches voiceover off for that account.
 `voiceover_previews` (owner, time) only counts voice samples in 24 hours; no text is kept.
+
+## Melodies (V17)
+`melodies` (owner, lyrics, the five choices, state, attempt, error code, clip), handled like `voiceovers`. The choices hold
+what was asked while waiting and what was used once done. The lyrics are set to NULL when the job ends.
+`users.daily_melodies_override`: NULL follows `app.melody.daily-limit`, 0 switches composing off for that account.

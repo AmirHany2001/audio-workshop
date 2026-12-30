@@ -1670,3 +1670,10 @@ The users table already had nullable override columns, and one service answered 
 The request only checks the limits, writes a row and returns 202. One background thread takes the row after the transaction commits, cuts a long text at sentence ends, and calls the service piece by piece with a pause between calls. When the first model reports its quota is used up, it switches to the second. No database transaction is open during the calls. After a restart the unfinished rows are picked up again, and an attempt number makes sure only the newest run can save the result. The browser asks for the state every few seconds.
 
 **ملاحظة:** الفكرة: الطلب يرجع بسرعة، والشغل الطويل في الخلفية، وحالته متسجلة في قاعدة البيانات.
+
+## Q204. How do you use a language model's answer safely in your program?
+
+**Answer:**
+I ask for JSON that follows a schema, and I still check everything: the number of notes, the range of each note, the total length. I also shaped the question so that a wrong answer is hard: the model does not send pitches, it sends degrees of the chosen scale, so it cannot leave the scale. What the user chose is never taken from the model. If the answer is unusable, the next model is tried, and the lyrics are passed as data with an instruction not to follow anything written in them.
+
+**ملاحظة:** رد الموديل = مدخل من برّه: لازم يتفحص زي أي مدخل من المستخدم.

@@ -12,6 +12,7 @@ import { ClipsPage } from '../features/clips/ClipsPage'
 import { EditPage } from '../features/clips/editor/EditPage'
 import { MixPage } from '../features/clips/mix/MixPage'
 import { VoiceoverPage } from '../features/voiceover/VoiceoverPage'
+import { MelodyPage } from '../features/melody/MelodyPage'
 import { LandingPage } from '../features/landing/LandingPage'
 import { LegalPage } from '../features/legal/LegalPage'
 import { RedirectIfSignedIn, RequireAuth } from '../shared/auth/guards'
@@ -46,6 +47,7 @@ export const routes: RouteObject[] = [
           { path: 'clips/:id/separate', element: <SeparatePage /> },
           { path: 'mix', element: <MixPage /> },
           { path: 'voiceover', element: <VoiceoverPage /> },
+          { path: 'melody', element: <MelodyPage /> },
           { path: 'account', element: <AccountPage /> },
           { element: <RequireAdmin />, children: [{ path: 'admin', element: <AdminPage /> }] },
         ],

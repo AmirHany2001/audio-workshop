@@ -40,13 +40,23 @@
   gap: 0.6rem;
 }
 
+/* Five links and Sign out: each stays on one line, and on a narrower window the header takes two rows. */
+.tabs a,
+.end button {
+  white-space: nowrap;
+}
+
+.tabs a {
+  padding-inline: 1.05rem;
+}
+
 @media (max-width: 520px) {
   .visitor a:last-child {
     display: none; /* on a phone the hero button already says "start" */
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 1150px) {
   .header {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
