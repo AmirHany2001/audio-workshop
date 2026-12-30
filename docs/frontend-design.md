@@ -131,3 +131,6 @@ The edit screen stacks every tool under the others. With 5 tools it is fine; wit
 
 ## Every upload is prepared by itself (author, 2026-12-22)
 Found on a phone: a file that was only uploaded could not be mixed or merged (those need a finished clip), the pill was greyed with no reason, and the edit screen linked to the mix screen anyway. Chosen: the server converts every upload to a standard MP3 clip at once (`ClipUploaded` event, `UploadPreparation`, the normal job queue). The clip can then be played, downloaded, merged and mixed; it lives 30 days with reminders. The Sounds link shows only for a finished clip.
+
+## Stage 4: the separation screen (built 2026-12-30)
+A "Split" button on every finished clip opens `/clips/:id/separate`. Two choices (voice and music, or four parts), then one button. While the server works, the screen asks again every 5 seconds and can be left. The result: one play button and position slider for all parts, and a row for each part with M, S, a level and "Save" (which makes a normal clip). It reuses the mix player (`mixPlayer.ts`). Looked at in a browser with a fake API, in English on a wide screen and in Arabic on a phone width. Not yet tried with the real worker.

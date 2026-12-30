@@ -1,3 +1,4 @@
+import { SeparatePage } from '../features/clips/separate/SeparatePage'
 import type { RouteObject } from 'react-router'
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage'
 import { GoogleCallbackPage } from '../features/auth/GoogleCallbackPage'
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: 'clips', element: <ClipsPage /> },
           { path: 'clips/:id/edit', element: <EditPage /> },
+          { path: 'clips/:id/separate', element: <SeparatePage /> },
           { path: 'mix', element: <MixPage /> },
           { path: 'account', element: <AccountPage /> },
           { element: <RequireAdmin />, children: [{ path: 'admin', element: <AdminPage /> }] },

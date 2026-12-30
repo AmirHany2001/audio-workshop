@@ -7,11 +7,11 @@ export type Section = { heading: string; paragraphs?: string[]; items?: string[]
 export type Document = { title: string; updated: string; intro: string; sections: Section[] }
 export type Language = 'en' | 'ar'
 
-export const VERSION_DATE = '2026-12-22'
+export const VERSION_DATE = '2026-12-30'
 
 const privacyEn: Document = {
   title: 'Privacy notice',
-  updated: 'Version 2026-12-22',
+  updated: 'Version 2026-12-30',
   intro:
     'SPLIT is a small private tool for editing audio, run by one person for people who were invited. This page says what we keep about you and why.',
   sections: [
@@ -55,6 +55,7 @@ const privacyEn: Document = {
       heading: 'Who helps us run the service',
       paragraphs: [
         'We use these services, and your data passes through them only to run SPLIT: Vercel (the website), Render (the server), Neon (the database, in Frankfurt), Cloudflare (domain, and private file storage) and Resend (sending e-mail). If you use Google sign-in, Google also sees that you signed in.',
+        'If you split a clip into parts (voice, music, instruments), that one file is processed by Modal, a computing service. It gets temporary links to read the clip and write the parts, not your name or e-mail address. The parts are deleted after 24 hours unless you save them as clips.',
       ],
     },
     {
@@ -75,13 +76,13 @@ const privacyEn: Document = {
 
 const termsEn: Document = {
   title: 'Terms of use',
-  updated: 'Version 2026-12-22',
+  updated: 'Version 2026-12-30',
   intro: 'These are the rules for using SPLIT. By creating an account you accept them.',
   sections: [
     {
       heading: 'What SPLIT is',
       paragraphs: [
-        'SPLIT is a private tool for editing audio files: trim, change speed, fade, change volume and clean the sound. It is open to invited people only, and it is free while it is being tested.',
+        'SPLIT is a private tool for editing audio files: trim, change speed, fade, change volume, clean the sound and split it into parts. It is open to invited people only, and it is free while it is being tested.',
       ],
     },
     {
@@ -121,7 +122,7 @@ const termsEn: Document = {
 
 const privacyAr: Document = {
   title: 'إشعار الخصوصية',
-  updated: 'الإصدار 2026-12-22',
+  updated: 'الإصدار 2026-12-30',
   intro:
     'SPLIT أداة خاصة صغيرة لتحرير الصوت، يديرها شخص واحد للمدعوّين فقط. توضّح هذه الصفحة ما نحتفظ به عنك ولماذا.',
   sections: [
@@ -165,6 +166,7 @@ const privacyAr: Document = {
       heading: 'من يساعدنا في تشغيل الخدمة',
       paragraphs: [
         'نستخدم هذه الخدمات، وتمرّ بياناتك بها لتشغيل SPLIT فقط: Vercel (الموقع)، وRender (الخادم)، وNeon (قاعدة البيانات في فرانكفورت)، وCloudflare (النطاق وتخزين الملفات الخاص)، وResend (إرسال البريد). وإن استخدمت الدخول بـ Google فإن Google يعلم أيضًا أنك سجّلت الدخول.',
+        'وإن فصلت مقطعًا إلى أجزاء (صوت، موسيقى، آلات) فإن هذا الملف وحده تعالجه Modal، وهي خدمة حوسبة. تحصل على روابط مؤقتة لقراءة المقطع وكتابة الأجزاء، لا على اسمك ولا بريدك. وتُحذف الأجزاء بعد 24 ساعة ما لم تحفظها كمقاطع.',
       ],
     },
     {
@@ -185,13 +187,13 @@ const privacyAr: Document = {
 
 const termsAr: Document = {
   title: 'شروط الاستخدام',
-  updated: 'الإصدار 2026-12-22',
+  updated: 'الإصدار 2026-12-30',
   intro: 'هذه قواعد استخدام SPLIT. بإنشاء حساب فإنك توافق عليها.',
   sections: [
     {
       heading: 'ما هو SPLIT',
       paragraphs: [
-        'SPLIT أداة خاصة لتحرير الملفات الصوتية: قص، وتغيير السرعة، وتلاشٍ، وتغيير مستوى الصوت، وتنقية الصوت. هو مفتوح للمدعوّين فقط، ومجاني ما دام قيد التجربة.',
+        'SPLIT أداة خاصة لتحرير الملفات الصوتية: قص، وتغيير السرعة، وتلاشٍ، وتغيير مستوى الصوت، وتنقية الصوت، وفصله إلى أجزاء. هو مفتوح للمدعوّين فقط، ومجاني ما دام قيد التجربة.',
       ],
     },
     {

@@ -158,6 +158,9 @@ export function ClipCard({ clip, selection }: { clip: Clip; selection?: Selectio
         ) : null}
         {clip.state === 'DONE' ? (
           <>
+            <LinkButton to={`/clips/${clip.id}/separate`} variant="ghost">
+              {t('clip.separate')}
+            </LinkButton>
             <Button variant="secondary" onClick={() => void play()} disabled={fetchFile.isPending}>
               {fetchFile.isPending ? t('auth.working') : t('clip.play')}
             </Button>

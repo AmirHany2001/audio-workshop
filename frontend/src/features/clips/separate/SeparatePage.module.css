@@ -1,0 +1,165 @@
+.page {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1rem;
+  max-width: 860px;
+  margin: 2.5rem auto;
+  padding-inline: 1.25rem;
+}
+
+.page h1 {
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+}
+
+.back {
+  justify-self: start;
+}
+
+.clip {
+  justify-self: start;
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.modes button {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.9rem 1rem;
+  text-align: start;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.modes button span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.modes button.on {
+  border-color: var(--pine);
+  box-shadow: 0 0 0 1px var(--pine);
+}
+
+.modes button:focus-visible,
+.toggles button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.start,
+.result {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.result {
+  justify-items: stretch;
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.seek {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.seek input {
+  flex: 1;
+  accent-color: var(--pine);
+}
+
+.stems {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+}
+
+.stem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  list-style: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.silent {
+  opacity: 0.55;
+}
+
+.name {
+  inline-size: 9.5rem;
+  font-weight: 600;
+}
+
+.toggles {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.toggles button {
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggles button.on {
+  background: var(--pine);
+  color: var(--heading);
+  border-color: var(--pine);
+}
+
+.level {
+  flex: 1 1 160px;
+  accent-color: var(--pine);
+}
+
+.saved {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.stem > button {
+  min-inline-size: 6rem;
+}
+
+.saved {
+  inline-size: 6rem;
+  text-align: center;
+}

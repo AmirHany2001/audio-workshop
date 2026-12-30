@@ -1643,3 +1643,9 @@ With presigned URLs: the API signs a URL that allows one operation on one object
 
 **ملاحظة:** لينك مؤقت = صلاحية صغيرة لملف واحد ووقت محدد.
 
+## Q200. The user wants to mute one instrument and hear the change at once. How did you build that?
+
+**Answer:**
+The server returns each part as its own file. The browser decodes them all, starts them on the same Web Audio clock so they stay in step, and puts a gain node on each one. Mute and solo only change a gain value, so the change is heard immediately and nothing is sent to the server or restarted. The audio hardware sits behind a small interface, so the screen is tested with a fake player because the test environment has no Web Audio. The cost is memory, since every part is held decoded, which is one reason the length is limited to five minutes.
+
+**ملاحظة:** الكتم مجرد تغيير رقم الصوت لمسار واحد، مش ملف جديد.
