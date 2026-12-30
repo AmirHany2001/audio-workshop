@@ -72,6 +72,11 @@
 
 .sample audio {
   width: 100%;
+  color-scheme: dark;
+}
+
+.make {
+  justify-self: start;
 }
 
 .done {

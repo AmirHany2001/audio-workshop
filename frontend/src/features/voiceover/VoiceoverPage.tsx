@@ -107,7 +107,7 @@ export function VoiceoverPage() {
           <div className={styles.sample}>
             <Button
               type="button"
-              variant="secondary"
+              variant="ghost"
               disabled={length === 0 || preview.isPending || !!heard || data.previewsLeft === 0}
               onClick={() => {
                 setProblem(null)
@@ -121,7 +121,12 @@ export function VoiceoverPage() {
           </div>
 
           {problem ? <FormMessage kind="error">{problem}</FormMessage> : null}
-          <Button type="submit" disabled={busy || start.isPending || length === 0 || tooLong || noRoom}>
+          <Button
+            type="submit"
+            variant="primary"
+            className={styles.make}
+            disabled={busy || start.isPending || length === 0 || tooLong || noRoom}
+          >
             {t('voiceover.make')}
           </Button>
         </form>
@@ -139,7 +144,7 @@ export function VoiceoverPage() {
       {latest?.state === 'DONE' && latest.clipId ? (
         <div className={styles.done} role="status">
           <p>{t('voiceover.done')}</p>
-          <LinkButton to="/clips" variant="secondary">
+          <LinkButton to="/clips" variant="ghost">
             {t('voiceover.toClips')}
           </LinkButton>
         </div>
