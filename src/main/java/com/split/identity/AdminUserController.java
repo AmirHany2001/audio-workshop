@@ -1,5 +1,6 @@
 package com.split.identity;
 
+import com.split.identity.AdminDtos.LimitsRequest;
 import com.split.identity.AdminDtos.AdminDeleteRequest;
 import com.split.identity.AdminDtos.AdminUserPage;
 import com.split.identity.AdminDtos.AuditPage;
@@ -54,6 +55,13 @@ class AdminUserController {
     void suspend(@AuthenticationPrincipal AuthUser admin, @PathVariable long id,
             @Valid @RequestBody SuspendRequest request) {
         service.suspend(admin.id(), id, request.days(), request.reason());
+    }
+
+    @PostMapping("/users/{id}/limits")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void limits(@AuthenticationPrincipal AuthUser admin, @PathVariable long id,
+            @Valid @RequestBody LimitsRequest request) {
+        service.setLimits(admin.id(), id, request.maxClips(), request.maxStorageMb(), request.dailySplits());
     }
 
     @PostMapping("/users/{id}/unsuspend")

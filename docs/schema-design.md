@@ -338,3 +338,5 @@ size, length, `saved_at`). A partial unique index allows one queued or running s
 to NULL when the clip goes, so the cleanup can still find the files. Rows older than 24 hours are removed with their
 unsaved files.
 
+## One account's own limits (V15)
+`users.max_clips_override`, `max_bytes_override` (from V1) and `daily_splits_override` (V15): NULL follows the default, a number replaces it; `daily_splits_override = 0` switches separation off for that account. Set from the admin page (`POST /api/v1/admin/users/{id}/limits`), audited as `LIMITS`.

@@ -518,5 +518,15 @@
   "separate.error.BAD_INPUT": "This file could not be read.",
   "separate.error.WORKER_UNAVAILABLE": "The splitting service could not be reached. Try again later.",
   "separate.error.TIMEOUT": "It took too long. Try again.",
-  "separate.error.UNKNOWN": "The split failed. Try again."
+  "separate.error.UNKNOWN": "The split failed. Try again.",
+  "admin.users.limits": "Limits…",
+  "admin.users.ownLimits": "Has its own limits",
+  "admin.users.limitsSaved": "The limits were saved.",
+  "admin.limits.title": "Limits of this account",
+  "admin.limits.text": "Leave a box empty to use the default (the grey number). Nothing already saved is deleted.",
+  "admin.limits.confirm": "Save",
+  "admin.limits.maxClips": "Saved clips ({{min}} to {{max}})",
+  "admin.limits.maxStorageMb": "Storage in MB ({{min}} to {{max}})",
+  "admin.limits.dailySplits": "Splits per day ({{min}} to {{max}})",
+  "admin.audit.action.LIMITS": "Limits changed"
 }

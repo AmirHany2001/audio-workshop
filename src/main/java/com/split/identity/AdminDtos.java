@@ -19,10 +19,26 @@ final class AdminDtos {
     /** One row of the account list. {@code status} is what counts now: a suspension that ran out reads ACTIVE. */
     record AdminUser(long id, String email, Role role, String status, Instant suspendedUntil, boolean hasPassword,
             boolean hasGoogle, boolean emailVerified, Instant createdAt, Instant lastActiveAt, int clipCount,
-            long usedBytes) {
+            long usedBytes, Integer maxClipsOverride, Integer maxStorageMbOverride, Integer dailySplitsOverride) {
     }
 
-    record AdminUserPage(List<AdminUser> items, int page, int size, long total) {
+    /** What an account without its own numbers gets. */
+    record LimitDefaults(long maxClips, long maxStorageMb, int dailySplits) {
+    }
+
+    /**
+     * An account's own limits; a missing number means the default. 30 MB is the largest single result, so a smaller
+     * storage limit would refuse every upload.
+     */
+    record LimitsRequest(
+            @Min(value = 1, message = "validation.min") @Max(value = 1000, message = "validation.max") Integer maxClips,
+            @Min(value = 30, message = "validation.min") @Max(value = 5120, message = "validation.max")
+            Integer maxStorageMb,
+            @Min(value = 0, message = "validation.min") @Max(value = 100, message = "validation.max")
+            Integer dailySplits) {
+    }
+
+    record AdminUserPage(List<AdminUser> items, int page, int size, long total, LimitDefaults defaults) {
     }
 
     record SuspendRequest(

@@ -518,5 +518,15 @@
   "separate.error.BAD_INPUT": "تعذّرت قراءة هذا الملف.",
   "separate.error.WORKER_UNAVAILABLE": "تعذّر الوصول إلى خدمة الفصل. حاول لاحقًا.",
   "separate.error.TIMEOUT": "استغرق الأمر وقتًا أطول من اللازم. حاول مرة أخرى.",
-  "separate.error.UNKNOWN": "فشل الفصل. حاول مرة أخرى."
+  "separate.error.UNKNOWN": "فشل الفصل. حاول مرة أخرى.",
+  "admin.users.limits": "الحدود…",
+  "admin.users.ownLimits": "له حدود خاصة",
+  "admin.users.limitsSaved": "حُفظت الحدود.",
+  "admin.limits.title": "حدود هذا الحساب",
+  "admin.limits.text": "اترك الخانة فارغة لاستخدام الافتراضي (الرقم الرمادي). لا يُحذف شيء محفوظ من قبل.",
+  "admin.limits.confirm": "حفظ",
+  "admin.limits.maxClips": "عدد المقاطع المحفوظة (من {{min}} إلى {{max}})",
+  "admin.limits.maxStorageMb": "المساحة بالميجابايت (من {{min}} إلى {{max}})",
+  "admin.limits.dailySplits": "مرات الفصل في اليوم (من {{min}} إلى {{max}})",
+  "admin.audit.action.LIMITS": "تغيّرت الحدود"
 }

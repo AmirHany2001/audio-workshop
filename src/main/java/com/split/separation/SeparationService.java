@@ -73,7 +73,7 @@ public class SeparationService {
         if (active) {
             throw new ApiException(SeparationErrorCode.SEPARATION_ACTIVE);
         }
-        if (usedToday(userId) >= dailyLimit) {
+        if (usedToday(userId) >= dailyLimitOf(userId)) {
             throw new ApiException(SeparationErrorCode.SEPARATION_DAILY_LIMIT);
         }
         UUID id = UUID.randomUUID();
@@ -93,7 +93,7 @@ public class SeparationService {
                 SELECT id FROM separations WHERE owner_id = :o AND clip_id = :c AND state <> 'EXPIRED'
                 ORDER BY created_at DESC LIMIT 10
                 """).param("o", userId).param("c", clipId).query(UUID.class).list();
-        return new Overview(available(), (int) Math.max(0, dailyLimit - usedToday(userId)), maxDurationMs,
+        return new Overview(available(), (int) Math.max(0, dailyLimitOf(userId) - usedToday(userId)), maxDurationMs,
                 ids.stream().map(id -> get(userId, id)).toList());
     }
 
@@ -154,6 +154,12 @@ public class SeparationService {
                 .query((rs, n) -> new Output(rs.getString(1), rs.getLong(2), rs.getInt(3), rs.getBoolean(4),
                         rs.getObject(5, UUID.class), rs.getString(6)))
                 .optional().orElseThrow(SeparationService::notFound);
+    }
+
+    /** The account's own number (set by the admin), else the default. */
+    private long dailyLimitOf(Long userId) {
+        return jdbc.sql("SELECT COALESCE(daily_splits_override, :d) FROM users WHERE id = :o")
+                .param("d", dailyLimit).param("o", userId).query(Long.class).single();
     }
 
     private long usedToday(Long userId) {

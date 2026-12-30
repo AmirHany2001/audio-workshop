@@ -8,6 +8,7 @@ import { Pager } from './adminUi'
 import styles from './AdminPage.module.css'
 
 const KNOWN = [
+  'LIMITS',
   'SUSPEND',
   'UNSUSPEND',
   'BAN',

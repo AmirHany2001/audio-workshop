@@ -390,4 +390,40 @@ class AdminToolsIntegrationTest {
 
         assertThat(body).doesNotContain(PASSWORD).doesNotContain("$2a$");
     }
+
+    // ---- limits of one account -------------------------------------------------------------------------------
+
+    @Test
+    void theAdminGivesOneAccountItsOwnLimitsAndCanTakeThemAway() throws Exception {
+        adminPost("/users/" + aliceId + "/limits", "{\"maxClips\":50,\"maxStorageMb\":500,\"dailySplits\":0}")
+                .andExpect(status().isNoContent());
+
+        as(admin, get("/api/v1/admin/users").param("q", "alice"))
+                .andExpect(jsonPath("$.items[0].maxClipsOverride").value(50))
+                .andExpect(jsonPath("$.items[0].maxStorageMbOverride").value(500))
+                .andExpect(jsonPath("$.items[0].dailySplitsOverride").value(0))
+                .andExpect(jsonPath("$.defaults.maxClips").value(10))
+                .andExpect(jsonPath("$.defaults.dailySplits").value(5));
+        // the person's own screen shows the new numbers (the clip feature reads the same columns)
+        as(token("alice@example.com"), get("/api/v1/clips"))
+                .andExpect(jsonPath("$.quota.clipsMax").value(50))
+                .andExpect(jsonPath("$.quota.bytesMax").value(500L * 1024 * 1024));
+
+        adminPost("/users/" + aliceId + "/limits", "{}").andExpect(status().isNoContent());
+
+        assertThat(count("SELECT count(*) FROM users WHERE max_clips_override IS NOT NULL "
+                + "OR max_bytes_override IS NOT NULL OR daily_splits_override IS NOT NULL")).isZero();
+        assertThat(count("SELECT count(*) FROM admin_audit_log WHERE action = 'LIMITS'")).isEqualTo(2);
+    }
+
+    @Test
+    void limitsOutOfRangeAreRefusedAndOnlyTheAdminMaySetThem() throws Exception {
+        adminPost("/users/" + aliceId + "/limits", "{\"maxStorageMb\":29}").andExpect(status().isBadRequest());
+        adminPost("/users/" + aliceId + "/limits", "{\"dailySplits\":101}").andExpect(status().isBadRequest());
+        adminPost("/users/999999/limits", "{}").andExpect(status().isNotFound());
+        as(token("alice@example.com"), post("/api/v1/admin/users/" + aliceId + "/limits")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"maxClips\":999}"))
+                .andExpect(status().isForbidden());
+        adminPost("/users/" + adminId + "/limits", "{\"dailySplits\":20}").andExpect(status().isNoContent());
+    }
 }

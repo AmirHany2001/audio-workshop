@@ -1649,3 +1649,17 @@ With presigned URLs: the API signs a URL that allows one operation on one object
 The server returns each part as its own file. The browser decodes them all, starts them on the same Web Audio clock so they stay in step, and puts a gain node on each one. Mute and solo only change a gain value, so the change is heard immediately and nothing is sent to the server or restarted. The audio hardware sits behind a small interface, so the screen is tested with a fake player because the test environment has no Web Audio. The cost is memory, since every part is held decoded, which is one reason the length is limited to five minutes.
 
 **ملاحظة:** الكتم مجرد تغيير رقم الصوت لمسار واحد، مش ملف جديد.
+
+## Q201. In production every call to your worker got 401. How did you find the cause?
+
+**Answer:**
+I narrowed it one step at a time. The application log gave the class of the failure, Unauthorized, so the address and the network were fine. The same values looked correct on the host, so I made the same request from a laptop without the application: still refused, which cleared our code and the host's settings. Then I asked the provider which tokens existed and which environments they were allowed in: the token existed but was allowed in none, because the workspace uses role based access. Allowing it fixed everything. A secret that had been shown in a screenshot on the way was deleted and replaced.
+
+**ملاحظة:** اعزل المشكلة: الكود، ولا الإعدادات، ولا الصلاحيات عند الطرف التاني.
+
+## Q202. How did you give one account different limits without a second limits system?
+
+**Answer:**
+The users table already had nullable override columns, and one service answered "what may this account use?": its own number when set, else the default from the settings table. So the work was a small admin endpoint and a form, plus one more column for the daily separations, which cost money. NULL means "follow the default", so changing the default still reaches everyone who was not singled out, and zero means switched off. Lowering a limit deletes nothing; it only stops new things. The admin may set their own, unlike the destructive actions, and each change is written to the audit log.
+
+**ملاحظة:** NULL = "زي الباقي"، مش صفر. الفرق ده مهم.

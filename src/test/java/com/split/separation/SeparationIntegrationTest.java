@@ -214,6 +214,12 @@ class SeparationIntegrationTest {
         }
         start(alice, clip, "TWO").andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("SEPARATION_DAILY_LIMIT"));
+
+        // the admin's own number for this account wins over the default, higher or lower
+        jdbc.sql("UPDATE users SET daily_splits_override = 0").update();
+        start(alice, clip, "TWO").andExpect(status().isTooManyRequests());
+        jdbc.sql("UPDATE users SET daily_splits_override = 100").update();
+        start(alice, clip, "TWO").andExpect(status().isAccepted());
     }
 
     @Test

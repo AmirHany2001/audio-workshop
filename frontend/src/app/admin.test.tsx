@@ -25,10 +25,19 @@ const person = (over: Record<string, unknown> = {}) => ({
   lastActiveAt: '2026-12-10T10:00:00Z',
   clipCount: 3,
   usedBytes: 5 * 1024 * 1024,
+  maxClipsOverride: null,
+  maxStorageMbOverride: null,
+  dailySplitsOverride: null,
   ...over,
 })
 
-const pageOf = <T,>(items: T[]) => ({ items, page: 0, size: 20, total: items.length })
+const pageOf = <T,>(items: T[]) => ({
+  items,
+  page: 0,
+  size: 20,
+  total: items.length,
+  defaults: { maxClips: 10, maxStorageMb: 100, dailySplits: 5 },
+})
 
 function open(options: { role?: 'USER' | 'ADMIN'; users?: unknown[]; path?: string } = {}) {
   const { role = 'ADMIN', users = [person()], path = '/admin' } = options
@@ -103,7 +112,7 @@ describe('who sees the admin page', () => {
 })
 
 describe('the accounts list', () => {
-  it('shows counts and size but offers nothing on an administrator row', async () => {
+  it('shows counts and size, and offers only the limits on an administrator row', async () => {
     open({
       users: [person(), person({ id: 2, email: 'root@example.com', role: 'ADMIN' })],
     })
@@ -113,7 +122,11 @@ describe('the accounts list', () => {
     expect(within(bob).getByRole('button', { name: 'Send password link' })).toBeInTheDocument()
 
     const root = screen.getByRole('article', { name: 'root@example.com' })
-    expect(within(root).queryByRole('button')).not.toBeInTheDocument()
+    expect(
+      within(root)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Limits…'])
   })
 
   it('marks an unconfirmed address, a suspension and a ban', async () => {
@@ -356,5 +369,37 @@ describe('bans and the log', () => {
     expect(await screen.findByText('Suspended')).toBeInTheDocument()
     expect(screen.getByText('bob@example.com')).toBeInTheDocument()
     expect(screen.getByText('7 days: spam')).toBeInTheDocument()
+  })
+})
+
+describe('the limits of one account', () => {
+  it('saves only the numbers that were typed; an empty box means the default', async () => {
+    const user = userEvent.setup()
+    const calls = open({ users: [person({ maxClipsOverride: 20 })] })
+    answer(calls, 'post', '/admin/users/7/limits')
+
+    await user.click(await screen.findByRole('button', { name: 'Limits…' }))
+    const clips = screen.getByRole('textbox', { name: /Saved clips/ })
+    expect(clips).toHaveValue('20')
+    await user.clear(clips)
+    await user.type(screen.getByRole('textbox', { name: /Splits per day/ }), '0')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText('The limits were saved.')).toBeInTheDocument()
+    expect(sent(calls, 'POST', '/admin/users/7/limits')[0]?.body).toEqual({
+      maxClips: null,
+      maxStorageMb: null,
+      dailySplits: 0,
+    })
+  })
+
+  it('does not let a number outside the range be sent', async () => {
+    const user = userEvent.setup()
+    open()
+
+    await user.click(await screen.findByRole('button', { name: 'Limits…' }))
+    await user.type(screen.getByRole('textbox', { name: /Storage in MB/ }), '5')
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 })

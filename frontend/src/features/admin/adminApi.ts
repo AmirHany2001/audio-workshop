@@ -14,9 +14,17 @@ export type AdminUser = {
   lastActiveAt: string | null
   clipCount: number
   usedBytes: number
+  /** null = the default applies to this account. */
+  maxClipsOverride: number | null
+  maxStorageMbOverride: number | null
+  dailySplitsOverride: number | null
 }
 
+export type LimitDefaults = { maxClips: number; maxStorageMb: number; dailySplits: number }
+export type Limits = { maxClips: number | null; maxStorageMb: number | null; dailySplits: number | null }
+
 export type Page<T> = { items: T[]; page: number; size: number; total: number }
+export type UserPage = Page<AdminUser> & { defaults: LimitDefaults }
 
 export type Invite = {
   id: number
@@ -48,7 +56,9 @@ const optional = (text: string) => (text.trim() === '' ? undefined : text.trim()
 
 export const adminApi = {
   users: (q: string, page: number) =>
-    apiFetch<Page<AdminUser>>(`/admin/users?q=${encodeURIComponent(q)}&page=${page}&size=${PAGE_SIZE}`),
+    apiFetch<UserPage>(`/admin/users?q=${encodeURIComponent(q)}&page=${page}&size=${PAGE_SIZE}`),
+  setLimits: (id: number, limits: Limits) =>
+    apiFetch(`/admin/users/${id}/limits`, { method: 'POST', body: limits }),
   sendPasswordLink: (id: number) => apiFetch(`/admin/users/${id}/password-reset`, { method: 'POST' }),
   sendConfirmation: (id: number) => apiFetch(`/admin/users/${id}/verification-email`, { method: 'POST' }),
   suspend: (id: number, days: number, reason: string) =>

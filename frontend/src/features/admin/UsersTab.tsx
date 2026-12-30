@@ -7,10 +7,10 @@ import { Button } from '../../shared/ui/Button'
 import { FormMessage } from '../../shared/ui/FormMessage'
 import { adminApi, PAGE_SIZE, type AdminUser } from './adminApi'
 import { Pager } from './adminUi'
-import { BanDialog, DeleteUserDialog, SuspendDialog } from './UserDialogs'
+import { BanDialog, DeleteUserDialog, LimitsDialog, SuspendDialog } from './UserDialogs'
 import styles from './AdminPage.module.css'
 
-type Dialog = { kind: 'suspend' | 'ban' | 'delete'; user: AdminUser }
+type Dialog = { kind: 'suspend' | 'ban' | 'delete' | 'limits'; user: AdminUser }
 
 export function UsersTab() {
   const { t } = useTranslation()
@@ -118,8 +118,22 @@ export function UsersTab() {
             <div>{t('admin.users.clips', { n: user.clipCount })}</div>
             <div>{formatBytes(user.usedBytes)}</div>
           </dl>
+          {(user.maxClipsOverride ?? user.maxStorageMbOverride ?? user.dailySplitsOverride ?? null) !==
+          null ? (
+            <p className={styles.muted}>{t('admin.users.ownLimits')}</p>
+          ) : null}
+          {user.role === 'ADMIN' ? (
+            <div className={styles.actions}>
+              <Button variant="ghost" disabled={busy} onClick={() => open('limits', user)}>
+                {t('admin.users.limits')}
+              </Button>
+            </div>
+          ) : null}
           {user.role === 'USER' ? (
             <div className={styles.actions}>
+              <Button variant="ghost" disabled={busy} onClick={() => open('limits', user)}>
+                {t('admin.users.limits')}
+              </Button>
               <Button
                 variant="ghost"
                 disabled={busy}
@@ -177,6 +191,18 @@ export function UsersTab() {
         <Pager page={users.data.page} size={PAGE_SIZE} total={users.data.total} onPage={setPage} />
       ) : null}
 
+      {dialog?.kind === 'limits' && users.data ? (
+        <LimitsDialog
+          user={dialog.user}
+          defaults={users.data.defaults}
+          busy={busy}
+          problem={problem}
+          onCancel={() => setDialog(null)}
+          onConfirm={(limits) =>
+            void run(() => adminApi.setLimits(dialog.user.id, limits), t('admin.users.limitsSaved'), true)
+          }
+        />
+      ) : null}
       {dialog?.kind === 'suspend' ? (
         <SuspendDialog
           user={dialog.user}
