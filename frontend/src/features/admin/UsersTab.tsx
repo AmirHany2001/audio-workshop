@@ -122,7 +122,6 @@ export function UsersTab() {
             user.maxStorageMbOverride ??
             user.dailySplitsOverride ??
             user.dailyCharsOverride ??
-            user.dailyMelodiesOverride ??
             null) !== null ? (
             <p className={styles.muted}>{t('admin.users.ownLimits')}</p>
           ) : null}

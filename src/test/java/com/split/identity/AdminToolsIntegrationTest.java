@@ -395,7 +395,7 @@ class AdminToolsIntegrationTest {
 
     @Test
     void theAdminGivesOneAccountItsOwnLimitsAndCanTakeThemAway() throws Exception {
-        adminPost("/users/" + aliceId + "/limits", "{\"maxClips\":50,\"maxStorageMb\":500,\"dailySplits\":0,\"dailyChars\":2000,\"dailyMelodies\":2}")
+        adminPost("/users/" + aliceId + "/limits", "{\"maxClips\":50,\"maxStorageMb\":500,\"dailySplits\":0,\"dailyChars\":2000}")
                 .andExpect(status().isNoContent());
 
         as(admin, get("/api/v1/admin/users").param("q", "alice"))
@@ -404,8 +404,6 @@ class AdminToolsIntegrationTest {
                 .andExpect(jsonPath("$.items[0].dailySplitsOverride").value(0))
                 .andExpect(jsonPath("$.items[0].dailyCharsOverride").value(2000))
                 .andExpect(jsonPath("$.defaults.dailyChars").value(10000))
-                .andExpect(jsonPath("$.items[0].dailyMelodiesOverride").value(2))
-                .andExpect(jsonPath("$.defaults.dailyMelodies").value(5))
                 .andExpect(jsonPath("$.defaults.maxClips").value(10))
                 .andExpect(jsonPath("$.defaults.dailySplits").value(5));
         // the person's own screen shows the new numbers (the clip feature reads the same columns)
@@ -418,7 +416,7 @@ class AdminToolsIntegrationTest {
         assertThat(count("SELECT count(*) FROM users WHERE max_clips_override IS NOT NULL "
                 + "OR max_bytes_override IS NOT NULL OR daily_splits_override IS NOT NULL "
                 + "OR daily_chars_override IS NOT NULL "
-                + "OR daily_melodies_override IS NOT NULL")).isZero();
+                + "")).isZero();
         assertThat(count("SELECT count(*) FROM admin_audit_log WHERE action = 'LIMITS'")).isEqualTo(2);
     }
 

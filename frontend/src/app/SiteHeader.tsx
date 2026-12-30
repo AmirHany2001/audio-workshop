@@ -37,9 +37,6 @@ export function SiteHeader() {
               <LinkButton to="/voiceover" variant="ghost">
                 {t('nav.voiceover')}
               </LinkButton>
-              <LinkButton to="/melody" variant="ghost">
-                {t('nav.melody')}
-              </LinkButton>
               {me.data?.role === 'ADMIN' ? (
                 <LinkButton to="/admin" variant="ghost">
                   {t('nav.admin')}

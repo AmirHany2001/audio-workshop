@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
+import { useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDuration } from '../format'
 import styles from './AudioPlayer.module.css'
@@ -9,29 +9,15 @@ type Props = {
   label: string
   autoPlay?: boolean
   onPlay?: (event: SyntheticEvent<HTMLAudioElement>) => void
-  /** The position in milliseconds, told on every frame while it plays and on every jump. */
-  onTime?: (ms: number) => void
 }
 
 /** The site's own player: the browser's grey one cannot be restyled. Time runs left to right in both languages. */
-export function AudioPlayer({ src, label, autoPlay, onPlay, onTime }: Props) {
+export function AudioPlayer({ src, label, autoPlay, onPlay }: Props) {
   const { t } = useTranslation()
   const audio = useRef<HTMLAudioElement>(null)
   const [playing, setPlaying] = useState(false)
   const [position, setPosition] = useState(0)
   const [length, setLength] = useState(0)
-
-  // `timeupdate` comes only about four times a second, too seldom to follow syllables.
-  useEffect(() => {
-    if (!playing || !onTime) return
-    let frame = 0
-    const tick = () => {
-      if (audio.current) onTime(audio.current.currentTime * 1000)
-      frame = requestAnimationFrame(tick)
-    }
-    tick()
-    return () => cancelAnimationFrame(frame)
-  }, [playing, onTime])
 
   const toggle = () => {
     const element = audio.current
@@ -65,10 +51,7 @@ export function AudioPlayer({ src, label, autoPlay, onPlay, onTime }: Props) {
         }}
         onLoadedMetadata={measure}
         onDurationChange={measure}
-        onTimeUpdate={(event) => {
-          setPosition(event.currentTarget.currentTime)
-          onTime?.(event.currentTarget.currentTime * 1000)
-        }}
+        onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
       />
       <button
         type="button"

@@ -1681,6 +1681,15 @@ I ask for JSON that follows a schema, and I still check everything: the number o
 ## Q205. How do you make sure data copied from a deleted record does not stay behind?
 
 **Answer:**
-I keep the syllables of the lyrics in the melody row, and they must go when the audio clip goes. The foreign key to the clip is `ON DELETE SET NULL`, which clears only the id. So a trigger empties the syllables whenever the id becomes null. It works however the clip is deleted: by the user, by the clean-up job or by deleting the account. A soft-deleted clip is handled in the query, which returns the syllables only while the clip is done.
+I keep the words of the lyrics in the melody row, and they must go when the audio clip goes. The foreign key to the clip is `ON DELETE SET NULL`, which clears only the id. So a trigger empties the words whenever the id becomes null. It works however the clip is deleted: by the user, by the clean-up job or by deleting the account. A soft-deleted clip is handled in the query, which returns the words only while the clip is done.
 
 **ملاحظة:** الـ `ON DELETE SET NULL` بيمسح المفتاح بس، مش البيانات المرتبطة بيه. الـ trigger بيقفل الثغرة دي مهما كانت طريقة المسح.
+
+## Q206. How do you remove a feature whose database migration already ran in production?
+
+**Answer:**
+I do not delete or edit the old migration files: Flyway compares them with its history table and would refuse to start. I delete the code and add a new migration that drops the table and the column. During a rolling deploy the old version may still be running for a moment, so for an important table I would first release code that stops using it and drop it in a later release.
+
+**ملاحظة:** الـ migrations تاريخ: بنضيف عليه ومبنمسحوش.
+
+*(The melody feature that Q204 and Q205 come from has been removed.)*

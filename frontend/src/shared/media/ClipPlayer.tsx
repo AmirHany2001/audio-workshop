@@ -8,7 +8,7 @@ import { Button } from '../ui/Button'
 import { FormMessage } from '../ui/FormMessage'
 
 /** Listen to one finished clip without leaving the page. Give it `key={clipId}`, so a new clip starts fresh. */
-export function ClipPlayer({ clipId, onTime }: { clipId: string; onTime?: (ms: number) => void }) {
+export function ClipPlayer({ clipId }: { clipId: string }) {
   const { t } = useTranslation()
   const [url, setUrl] = useState<string | null>(null)
   // A blob address keeps the whole file in memory until it is released.
@@ -19,7 +19,7 @@ export function ClipPlayer({ clipId, onTime }: { clipId: string; onTime?: (ms: n
   })
 
   if (url) {
-    return <AudioPlayer autoPlay src={url} label={t('clip.play')} onTime={onTime} />
+    return <AudioPlayer autoPlay src={url} label={t('clip.play')} />
   }
   return (
     <>

@@ -19,7 +19,6 @@ export type AdminUser = {
   maxStorageMbOverride: number | null
   dailySplitsOverride: number | null
   dailyCharsOverride: number | null
-  dailyMelodiesOverride: number | null
 }
 
 export type LimitDefaults = {
@@ -27,14 +26,12 @@ export type LimitDefaults = {
   maxStorageMb: number
   dailySplits: number
   dailyChars: number
-  dailyMelodies: number
 }
 export type Limits = {
   maxClips: number | null
   maxStorageMb: number | null
   dailySplits: number | null
   dailyChars: number | null
-  dailyMelodies: number | null
 }
 
 export type Page<T> = { items: T[]; page: number; size: number; total: number }

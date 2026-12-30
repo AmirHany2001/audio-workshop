@@ -62,8 +62,7 @@ class AdminUserController {
     void limits(@AuthenticationPrincipal AuthUser admin, @PathVariable long id,
             @Valid @RequestBody LimitsRequest request) {
         service.setLimits(admin.id(), id, request.maxClips(), request.maxStorageMb(), request.dailySplits(),
-                request.dailyChars(),
-                request.dailyMelodies());
+                request.dailyChars());
     }
 
     @PostMapping("/users/{id}/unsuspend")

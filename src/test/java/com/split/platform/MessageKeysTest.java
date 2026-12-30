@@ -44,7 +44,6 @@ class MessageKeysTest {
         all.addAll(List.of(com.split.clip.ClipErrorCode.values()));
         all.addAll(List.of(com.split.separation.SeparationErrorCode.values()));
         all.addAll(List.of(com.split.voiceover.VoiceoverErrorCode.values()));
-        all.addAll(List.of(com.split.melody.MelodyErrorCode.values()));
         all.addAll(List.of(com.split.editing.EditingErrorCode.values()));
         for (ErrorCode code : all) {
             assertThat(en.getProperty(code.messageKey())).as("en " + code).isNotBlank();

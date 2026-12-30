@@ -57,7 +57,6 @@ const privacyEn: Document = {
         'We use these services, and your data passes through them only to run SPLIT: Vercel (the website), Render (the server), Neon (the database, in Frankfurt), Cloudflare (domain, and private file storage) and Resend (sending e-mail). If you use Google sign-in, Google also sees that you signed in.',
         'If you split a clip into parts (voice, music, instruments), that one file is processed by Modal, a computing service. It gets temporary links to read the clip and write the parts, not your name or e-mail address. The parts are deleted after 24 hours unless you save them as clips.',
         'If you use voiceover, the text you write is sent to Google (the Gemini service) to make the voice. Google may use it to improve its services, so do not write anything private. We delete the text once the voice is made or has failed; the first words stay as the title of the clip.',
-        'The same is true when you compose a melody: your lyrics are sent to Google to write the notes, then deleted here. The words split into syllables are kept with the melody until you delete its clip, and the first words are its title.',
       ],
     },
     {
@@ -170,7 +169,6 @@ const privacyAr: Document = {
         'نستخدم هذه الخدمات، وتمرّ بياناتك بها لتشغيل SPLIT فقط: Vercel (الموقع)، وRender (الخادم)، وNeon (قاعدة البيانات في فرانكفورت)، وCloudflare (النطاق وتخزين الملفات الخاص)، وResend (إرسال البريد). وإن استخدمت الدخول بـ Google فإن Google يعلم أيضًا أنك سجّلت الدخول.',
         'وإن فصلت مقطعًا إلى أجزاء (صوت، موسيقى، آلات) فإن هذا الملف وحده تعالجه Modal، وهي خدمة حوسبة. تحصل على روابط مؤقتة لقراءة المقطع وكتابة الأجزاء، لا على اسمك ولا بريدك. وتُحذف الأجزاء بعد 24 ساعة ما لم تحفظها كمقاطع.',
         'وإن استخدمت التعليق الصوتي فإن النص الذي تكتبه يُرسل إلى Google (خدمة Gemini) لصنع الصوت. وقد تستخدمه Google لتحسين خدماتها، فلا تكتب أي شيء خاص. ونحذف النص بعد صنع الصوت أو فشله، وتبقى كلماته الأولى عنوانًا للمقطع.',
-        'وكذلك عند تلحين كلمات: تُرسل كلماتك إلى Google لكتابة النوتة، ثم تُحذف من عندنا. وتبقى الكلمات مقسّمةً إلى مقاطع مع اللحن إلى أن تحذف مقطعه، وكلماتها الأولى هي عنوانه.',
       ],
     },
     {
