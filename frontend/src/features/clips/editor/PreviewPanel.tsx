@@ -6,6 +6,7 @@ import { FormMessage } from '../../../shared/ui/FormMessage'
 import { decodeMono } from './decodeMono'
 import { chain, type Draft } from './editModel'
 import { MAX_PREVIEW_SOURCE_MS, blockingTools, renderPreview, toWav, windowFor, type Window } from './preview'
+import { AudioPlayer } from '../../../shared/ui/AudioPlayer'
 import styles from './PreviewPanel.module.css'
 
 type Props = {
@@ -96,12 +97,10 @@ export function PreviewPanel({ blob, draft, sourceMs, resultMs, playheadMs, inva
         </p>
       ) : null}
       {url ? (
-        <audio
-          controls
+        <AudioPlayer
           autoPlay
           src={url}
-          className={styles.player}
-          aria-label={t('editor.preview.title')}
+          label={t('editor.preview.title')}
           // The speed tool is applied by the player, which keeps the pitch.
           onPlay={(event) => {
             event.currentTarget.preservesPitch = true

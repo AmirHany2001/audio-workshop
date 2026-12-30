@@ -5,6 +5,7 @@ import { ApiError } from '../../shared/api/ApiError'
 import { Waveform } from '../../shared/motion/Waveform'
 import { Button, LinkButton } from '../../shared/ui/Button'
 import { FormMessage } from '../../shared/ui/FormMessage'
+import { AudioPlayer } from '../../shared/ui/AudioPlayer'
 import { ClipPlayer } from '../../shared/media/ClipPlayer'
 import { useDraft } from '../../shared/state/useDraft'
 import { isRunning, voiceoverApi, voiceoverKey, type Voice } from './voiceoverApi'
@@ -119,7 +120,7 @@ export function VoiceoverPage() {
               {preview.isPending ? t('voiceover.sampling') : t('voiceover.sample')}
             </Button>
             <p className={styles.note}>{t('voiceover.samplesLeft', { n: data.previewsLeft })}</p>
-            {heard ? <audio controls autoPlay src={heard.url} aria-label={t('voiceover.sample')} /> : null}
+            {heard ? <AudioPlayer autoPlay src={heard.url} label={t('voiceover.sample')} /> : null}
           </div>
 
           {problem ? <FormMessage kind="error">{problem}</FormMessage> : null}

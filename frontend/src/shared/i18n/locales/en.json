@@ -593,5 +593,8 @@
   "melody.value.HIJAZ": "Hijaz",
   "melody.value.NAHAWAND": "Nahawand",
   "melody.value.KURD": "Kurd",
-  "melody.value.AJAM": "Ajam"
+  "melody.value.AJAM": "Ajam",
+  "player.play": "Play",
+  "player.pause": "Pause",
+  "player.position": "Position"
 }

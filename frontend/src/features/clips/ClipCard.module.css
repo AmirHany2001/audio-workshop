@@ -125,10 +125,6 @@
   opacity: 0.9;
 }
 
-.audio {
-  inline-size: 100%;
-}
-
 .actions {
   display: flex;
   gap: 0.5rem;

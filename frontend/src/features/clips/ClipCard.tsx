@@ -10,6 +10,7 @@ import { TextField } from '../../shared/ui/TextField'
 import { clipsApi, isActive, type Clip } from './clipsApi'
 import { formatBytes, formatDate, formatDuration } from '../../shared/format'
 import { CLIPS_KEY } from './useClips'
+import { AudioPlayer } from '../../shared/ui/AudioPlayer'
 import styles from './ClipCard.module.css'
 
 const KNOWN_ERRORS = ['EDIT_FAILED', 'EDIT_CRASHED', 'OUTPUT_INVALID', 'OUTPUT_TOO_LARGE', 'SOURCE_MISSING']
@@ -143,9 +144,7 @@ export function ClipCard({ clip, selection }: { clip: Clip; selection?: Selectio
       ) : null}
       {clip.state === 'FAILED' ? <FormMessage kind="error">{t(`clip.error.${errorKey}`)}</FormMessage> : null}
       {problem ? <FormMessage kind="error">{problem}</FormMessage> : null}
-      {audioUrl ? (
-        <audio controls autoPlay src={audioUrl} className={styles.audio} aria-label={clip.title} />
-      ) : null}
+      {audioUrl ? <AudioPlayer autoPlay src={audioUrl} label={clip.title} /> : null}
 
       <div className={styles.actions}>
         {clip.state === 'UPLOADED' || clip.state === 'DONE' || clip.state === 'FAILED' ? (

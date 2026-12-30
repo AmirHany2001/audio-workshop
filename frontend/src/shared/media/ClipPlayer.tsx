@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { apiFetch } from '../api/client'
 import { ApiError } from '../api/ApiError'
+import { AudioPlayer } from '../ui/AudioPlayer'
 import { Button } from '../ui/Button'
 import { FormMessage } from '../ui/FormMessage'
 
@@ -18,15 +19,7 @@ export function ClipPlayer({ clipId }: { clipId: string }) {
   })
 
   if (url) {
-    return (
-      <audio
-        controls
-        autoPlay
-        src={url}
-        aria-label={t('clip.play')}
-        style={{ width: '100%', colorScheme: 'dark' }}
-      />
-    )
+    return <AudioPlayer autoPlay src={url} label={t('clip.play')} />
   }
   return (
     <>

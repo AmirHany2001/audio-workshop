@@ -1,0 +1,91 @@
+.player {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 1rem 0.45rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pine);
+  color: #fff;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: #308585;
+}
+
+.toggle svg {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  fill: currentColor;
+}
+
+.seek {
+  flex: 1;
+  min-inline-size: 0;
+  appearance: none;
+  block-size: 1.25rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.seek:disabled {
+  cursor: default;
+}
+
+.seek::-webkit-slider-runnable-track {
+  block-size: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--pine) var(--done), rgba(206, 223, 217, 0.18) var(--done));
+}
+
+.seek::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 13px;
+  block-size: 13px;
+  margin-block-start: -4.5px;
+  border-radius: 50%;
+  background: var(--scarlet); /* the playhead */
+}
+
+.seek::-moz-range-track {
+  block-size: 4px;
+  border-radius: 999px;
+  background: rgba(206, 223, 217, 0.18);
+}
+
+.seek::-moz-range-progress {
+  block-size: 4px;
+  border-radius: 999px;
+  background: var(--pine);
+}
+
+.seek::-moz-range-thumb {
+  inline-size: 13px;
+  block-size: 13px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--scarlet);
+}
+
+.time {
+  flex: none;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
