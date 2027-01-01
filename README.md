@@ -66,4 +66,4 @@ cd worker && python -m unittest discover -s tests
 
 ## About
 
-Built by [Amir Hany](https://github.com/AmirHany2001) as a learning project, with an AI coding agent as pair and teacher.
+Designed and built by [Amir Hany](https://github.com/AmirHany2001).
